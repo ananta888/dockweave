@@ -240,7 +240,7 @@ export class ConfigComponent implements OnChanges {
   @Input() grants: Grant[] = [];
   @Input() brokerGrants: BrokerGrant[] = [];
 
-  readonly types = ['codex', 'opencode', 'claude', 'antigravity', 'gemini', 'custom'];
+  readonly types = ['codex', 'opencode', 'claude', 'hermes', 'antigravity', 'gemini', 'custom'];
   busy = signal(false);
   message = signal('');
   error = signal('');

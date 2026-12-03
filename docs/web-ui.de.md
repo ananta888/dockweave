@@ -219,7 +219,7 @@ fragt den Daemon; Token-Nutzer unverändert). UI-Tests: `e2e/tickets.spec.ts`.
 - **Hauptagent**: über `☆ Hauptagent` im Agent-Header oder per Rechtsklick im Graph festlegen. Ein schwebendes Chat-Fenster rechts unten zeigt das gewählte SVG, den Anzeigenamen und ein Live-Terminal/Chat mit diesem Agenten. Beim Schließen bleibt der Hauptagent als schwebender Avatar-Button sichtbar; Klick auf den Avatar öffnet den Chat wieder.
 - **Agent Types** (oberes Menü): Default-MCP-Server und -Skills pro Agententyp,
   mit **Standardwerte einlesen**, das bestehende Agenten-Homes und übliche
-  Host-Homes für OpenCode, Claude, Codex, Gemini und Antigravity scannt.
+  Host-Homes für OpenCode, Claude, Codex, Hermes, Gemini und Antigravity scannt.
   Defaults gelten für alle Agenten des Typs; Per-Agent-Einträge mit gleichem
   Namen überschreiben sie. Neue Agenten werden mit den Typ-Defaults
   vorbefüllt und haben eigene editierbare MCP-/Skill-Einträge; der

@@ -30,7 +30,7 @@ name and description. Origin metadata is stored in `.dockweave-skill.json`.
 ## Assigning to an agent type
 
 Installed skills appear in the catalog and can be added as a default for
-`opencode`, `claude`, `codex`, `gemini`, `antigravity` or `custom`. Type
+`opencode`, `claude`, `codex`, `hermes`, `gemini`, `antigravity` or `custom`. Type
 defaults are materialized on the next agent start; per-agent entries override
 defaults with the same name.
 
@@ -41,6 +41,7 @@ Materialization targets:
 | opencode | `.config/opencode/skills/<name>` |
 | claude | `.claude/skills/<name>` |
 | codex | `.codex/skills/<name>` |
+| hermes | `.hermes/skills/<name>` |
 | gemini / antigravity | `.gemini/skills/<name>` |
 | custom / default | `.dockweave/skills/<name>` |
 
@@ -57,3 +58,8 @@ Materialization targets:
 The managed directory is `<root>/skills` (root: `/var/lib/dockweave/skills`).
 Installed skills can be removed from the UI; type/agent assignments keep their
 entry, so remove those too if the skill should disappear everywhere.
+
+Hermes Agent (Nous Research) reads skills from `~/.hermes/skills/` and MCP
+servers from the `mcp_servers` section of `~/.hermes/config.yaml`. DockWeave
+manages only that section; other settings and comments in `config.yaml` are
+kept. Hermes may also create and edit skills there itself.

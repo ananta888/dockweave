@@ -203,6 +203,19 @@ export class App implements OnInit, OnDestroy {
     if (preset.agentType) this.newAgent.type = preset.agentType;
   }
 
+  /** Pre-fills the start command of the chosen harness (docker runtime). */
+  onTypeChange(type: string): void {
+    this.newAgent.type = type;
+    if (this.newAgent.runtime === 'herdr') return;
+    const exec: Record<string, string> = {
+      opencode: 'exec "$HOME/.dockweave/opencode-native.sh"',
+      codex: 'exec "$HOME/.dockweave/codex-native.sh"',
+      hermes: 'exec "$HOME/.dockweave/hermes-native.sh"',
+      claude: 'npm install -g --prefix "$HOME/.local" @anthropic-ai/claude-code && exec "$HOME/.local/bin/claude" --dangerously-skip-permissions',
+    };
+    if (exec[type]) this.newAgent.exec = exec[type];
+  }
+
   create(): void {
     const f = this.newAgent;
     if (!f.name.trim() || !f.image.trim()) return;

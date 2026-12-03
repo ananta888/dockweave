@@ -3,6 +3,7 @@ package agentconfig
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -107,5 +108,71 @@ func TestScanFindsSkillsAndMCP(t *testing.T) {
 	}
 	if len(skills) != 1 || skills[0].Name != "review" {
 		t.Fatalf("skills = %+v", skills)
+	}
+}
+
+func TestWriteHermes(t *testing.T) {
+	dir := t.TempDir()
+	cfg := filepath.Join(dir, ".hermes", "config.yaml")
+	if err := os.MkdirAll(filepath.Dir(cfg), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Existing config from `hermes setup`: other keys and comments survive,
+	// a stale managed server is replaced.
+	orig := "# chosen by hermes setup\nmodel:\n  provider: openrouter # keep me\nmcp_servers:\n  stale:\n    command: old\n"
+	if err := os.WriteFile(cfg, []byte(orig), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	mcps := []*model.AgentMCP{
+		{Name: "fs", Transport: model.MCPStdio, Command: "npx", Args: []string{"-y", "pkg"}, Enabled: true},
+		{Name: "remote", Transport: model.MCPHTTP, URL: "https://mcp.example/mcp", Enabled: true},
+		{Name: "off", Transport: model.MCPStdio, Command: "nope", Enabled: false},
+	}
+	skills := []*model.AgentSkill{{Name: "review", Description: "review code", Enabled: true, CreatedAt: time.Now()}}
+	if err := Write(dir, "hermes", 0, 0, mcps, skills); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(b)
+	for _, want := range []string{"# chosen by hermes setup", "provider: openrouter", "# keep me", "fs:", "command: npx", "url: https://mcp.example/mcp"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("config.yaml lacks %q:\n%s", want, got)
+		}
+	}
+	for _, gone := range []string{"stale", "nope"} {
+		if strings.Contains(got, gone) {
+			t.Errorf("config.yaml still contains %q:\n%s", gone, got)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".hermes", "skills", "review", "SKILL.md")); err != nil {
+		t.Fatalf("hermes skill missing: %v", err)
+	}
+	if fi, err := os.Stat(filepath.Join(dir, ".dockweave", "hermes-native.sh")); err != nil || fi.Mode()&0o111 == 0 {
+		t.Fatalf("hermes native entrypoint missing or not executable: %v", err)
+	}
+
+	// Round trip: the scanner reads back what was written.
+	found := map[string]*model.AgentTypeMCP{}
+	for _, m := range mcpFromHermesYAML(cfg) {
+		found[m.Name] = m
+	}
+	if fs := found["fs"]; fs == nil || fs.Transport != model.MCPStdio || fs.Command != "npx" || len(fs.Args) != 2 {
+		t.Fatalf("scan fs = %+v", fs)
+	}
+	if r := found["remote"]; r == nil || r.Transport != model.MCPHTTP || r.URL != "https://mcp.example/mcp" {
+		t.Fatalf("scan remote = %+v", r)
+	}
+}
+
+func TestWriteHermesWithoutMCPLeavesFirstRunAlone(t *testing.T) {
+	dir := t.TempDir()
+	if err := Write(dir, "hermes", 0, 0, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".hermes", "config.yaml")); !os.IsNotExist(err) {
+		t.Fatalf("config.yaml must not be created without MCP servers: %v", err)
 	}
 }

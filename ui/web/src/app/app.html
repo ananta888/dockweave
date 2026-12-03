@@ -257,8 +257,8 @@
         </div>
         <div class="two">
           <label>Type
-            <select [(ngModel)]="newAgent.type" name="ntype">
-              @for (t of ['codex','opencode','claude','antigravity','gemini','custom']; track t) { <option [value]="t">{{ t }}</option> }
+            <select [ngModel]="newAgent.type" (ngModelChange)="onTypeChange($event)" name="ntype">
+              @for (t of ['codex','opencode','claude','hermes','antigravity','gemini','custom']; track t) { <option [value]="t">{{ t }}</option> }
             </select>
           </label>
           <label>UID <input type="number" [(ngModel)]="newAgent.uid" name="nuid" /></label>

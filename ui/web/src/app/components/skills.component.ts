@@ -91,7 +91,7 @@ import { SkillCatalog, SkillCatalogEntry, SkillStore, SkillStoreEntry } from '..
   `],
 })
 export class SkillsComponent implements OnInit {
-  readonly types = ['opencode', 'claude', 'codex', 'gemini', 'antigravity', 'custom'];
+  readonly types = ['opencode', 'claude', 'codex', 'hermes', 'gemini', 'antigravity', 'custom'];
   targetType = 'opencode';
   catalog = signal<SkillCatalog>({ bundled: [], installed: [], stores: [] });
   busy = signal(false);

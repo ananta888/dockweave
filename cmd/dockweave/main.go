@@ -108,7 +108,7 @@ func agentCmd() *cobra.Command {
 		},
 	}
 	f := create.Flags()
-	f.StringVar(&spec.Type, "type", "custom", "agent type (codex|opencode|claude|antigravity|gemini|custom)")
+	f.StringVar(&spec.Type, "type", "custom", "agent type (codex|opencode|claude|hermes|antigravity|gemini|custom)")
 	f.StringVar(&spec.Image, "image", "", "container image (required)")
 	f.StringVar(&spec.Runtime, "runtime", "docker", "runtime adapter (docker|herdr|paperclip)")
 	f.StringVar(&spec.EnvFile, "env-file", "", "file with KEY=VALUE env (secrets)")
@@ -204,7 +204,7 @@ func agentCmd() *cobra.Command {
 		},
 	}
 	uf := update.Flags()
-	uf.StringVar(&upType, "type", "", "agent type (codex|opencode|claude|antigravity|gemini|custom)")
+	uf.StringVar(&upType, "type", "", "agent type (codex|opencode|claude|hermes|antigravity|gemini|custom)")
 	uf.StringVar(&upImage, "image", "", "container image")
 	uf.IntVar(&upUID, "uid", -1, "run as uid (-1 = keep)")
 	uf.IntVar(&upGID, "gid", -1, "run as gid (-1 = keep)")

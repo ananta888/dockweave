@@ -1,6 +1,6 @@
 // Package agents (integrations/agents) provides optional adapters that
 // extract session metadata from well-known coding agents (Codex CLI,
-// OpenCode, Claude Code, Gemini CLI). Adapters are pure enrichment: the
+// OpenCode, Claude Code, Gemini CLI, Antigravity, Hermes Agent). Adapters are pure enrichment: the
 // core system works fully without them, and every adapter reports
 // "not detected" instead of guessing.
 package agents
@@ -49,6 +49,7 @@ func NewRegistry() *Registry {
 		&ClaudeAdapter{},
 		&AntigravityAdapter{}, // before gemini: agy lives inside ~/.gemini
 		&GeminiAdapter{},
+		&HermesAdapter{},
 	}}
 }
 
@@ -242,6 +243,41 @@ func (AntigravityAdapter) SessionInfo(ctx context.Context, exec ExecFunc) (*Sess
 		Adapter:  "antigravity",
 		Detected: true,
 		Sessions: newestNames(sessions, 10),
+	}, nil
+}
+
+// ---- Hermes Agent (Nous Research) ----
+
+// HermesAdapter detects Hermes Agent (~/.hermes). Sessions are indexed in
+// ~/.hermes/state.db; saved transcripts live under ~/.hermes/sessions.
+type HermesAdapter struct{}
+
+// Name implements Adapter.
+func (HermesAdapter) Name() string { return "hermes" }
+
+// Detect implements Adapter.
+func (HermesAdapter) Detect(ctx context.Context, exec ExecFunc) bool {
+	return firstExisting(ctx, exec, "/memory/.hermes", "/root/.hermes") != ""
+}
+
+// SessionInfo implements Adapter.
+func (HermesAdapter) SessionInfo(ctx context.Context, exec ExecFunc) (*SessionInfo, error) {
+	base := firstExisting(ctx, exec, "/memory/.hermes", "/root/.hermes")
+	if base == "" {
+		return &SessionInfo{Adapter: "hermes", Detected: false}, nil
+	}
+	var sessions []string
+	for _, n := range listDir(ctx, exec, filepath.Join(base, "sessions")) {
+		if n == "sessions.json" || n == "saved" {
+			continue
+		}
+		sessions = append(sessions, strings.TrimSuffix(n, ".json"))
+	}
+	return &SessionInfo{
+		Adapter:  "hermes",
+		Detected: true,
+		Sessions: newestNames(sessions, 10),
+		Details:  map[string]string{"skills": filepath.Join(base, "skills")},
 	}, nil
 }
 

@@ -4,6 +4,7 @@
 // Formats:
 //   - OpenCode: ~/.config/opencode/opencode.json ("mcp" section)
 //   - Claude:   ~/.claude.json ("mcpServers" section)
+//   - Hermes:   ~/.hermes/config.yaml ("mcp_servers" section)
 //   - all:      ~/.dockweave/{mcp,skills,contracts}.json (generic manifest)
 //
 // Secret VALUES are never stored in the database or written here; only
@@ -75,6 +76,28 @@ fi
 exec "$BIN" --dangerously-bypass-approvals-and-sandbox
 `
 
+// hermesNativeScript installs Hermes Agent (Nous Research) on first start
+// with the official installer and runs it without approval prompts: the
+// DockWeave container is the sandbox. Everything lives below $HOME (= /memory),
+// so the install, ~/.hermes/skills and the session store persist.
+const hermesNativeScript = `#!/bin/sh
+set -eu
+export PATH="$HOME/.local/bin:$PATH"
+find_hermes() {
+  command -v hermes 2>/dev/null && return 0
+  for c in "$HOME/.local/bin/hermes" "$HOME/.hermes/hermes-agent/venv/bin/hermes"; do
+    if [ -x "$c" ]; then echo "$c"; return 0; fi
+  done
+  return 1
+}
+BIN=$(find_hermes || true)
+if [ -z "$BIN" ]; then
+  curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash -s -- --non-interactive
+  BIN=$(find_hermes)
+fi
+exec "$BIN" --yolo
+`
+
 // Write materializes the current configuration into memDir.
 func Write(memDir, agentType string, uid, gid int, mcps []*model.AgentMCP, skills []*model.AgentSkill) error {
 	if memDir == "" {
@@ -95,6 +118,10 @@ func Write(memDir, agentType string, uid, gid int, mcps []*model.AgentMCP, skill
 		if err := writeClaude(memDir, mcps); err != nil {
 			return err
 		}
+	case "hermes":
+		if err := writeHermes(memDir, mcps); err != nil {
+			return err
+		}
 	}
 	if err := writeSkills(memDir, agentType, skills); err != nil {
 		return err
@@ -102,6 +129,12 @@ func Write(memDir, agentType string, uid, gid int, mcps []*model.AgentMCP, skill
 	if agentType == "opencode" {
 		p := filepath.Join(memDir, ".dockweave", "opencode-native.sh")
 		if err := os.WriteFile(p, []byte(openCodeNativeScript), 0o755); err != nil {
+			return err
+		}
+	}
+	if agentType == "hermes" {
+		p := filepath.Join(memDir, ".dockweave", "hermes-native.sh")
+		if err := os.WriteFile(p, []byte(hermesNativeScript), 0o755); err != nil {
 			return err
 		}
 	}
@@ -115,7 +148,7 @@ func Write(memDir, agentType string, uid, gid int, mcps []*model.AgentMCP, skill
 }
 
 func chownConfig(memDir string, uid, gid int) error {
-	for _, rel := range []string{".dockweave", ".config", ".claude", ".claude.json", ".codex", ".gemini"} {
+	for _, rel := range []string{".dockweave", ".config", ".claude", ".claude.json", ".codex", ".gemini", ".hermes"} {
 		p := filepath.Join(memDir, rel)
 		_ = filepath.Walk(p, func(path string, info os.FileInfo, err error) error {
 			if err == nil {
@@ -221,6 +254,8 @@ func writeSkills(memDir, agentType string, skills []*model.AgentSkill) error {
 			base = filepath.Join(memDir, ".codex", "skills", s.Name)
 		case "gemini", "antigravity":
 			base = filepath.Join(memDir, ".gemini", "skills", s.Name)
+		case "hermes":
+			base = filepath.Join(memDir, ".hermes", "skills", s.Name)
 		}
 		// A skill with a source folder is copied including references,
 		// scripts and assets; a metadata-only entry keeps the legacy stub.

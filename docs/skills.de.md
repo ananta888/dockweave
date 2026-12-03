@@ -31,7 +31,7 @@ kommen aus dem Frontmatter. Herkunftsdaten stehen in `.dockweave-skill.json`.
 ## Einem Agententyp zuweisen
 
 Installierte Skills erscheinen im Katalog und lassen sich als Default für
-`opencode`, `claude`, `codex`, `gemini`, `antigravity` oder `custom` setzen.
+`opencode`, `claude`, `codex`, `hermes`, `gemini`, `antigravity` oder `custom` setzen.
 Typ-Defaults werden beim nächsten Agentenstart materialisiert; Per-Agent-
 Einträge mit gleichem Namen überschreiben sie.
 
@@ -42,6 +42,7 @@ Materialisierungsziele:
 | opencode | `.config/opencode/skills/<name>` |
 | claude | `.claude/skills/<name>` |
 | codex | `.codex/skills/<name>` |
+| hermes | `.hermes/skills/<name>` |
 | gemini / antigravity | `.gemini/skills/<name>` |
 | custom / default | `.dockweave/skills/<name>` |
 
@@ -59,3 +60,9 @@ Das verwaltete Verzeichnis ist `<root>/skills` (root:
 `/var/lib/dockweave/skills`). Installierte Skills lassen sich in der UI
 entfernen; Typ-/Agent-Zuweisungen bleiben als Eintrag bestehen und müssen
 separat gelöscht werden, wenn der Skill überall verschwinden soll.
+
+Hermes Agent (Nous Research) liest Skills aus `~/.hermes/skills/` und
+MCP-Server aus dem Abschnitt `mcp_servers` in `~/.hermes/config.yaml`.
+DockWeave verwaltet nur diesen Abschnitt; andere Einstellungen und Kommentare
+in `config.yaml` bleiben erhalten. Hermes kann dort auch selbst Skills anlegen
+und ändern.

@@ -117,6 +117,7 @@ interface GraphEdge {
 const HARNESS_EXEC: Record<string, string> = {
   opencode: 'exec "$HOME/.dockweave/opencode-native.sh"',
   codex: 'exec "$HOME/.dockweave/codex-native.sh"',
+  hermes: 'exec "$HOME/.dockweave/hermes-native.sh"',
   claude: 'npm install -g --prefix "$HOME/.local" @anthropic-ai/claude-code && exec "$HOME/.local/bin/claude" --dangerously-skip-permissions',
 };
 
@@ -1421,7 +1422,7 @@ export class GraphComponent implements OnChanges, OnDestroy {
   readonly newAgentOpen = signal(false);
   readonly newWorkspaceOpen = signal(false);
   readonly nwBrowserOpen = signal(false);
-  readonly harnessTypes = ['opencode', 'codex', 'claude', 'gemini', 'antigravity', 'custom'];
+  readonly harnessTypes = ['opencode', 'codex', 'claude', 'hermes', 'gemini', 'antigravity', 'custom'];
   na = { name: '', type: 'opencode', runtime: 'docker', image: 'node:22-bookworm', exec: HARNESS_EXEC['opencode'], workspace: '', mode: 'ro' };
   nw = { name: '', path: '', agent: '', mode: 'ro' };
   connectSource = signal<GraphNode | null>(null);

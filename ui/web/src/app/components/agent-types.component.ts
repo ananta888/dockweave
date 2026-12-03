@@ -98,7 +98,7 @@ import { AgentTypeMCP, AgentTypeSkill } from '../core/models';
   `],
 })
 export class AgentTypesComponent implements OnInit {
-  readonly types = ['opencode', 'claude', 'codex', 'gemini', 'antigravity', 'custom'];
+  readonly types = ['opencode', 'claude', 'codex', 'hermes', 'gemini', 'antigravity', 'custom'];
   type = signal('opencode');
   mcp = signal<AgentTypeMCP[]>([]);
   skills = signal<AgentTypeSkill[]>([]);

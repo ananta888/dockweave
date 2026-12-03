@@ -64,6 +64,11 @@ dockweave agent create claude-01 --type claude --image node:22-bookworm \
 dockweave agent create opencode-01 --type opencode --image node:22-bookworm \
   --exec 'rm -f "$HOME/.local/bin/opencode" "$HOME/.local/bin/opencode2" && npm install -g --prefix "$HOME/.local" @opencode/cli@2.2.6 && exec "$HOME/.local/bin/opencode" --auto'
 
+# Hermes Agent (Nous Research): Der DockWeave-Einstieg installiert ihn beim
+# ersten Start (offizieller Installer) und startet ihn mit --yolo; Skills in ~/.hermes/skills
+dockweave agent create hermes-01 --type hermes --image node:22-bookworm \
+  --exec 'exec "$HOME/.dockweave/hermes-native.sh"'
+
 # Google Antigravity (agy) — Googles aktueller Coding-Agent
 dockweave agent create gravity-01 --type antigravity --image node:22-bookworm \
   --exec 'curl -fsSL https://antigravity.google/cli/install.sh | bash && exec "$HOME/.local/bin/agy" --dangerously-skip-permissions'

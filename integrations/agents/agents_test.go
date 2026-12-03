@@ -135,6 +135,7 @@ func TestAdapterMarkerMatrix(t *testing.T) {
 		{"claude", ClaudeAdapter{}, "/memory/.claude", "/root/.claude"},
 		{"antigravity", AntigravityAdapter{}, "/memory/.gemini/antigravity-cli", "/root/.gemini/antigravity-cli"},
 		{"gemini", GeminiAdapter{}, "/memory/.gemini", "/root/.gemini"},
+		{"hermes", HermesAdapter{}, "/memory/.hermes", "/root/.hermes"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -187,5 +188,22 @@ func TestAntigravityWinsOverGemini(t *testing.T) {
 		if strings.HasSuffix(s, ".db") {
 			t.Fatalf("session names must not keep the .db suffix: %v", info.Sessions)
 		}
+	}
+}
+
+func TestHermesSessions(t *testing.T) {
+	fs := fakeFS{dirs: map[string][]string{
+		"/memory/.hermes":          {"config.yaml", "sessions", "skills", "state.db"},
+		"/memory/.hermes/sessions": {"sessions.json", "saved", "20261130_101500_ab12.json"},
+	}}
+	info, err := HermesAdapter{}.SessionInfo(context.Background(), fs.exec)
+	if err != nil || !info.Detected {
+		t.Fatalf("info=%+v err=%v", info, err)
+	}
+	if len(info.Sessions) != 1 || info.Sessions[0] != "20261130_101500_ab12" {
+		t.Fatalf("sessions=%v, want the one transcript without index/saved", info.Sessions)
+	}
+	if info.Details["skills"] != "/memory/.hermes/skills" {
+		t.Fatalf("details=%v", info.Details)
 	}
 }

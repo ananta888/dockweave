@@ -20,7 +20,7 @@ import (
 	"github.com/ananta888/dockweave/pkg/sdk"
 )
 
-var agentTypes = []string{"codex", "opencode", "claude", "antigravity", "gemini", "custom"}
+var agentTypes = []string{"codex", "opencode", "claude", "hermes", "antigravity", "gemini", "custom"}
 
 // agentPreset holds the default image and command per agent profile. The
 // packages are the verified npm distributions; installs go to $HOME/.local
@@ -44,6 +44,12 @@ var agentPresets = map[string]agentPreset{
 	"claude": {
 		image:   "node:22-bookworm",
 		command: `npm install -g --prefix "$HOME/.local" @anthropic-ai/claude-code && exec "$HOME/.local/bin/claude" --dangerously-skip-permissions`,
+	},
+	"hermes": {
+		// Hermes Agent (Nous Research). The DockWeave entrypoint installs it
+		// with the official installer on first start and runs it with --yolo.
+		image:   "node:22-bookworm",
+		command: `exec "$HOME/.dockweave/hermes-native.sh"`,
 	},
 	"antigravity": {
 		// Google's current coding agent (gemini-cli is legacy). Official

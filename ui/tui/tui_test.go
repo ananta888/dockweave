@@ -1003,6 +1003,7 @@ func TestAllPresetsStartInYoloMode(t *testing.T) {
 		"claude":      "--dangerously-skip-permissions",
 		"antigravity": "--dangerously-skip-permissions",
 		"gemini":      "--yolo",
+		"hermes":      "--yolo",
 	}
 	for name, flag := range want {
 		p, ok := agentPresets[name]
@@ -1011,7 +1012,7 @@ func TestAllPresetsStartInYoloMode(t *testing.T) {
 		}
 		// codex/opencode use DockWeave entrypoint scripts that pass the YOLO
 		// flag at runtime; the command itself references the wrapper.
-		if name == "codex" || name == "opencode" {
+		if name == "codex" || name == "opencode" || name == "hermes" {
 			if !strings.Contains(p.command, name+"-native.sh") {
 				t.Fatalf("preset %s must use its native entrypoint: %q", name, p.command)
 			}

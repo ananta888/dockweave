@@ -53,6 +53,8 @@ func scanSkills(agentType, dir string) []*model.AgentTypeSkill {
 		rels = []string{".codex/skills"}
 	case "gemini", "antigravity":
 		rels = []string{".gemini/skills"}
+	case "hermes":
+		rels = []string{".hermes/skills"}
 	default:
 		rels = []string{".dockweave/skills"}
 	}
@@ -143,6 +145,8 @@ func scanMCP(agentType, dir string) []*model.AgentTypeMCP {
 		addAll(add, mcpFromCodexTOML(filepath.Join(dir, ".codex", "config.toml")))
 	case "gemini", "antigravity":
 		addAll(add, mcpFromJSON(filepath.Join(dir, ".gemini", "settings.json"), "mcpServers"))
+	case "hermes":
+		addAll(add, mcpFromHermesYAML(filepath.Join(dir, ".hermes", "config.yaml")))
 	default:
 		addAll(add, mcpFromJSON(filepath.Join(dir, ".dockweave", "config.json"), "mcpServers"))
 	}
@@ -165,6 +169,12 @@ func mcpFromJSON(path, key string) []*model.AgentTypeMCP {
 		return nil
 	}
 	servers, _ := root[key].(map[string]any)
+	return mcpFromMap(servers)
+}
+
+// mcpFromMap converts a name → server-definition map (JSON or YAML) into
+// catalog entries.
+func mcpFromMap(servers map[string]any) []*model.AgentTypeMCP {
 	var out []*model.AgentTypeMCP
 	for name, raw := range servers {
 		m, ok := raw.(map[string]any)

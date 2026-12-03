@@ -1187,7 +1187,7 @@ func (s *Service) ImportTypeDefaults(ctx context.Context, agentType, actor strin
 
 func validAgentType(t string) bool {
 	switch t {
-	case "opencode", "claude", "codex", "gemini", "antigravity", "custom":
+	case "opencode", "claude", "codex", "gemini", "antigravity", "hermes", "custom":
 		return true
 	}
 	return false
