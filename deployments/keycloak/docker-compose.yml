@@ -25,5 +25,16 @@ services:
       retries: 30
       start_period: 30s
 
+networks:
+  default:
+    ipam:
+      config:
+        # Fixed subnet instead of Docker's next free pool entry: a stale
+        # bridge from another engine on the same range (e.g. 192.168.176.0/20)
+        # captures the route, and the published port then resets every
+        # connection while the in-container healthcheck stays green.
+        # Override with KEYCLOAK_SUBNET if this range is taken on your host.
+        - subnet: ${KEYCLOAK_SUBNET:-192.168.240.0/20}
+
 volumes:
   keycloak-data:
