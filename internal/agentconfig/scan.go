@@ -2,6 +2,8 @@ package agentconfig
 
 import (
 	"encoding/json"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,6 +22,9 @@ func Scan(agentType string, dirs []string) ([]*model.AgentTypeMCP, []*model.Agen
 			continue
 		}
 		for _, m := range scanMCP(agentType, dir) {
+			if HostOnlyMCP(m.Transport, m.Command, m.Args, m.URL) {
+				m.Enabled = false
+			}
 			if _, ok := mcpByName[m.Name]; !ok {
 				mcpByName[m.Name] = m
 			}
@@ -313,4 +318,33 @@ func parseTOMLArray(v string) []string {
 		out = append(out, trimTOMLString(part))
 	}
 	return out
+}
+
+// HostOnlyMCP reports whether an MCP server definition taken from a host
+// config cannot work inside an agent container: an HTTP server on the host's
+// loopback (127.0.0.1 in the container is the container itself), or a stdio
+// command that runs a file from a host home or mount directory, which the
+// container does not see (it has only /agent, /memory and /workspace). Such
+// entries are imported disabled instead of failing at every agent start.
+func HostOnlyMCP(transport model.MCPTransport, command string, args []string, rawURL string) bool {
+	if transport != model.MCPStdio {
+		u, err := url.Parse(rawURL)
+		if err != nil {
+			return false
+		}
+		host := u.Hostname()
+		if host == "localhost" {
+			return true
+		}
+		ip := net.ParseIP(host)
+		return ip != nil && ip.IsLoopback()
+	}
+	for _, a := range append([]string{command}, args...) {
+		for _, prefix := range []string{"/home/", "/Users/", "/root/", "/mnt/"} {
+			if strings.HasPrefix(a, prefix) {
+				return true
+			}
+		}
+	}
+	return false
 }

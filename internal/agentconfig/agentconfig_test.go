@@ -176,3 +176,30 @@ func TestWriteHermesWithoutMCPLeavesFirstRunAlone(t *testing.T) {
 		t.Fatalf("config.yaml must not be created without MCP servers: %v", err)
 	}
 }
+
+func TestHostOnlyMCP(t *testing.T) {
+	cases := []struct {
+		name      string
+		transport model.MCPTransport
+		command   string
+		args      []string
+		url       string
+		want      bool
+	}{
+		{"loopback ip", model.MCPHTTP, "", nil, "http://127.0.0.1:9876/mcp", true},
+		{"localhost", model.MCPSse, "", nil, "http://localhost:8766/sse", true},
+		{"ipv6 loopback", model.MCPHTTP, "", nil, "http://[::1]:1/mcp", true},
+		{"bridge gateway", model.MCPHTTP, "", nil, "http://172.17.0.1:8791/mcp", false},
+		{"public", model.MCPHTTP, "", nil, "https://example.com/mcp", false},
+		{"host script", model.MCPStdio, "node", []string{"/home/u/tool/dist/index.js"}, "", true},
+		{"host data dir", model.MCPStdio, "npx", []string{"-y", "pkg", "/home/u/docs"}, "", true},
+		{"npx package", model.MCPStdio, "npx", []string{"-y", "n8n-mcp"}, "", false},
+		{"memory script", model.MCPStdio, "node", []string{"/memory/.local/lib/x.mjs"}, "", false},
+		{"workspace dir", model.MCPStdio, "npx", []string{"-y", "pkg", "/workspace/docs"}, "", false},
+	}
+	for _, c := range cases {
+		if got := HostOnlyMCP(c.transport, c.command, c.args, c.url); got != c.want {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}

@@ -220,6 +220,9 @@ fragt den Daemon; Token-Nutzer unverändert). UI-Tests: `e2e/tickets.spec.ts`.
 - **Agent Types** (oberes Menü): Default-MCP-Server und -Skills pro Agententyp,
   mit **Standardwerte einlesen**, das bestehende Agenten-Homes und übliche
   Host-Homes für OpenCode, Claude, Codex, Hermes, Gemini und Antigravity scannt.
+  MCP-Server, die im Container nicht laufen können (HTTP auf `127.0.0.1`/`localhost`
+  oder ein Befehl mit Pfad unter `/home`, `/Users`, `/root`, `/mnt`), werden
+  deaktiviert übernommen.
   Defaults gelten für alle Agenten des Typs; Per-Agent-Einträge mit gleichem
   Namen überschreiben sie. Neue Agenten werden mit den Typ-Defaults
   vorbefüllt und haben eigene editierbare MCP-/Skill-Einträge; der
