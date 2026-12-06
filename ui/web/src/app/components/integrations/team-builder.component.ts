@@ -306,7 +306,7 @@ export class TeamBuilderComponent implements OnInit {
   }
 
   setAllProviders(p: ProviderKind): void {
-    this.roles.update(rs => rs.map(r => (HARNESS_PRESETS[r.harness].type === 'opencode' ? { ...r, provider: p } : r)));
+    this.roles.update(rs => rs.map(r => (HARNESS_PRESETS[r.harness].providers.includes(p) ? { ...r, provider: p } : r)));
   }
 
   /** Switch every role between its herdr and plain Docker variant (same harness type). */

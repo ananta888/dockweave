@@ -111,10 +111,13 @@ export class TeamBuilderService {
         report({ role: role.name, step: 'Paperclip-Agent', state: 'error', detail: errMsg(e) });
       }
     }
+    // The team's reviewer (first QA/security role) takes the Paperclip review stages.
+    const reviewer = ordered.find(c => !c.role.lead && (c.role.paperclipRole === 'qa' || c.role.paperclipRole === 'security'));
+    if (reviewer && roleIds[reviewer.role.key]) roleIds['_reviewer'] = roleIds[reviewer.role.key];
     if (Object.keys(roleIds).length) {
       try {
         await firstValueFrom(this.paperclip.setTeamRoles(companyId, roleIds));
-        report({ role: 'Team', step: 'Rollen-Datei für den Lead', state: 'ok', detail: Object.keys(roleIds).join(', ') });
+        report({ role: 'Team', step: 'Rollen-Datei für den Lead', state: 'ok', detail: Object.keys(roleIds).filter(k => !k.startsWith('_')).join(', ') + (roleIds['_reviewer'] ? ' · Reviewer für Review-Stufen gesetzt' : '') });
       } catch (e) {
         report({ role: 'Team', step: 'Rollen-Datei für den Lead', state: 'error', detail: errMsg(e) });
       }
@@ -229,7 +232,7 @@ export class TeamBuilderService {
         const r = await firstValueFrom(this.api.enableDeepSeek(a.id, { credential: plan.deepseekCredential, model: 'deepseek-flash', ttl: plan.ttl }));
         return `Sitzung bis ${new Date(r.expires_at).toLocaleString()}`;
       });
-    } else if (opencode && role.provider === 'inkling') {
+    } else if ((opencode || preset.type === 'hermes') && role.provider === 'inkling') {
       await step(`Modell: ${plan.localModel.name} (lokal)`, async () => {
         const m = plan.localModel;
         await firstValueFrom(this.api.enableLocalProvider(a.id, { base_url: m.baseUrl, model: m.model, name: m.name }));

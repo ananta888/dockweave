@@ -8,7 +8,7 @@ export type PaperclipRole =
   'ceo' | 'cto' | 'cmo' | 'cfo' | 'security' | 'engineer' | 'designer' | 'pm' | 'qa' | 'devops' | 'researcher' | 'general';
 
 /** How the role's agent runs. */
-export type HarnessKind = 'opencode-herdr' | 'codex-herdr' | 'opencode' | 'claude';
+export type HarnessKind = 'opencode-herdr' | 'codex-herdr' | 'opencode' | 'claude' | 'hermes';
 
 /** Model provider of an opencode role (codex-herdr always uses the ChatGPT broker credential). */
 export type ProviderKind = 'deepseek' | 'inkling' | 'none';
@@ -76,6 +76,11 @@ export const HARNESS_PRESETS: Record<HarnessKind, HarnessPreset> = {
     label: 'codex über herdr', type: 'codex', image: 'dockweave/herdr-agent', runtime: 'herdr',
     command: ['codex', '--dangerously-bypass-approvals-and-sandbox'], providers: ['none'],
     note: 'ChatGPT-Zugang über den Broker (codex-main), herdr-Pane wie herdr-codex',
+  },
+  'hermes': {
+    label: 'Hermes Agent (Docker)', type: 'hermes', image: 'node:22-bookworm', runtime: 'docker',
+    command: ['sh', '-c', 'exec "$HOME/.dockweave/hermes-native.sh"'], providers: ['inkling', 'none'],
+    note: 'Hermes installiert sich beim ersten Start; Modell lokal (z. B. Inkling, mind. 64K Kontext)',
   },
   'claude': {
     label: 'Claude Code (Docker)', type: 'claude', image: 'node:22-bookworm', runtime: 'docker',

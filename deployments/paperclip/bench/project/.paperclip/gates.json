@@ -16,14 +16,14 @@
     {
       "id": "regression",
       "when": "after_run",
-      "command": "python3 check.py",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 check.py",
       "cwd": ".",
       "timeout_sec": 180
     },
     {
       "id": "test-slugify",
       "when": "after_run",
-      "command": "python3 -m unittest -q tests.test_slugify",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q tests.test_slugify",
       "cwd": ".",
       "timeout_sec": 120,
       "issues": {
@@ -33,7 +33,7 @@
     {
       "id": "test-roman",
       "when": "after_run",
-      "command": "python3 -m unittest -q tests.test_roman",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q tests.test_roman",
       "cwd": ".",
       "timeout_sec": 120,
       "issues": {
@@ -43,7 +43,7 @@
     {
       "id": "test-duration",
       "when": "after_run",
-      "command": "python3 -m unittest -q tests.test_duration",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q tests.test_duration",
       "cwd": ".",
       "timeout_sec": 120,
       "issues": {
@@ -53,7 +53,7 @@
     {
       "id": "test-intervals",
       "when": "after_run",
-      "command": "python3 -m unittest -q tests.test_intervals",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q tests.test_intervals",
       "cwd": ".",
       "timeout_sec": 120,
       "issues": {
@@ -63,7 +63,7 @@
     {
       "id": "test-lru",
       "when": "after_run",
-      "command": "python3 -m unittest -q tests.test_lru",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q tests.test_lru",
       "cwd": ".",
       "timeout_sec": 120,
       "issues": {
@@ -73,7 +73,7 @@
     {
       "id": "test-semver",
       "when": "after_run",
-      "command": "python3 -m unittest -q tests.test_semver",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q tests.test_semver",
       "cwd": ".",
       "timeout_sec": 120,
       "issues": {
@@ -83,7 +83,7 @@
     {
       "id": "test-isbn",
       "when": "after_run",
-      "command": "python3 -m unittest -q tests.test_isbn",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q tests.test_isbn",
       "cwd": ".",
       "timeout_sec": 120,
       "issues": {
@@ -93,7 +93,7 @@
     {
       "id": "test-calc",
       "when": "after_run",
-      "command": "python3 -m unittest -q tests.test_calc",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q tests.test_calc",
       "cwd": ".",
       "timeout_sec": 120,
       "issues": {
@@ -103,7 +103,7 @@
     {
       "id": "test-csvline",
       "when": "after_run",
-      "command": "python3 -m unittest -q tests.test_csvline",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q tests.test_csvline",
       "cwd": ".",
       "timeout_sec": 120,
       "issues": {
@@ -113,7 +113,7 @@
     {
       "id": "test-wordfreq",
       "when": "after_run",
-      "command": "python3 -m unittest -q tests.test_wordfreq",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q tests.test_wordfreq",
       "cwd": ".",
       "timeout_sec": 120,
       "issues": {
@@ -123,7 +123,7 @@
     {
       "id": "result-triage",
       "when": "after_run",
-      "command": "python3 check_results.py triage",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 check_results.py triage",
       "cwd": ".",
       "timeout_sec": 60,
       "issues": {
@@ -133,7 +133,7 @@
     {
       "id": "result-shapes",
       "when": "after_run",
-      "command": "python3 check_results.py shapes",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 check_results.py shapes",
       "cwd": ".",
       "timeout_sec": 60,
       "issues": {

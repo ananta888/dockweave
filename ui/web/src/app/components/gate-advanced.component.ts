@@ -14,10 +14,12 @@ export interface GateAdvanced {
   runnerImage: string;
   denyNewDependencies: boolean;
   secretScan: boolean;
+  /** Review flow when "Review erforderlich" is set: '' = Paperclip review stage, 'child' = legacy review issue. */
+  reviewMode: string;
 }
 
 export function emptyGateAdvanced(): GateAdvanced {
-  return { when: '', issueTitle: '', protected: [], allowPaths: [], runnerImage: '', denyNewDependencies: false, secretScan: false };
+  return { when: '', issueTitle: '', protected: [], allowPaths: [], runnerImage: '', denyNewDependencies: false, secretScan: false, reviewMode: '' };
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -32,12 +34,13 @@ export function gateAdvancedFromContract(g: Record<string, unknown> | null): Gat
     runnerImage: typeof g['runner_image'] === 'string' ? g['runner_image'] : '',
     denyNewDependencies: !!g['deny_new_dependencies'],
     secretScan: !!g['secret_scan'],
+    reviewMode: g['review_mode'] === 'child' ? 'child' : '',
   };
 }
 
 /** Writes the advanced settings into a contract (omitting defaults). */
 export function applyGateAdvanced(contract: Record<string, unknown>, a: GateAdvanced): void {
-  for (const key of ['when', 'issue_title', 'protected', 'allow_paths', 'runner_image', 'deny_new_dependencies', 'secret_scan']) {
+  for (const key of ['when', 'issue_title', 'protected', 'allow_paths', 'runner_image', 'deny_new_dependencies', 'secret_scan', 'review_mode']) {
     delete contract[key];
   }
   if (a.when) contract['when'] = a.when;
@@ -47,11 +50,12 @@ export function applyGateAdvanced(contract: Record<string, unknown>, a: GateAdva
   if (a.runnerImage.trim()) contract['runner_image'] = a.runnerImage.trim();
   if (a.denyNewDependencies) contract['deny_new_dependencies'] = true;
   if (a.secretScan) contract['secret_scan'] = true;
+  if (a.reviewMode === 'child') contract['review_mode'] = 'child';
 }
 
 /** Number of settings that differ from the defaults (badge on the summary). */
 export function gateAdvancedCount(a: GateAdvanced): number {
-  return [a.when, a.issueTitle.trim(), a.protected.length, a.allowPaths.length, a.runnerImage.trim(), a.denyNewDependencies, a.secretScan]
+  return [a.when, a.issueTitle.trim(), a.protected.length, a.allowPaths.length, a.runnerImage.trim(), a.denyNewDependencies, a.secretScan, a.reviewMode]
     .filter(Boolean).length;
 }
 
@@ -96,6 +100,13 @@ const lines = (text: string): string[] => text.split(/[\n,]/).map(s => s.trim())
         </label>
         <label>Runner-Image
           <input [ngModel]="value().runnerImage" (ngModelChange)="patch({ runnerImage: $event })" [ngModelOptions]="{ standalone: true }" placeholder="node:22-bookworm" />
+        </label>
+        <label>Review-Ablauf (bei „Review erforderlich“)
+          <select [ngModel]="value().reviewMode" (ngModelChange)="patch({ reviewMode: $event })" [ngModelOptions]="{ standalone: true }">
+            <option value="">Paperclip-Review-Stufe (empfohlen)</option>
+            <option value="child">Review-Child-Issue + VERDICT-Kommentar (alt)</option>
+          </select>
+          <span class="hint">Stufe: Nach grünem Gate geht das Issue in Paperclip automatisch an den Reviewer des Teams; FAIL schickt es mit Begründung zurück.</span>
         </label>
         <label class="check"><input type="checkbox" [ngModel]="value().denyNewDependencies" (ngModelChange)="patch({ denyNewDependencies: $event })" [ngModelOptions]="{ standalone: true }" /> Keine neuen Abhängigkeiten</label>
         <label class="check"><input type="checkbox" [ngModel]="value().secretScan" (ngModelChange)="patch({ secretScan: $event })" [ngModelOptions]="{ standalone: true }" /> Secret-Scan geänderter Dateien</label>
