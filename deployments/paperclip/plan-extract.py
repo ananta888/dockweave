@@ -25,12 +25,16 @@ def bare(raw):
     for i, ch in enumerate(raw):
         if ch != "{":
             continue
-        try:
-            obj, _ = dec.raw_decode(raw[i:])
-        except Exception:
-            continue
-        if isinstance(obj, dict) and isinstance(obj.get("tasks"), list):
-            return obj
+        # The local model sometimes wraps long JSON strings with raw newlines,
+        # which is invalid JSON; try the text as-is, then with those newlines
+        # collapsed to spaces so the object still parses.
+        for candidate in (raw[i:], re.sub(r"\s*\n\s*", " ", raw[i:])):
+            try:
+                obj, _ = dec.raw_decode(candidate)
+            except Exception:
+                continue
+            if isinstance(obj, dict) and isinstance(obj.get("tasks"), list):
+                return obj
     return None
 
 
