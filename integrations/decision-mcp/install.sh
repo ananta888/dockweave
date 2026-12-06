@@ -29,7 +29,7 @@ print(json.dumps({"name": "decision", "transport": "stdio", "command": "node",
 EOF
 )
 API="http://dockweave/api/v1/agents/$AGENT/mcp"
-ID="$(curl -fsS --unix-socket "$SOCK" "$API" | python3 -c 'import json,sys; print(next((m["id"] for m in json.load(sys.stdin) if m["name"] == "decision"), ""))')"
+ID="$(curl -fsS --unix-socket "$SOCK" "$API" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((m.get("id","") for m in (d if isinstance(d, list) else []) if m.get("name") == "decision"), ""))')"
 if [ -n "$ID" ]; then
   curl -fsS --unix-socket "$SOCK" -X PATCH "$API/$ID" -H 'Content-Type: application/json' -d "$BODY" >/dev/null
   echo "updated MCP 'decision' of $AGENT"
