@@ -41,7 +41,7 @@ Gemessen mit diesen Einstellungen (160K Kontext, Decision und Vision in einem Se
 
 Der Server bearbeitet eine Chat-Anfrage gleichzeitig (`--parallel 1`). Die Agenten eines Teams reihen sich dort ein.
 
-Beim ersten Start installiert jeder opencode-Agent opencode per npm. Das dauert einige Minuten, bei mehreren gleichzeitig etwa 10 Minuten.
+Agenten über herdr (Standard) starten sofort, weil codex und OpenCode im Image stecken. Ohne herdr installiert jeder opencode-Agent beim ersten Start opencode per npm (rund 1 GB, bei mehreren gleichzeitig etwa 10 Minuten).
 
 ## 1. DockWeave
 
@@ -76,7 +76,7 @@ scripts/setup-local-teams.sh
 Das Skript erledigt nur Schritte ohne sudo und überspringt alles, was schon da ist:
 - **Web-UI**: User-Dienst `dockweave-web` auf `127.0.0.1:8790`, mit zufälligem Token in `~/.config/dockweave/web.env` (0600);
 - **Paperclip**: prüft CLI und Dienst und schreibt `~/.config/dockweave/paperclip.env` aus der Vorlage;
-- **herdr-Image** `dockweave/herdr-agent`: wird gebaut, wenn `herdr` im PATH liegt (für codex-Rollen);
+- **herdr-Image** `dockweave/herdr-agent` (codex + OpenCode): wird gebaut, wenn `herdr` im PATH liegt. herdr ist die Standard-Runtime aller Vorlagen-Rollen; ohne herdr im Team-Builder **alle ohne herdr** wählen;
 - **Benchmark-Projekt** in `~/dockweave-bench/run1`: wird angelegt und als Workspace `bench-run1` registriert.
 
 Paperclip selbst vorher installieren, falls es fehlt (`deployments/paperclip/README.md`):
@@ -93,7 +93,7 @@ Cloud-Modelle sind optional und nur für Vorlagen mit DeepSeek oder ChatGPT nöt
 Web-UI öffnen (URL mit Token steht in `journalctl --user -u dockweave-web`, oder `~/.config/dockweave/web.env` verwenden). Dann **Integrations → Teams (Vorlagen)**:
 
 1. Vorlage wählen, z. B. *Lokales Team mit Inkling (3)*. Es gibt 9 Vorlagen mit 3 bis 10 Agenten; eigene lassen sich als JSON laden.
-2. Präfix und Projekt (Workspace) setzen. Pro Rolle Harness, Modell, Workspace-Zugriff und MCP-Server anpassen.
+2. Präfix und Projekt (Workspace) setzen. Pro Rolle Harness, Modell, Workspace-Zugriff und MCP-Server anpassen. *Lokales Modell: URL / Name* legt den lokalen Server für Provider und `decision`-MCP fest (Standard: Inkling auf `http://172.17.0.1:8085/v1`). **alle über herdr** / **alle ohne herdr** stellen die Runtime aller Rollen auf einmal um.
 3. **Team anlegen** klicken. Das Protokoll zeigt jeden Schritt. Danach einen **Mini-Test** schicken: Er legt einen Task für einen Agenten an, der in Paperclip erscheint.
 
 Pro Rolle legt der Team-Builder an:

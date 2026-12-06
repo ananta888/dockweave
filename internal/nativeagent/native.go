@@ -51,7 +51,10 @@ func (m *Manager) timeout(ctx context.Context) time.Duration {
 // ErrUnsupported for harness types without an adapter; callers should fall
 // back to the TUI session driver in that case.
 func (m *Manager) Prompt(ctx context.Context, agentType, runtime, idOrName, prompt string) (string, error) {
-	if runtime == "herdr" {
+	// herdr owns the terminal; codex answers through herdr's agent API. OpenCode
+	// under herdr runs against the pinned session of its service (see the herdr
+	// entrypoint), so the same HTTP path drives it and the pane shows the turn.
+	if runtime == "herdr" && agentType != "opencode" {
 		return m.promptHerdr(ctx, idOrName, prompt)
 	}
 	switch agentType {

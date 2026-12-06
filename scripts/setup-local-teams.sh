@@ -57,14 +57,14 @@ else
 fi
 
 if [ "${SKIP_HERDR:-0}" != 1 ]; then
-  say "herdr image (codex roles)"
-  if docker image inspect dockweave/herdr-agent >/dev/null 2>&1; then
-    echo "dockweave/herdr-agent exists"
+  say "herdr image (default runtime of template teams: codex + OpenCode)"
+  if docker run --rm --network none --entrypoint opencode dockweave/herdr-agent --version >/dev/null 2>&1; then
+    echo "dockweave/herdr-agent exists (with OpenCode)"
   elif command -v herdr >/dev/null 2>&1; then
     cp "$(command -v herdr)" "$REPO/deployments/herdr-agent/herdr"
     docker build -t dockweave/herdr-agent "$REPO/deployments/herdr-agent"
   else
-    echo "herdr not on PATH: skipped (templates with codex roles need it; opencode-only teams do not)"
+    echo "herdr not on PATH: skipped. Template teams use herdr by default; without it choose 'alle ohne herdr' in the team builder"
   fi
 fi
 

@@ -13,8 +13,10 @@ COPY herdr /usr/local/bin/herdr
 COPY entrypoint.sh /usr/local/bin/dockweave-herdr
 RUN chmod +x /usr/local/bin/herdr /usr/local/bin/dockweave-herdr
 
-# Harness (codex CLI) baked in so `herdr agent start --kind codex` finds it.
-RUN npm install -g @openai/codex
+# Harnesses baked in so `herdr agent start --kind <kind>` finds the canonical
+# binary and agents need no npm install at their first start: codex and the
+# pinned OpenCode version DockWeave's native OpenCode backend speaks.
+RUN npm install -g @openai/codex @opencode/cli@2.2.6
 
 WORKDIR /workspace
 CMD ["/usr/local/bin/dockweave-herdr"]

@@ -41,6 +41,9 @@ Measured with these settings (160K context, decision + vision on one server, 14.
 
 The server handles one chat request at a time (`--parallel 1`). The agents of a team queue up for it.
 
+Agents on herdr (the default) start right away: codex and OpenCode are in the image. Without herdr, every opencode
+agent installs opencode with npm at its first start (about 1 GB; with several at once around 10 minutes).
+
 ## 1. DockWeave
 
 ```bash
@@ -74,7 +77,7 @@ scripts/setup-local-teams.sh
 The script only does user-level steps and skips everything that already exists:
 - **web UI**: the user service `dockweave-web` on `127.0.0.1:8790`, with a random token in `~/.config/dockweave/web.env` (0600);
 - **Paperclip**: checks the CLI and service, and writes `~/.config/dockweave/paperclip.env` from the example;
-- **herdr image** `dockweave/herdr-agent`: built when `herdr` is on the PATH (codex roles);
+- **herdr image** `dockweave/herdr-agent` (codex + OpenCode): built when `herdr` is on the PATH. herdr is the default runtime of every template role; without it, use **alle ohne herdr** in the team builder;
 - **benchmark project** in `~/dockweave-bench/run1`: initialized and registered as workspace `bench-run1`.
 
 Install Paperclip itself first if it is missing (`deployments/paperclip/README.md`):
@@ -91,7 +94,7 @@ Cloud models are optional and only needed for templates that use DeepSeek or Cha
 Open the web UI (the URL with the token is in `journalctl --user -u dockweave-web`, or use `~/.config/dockweave/web.env`). Then go to **Integrations → Teams (Vorlagen)**:
 
 1. Choose a template, e.g. *Lokales Team mit Inkling (3)*. There are 9 templates with 3 to 10 agents; your own can be imported as JSON.
-2. Set the agent prefix and the project (workspace). Adjust harness, model, workspace access and MCP servers per role.
+2. Set the agent prefix and the project (workspace). Adjust harness, model, workspace access and MCP servers per role. *Lokales Modell: URL / Name* sets the local server for the provider and the `decision` MCP (default Inkling on `http://172.17.0.1:8085/v1`). **alle über herdr** / **alle ohne herdr** switch the runtime of all roles at once.
 3. Click **Team anlegen**. The log shows every step. Then send a **Mini-Test**: a task for one agent, which shows up in Paperclip.
 
 For each role the team builder creates:

@@ -50,6 +50,30 @@ if [ -n "$ARGS" ]; then
     if [ "$FIRST" = "$ARGS" ]; then ARGS=""; else ARGS=${ARGS#* }; fi
   fi
 fi
+# OpenCode: start its service and pin one session, so the TUI in the pane and
+# DockWeave's native backend (HTTP API, /memory/.dockweave/opencode-session)
+# work on the same conversation.
+if [ "$KIND" = "opencode" ]; then
+  opencode service set hostname 127.0.0.1 >/dev/null 2>&1 || true
+  opencode service set port 4096 >/dev/null 2>&1 || true
+  opencode service start >/dev/null 2>&1 || opencode service restart >/dev/null 2>&1 || true
+  for _ in $(seq 1 100); do
+    opencode api GET /api/session >/dev/null 2>&1 && break
+    sleep 0.2
+  done
+  SID=""
+  [ -f "$HOME/.dockweave/opencode-session" ] && SID=$(cat "$HOME/.dockweave/opencode-session")
+  if [ -z "$SID" ]; then
+    SID=$(opencode api POST /api/session --data "{\"title\":\"dockweave\",\"location\":{\"directory\":\"$CWD\"}}" \
+      | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["id"])' 2>/dev/null || true)
+    if [ -n "$SID" ]; then
+      mkdir -p "$HOME/.dockweave"
+      printf '%s' "$SID" > "$HOME/.dockweave/opencode-session"
+    fi
+  fi
+  [ -n "$SID" ] && ARGS="--session $SID --auto${ARGS:+ $ARGS}"
+fi
+
 if [ -n "$ARGS" ]; then
   herdr agent start "$NAME" --kind "$KIND" --pane "$pane" --timeout 30000 -- $ARGS 2>/dev/null || true
 else

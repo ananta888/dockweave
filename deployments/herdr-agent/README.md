@@ -11,6 +11,9 @@ cp "$(command -v herdr)" deployments/herdr-agent/herdr
 docker build -t dockweave/herdr-agent deployments/herdr-agent
 ```
 
+herdr is the default runtime of Paperclip teams created from templates (web UI → Integrations → Teams). The image
+contains **codex** and **OpenCode 2.2.6**, so agents start without installing a harness first.
+
 ## Create the agent
 
 ```bash
@@ -19,6 +22,16 @@ dockweave agent create herdr-codex \
   --cmd codex --cmd --dangerously-bypass-approvals-and-sandbox
 dockweave agent start herdr-codex
 ```
+
+OpenCode (also with the local Inkling model, `provider/local`):
+
+```bash
+dockweave agent create herdr-opencode --type opencode --image dockweave/herdr-agent --runtime herdr --cmd opencode
+```
+
+For `kind=opencode` the entrypoint first starts the OpenCode service and pins one session
+(`/memory/.dockweave/opencode-session`). It then starts the TUI in the herdr pane with `--session <id> --auto`. The
+daemon's native backend drives the same session over the OpenCode HTTP API, so Paperclip tasks show up live in the pane.
 
 The entrypoint:
 

@@ -8,7 +8,7 @@ export type PaperclipRole =
   'ceo' | 'cto' | 'cmo' | 'cfo' | 'security' | 'engineer' | 'designer' | 'pm' | 'qa' | 'devops' | 'researcher' | 'general';
 
 /** How the role's agent runs. */
-export type HarnessKind = 'opencode' | 'codex-herdr' | 'claude';
+export type HarnessKind = 'opencode-herdr' | 'codex-herdr' | 'opencode' | 'claude';
 
 /** Model provider of an opencode role (codex-herdr always uses the ChatGPT broker credential). */
 export type ProviderKind = 'deepseek' | 'inkling' | 'none';
@@ -58,9 +58,17 @@ export interface HarnessPreset {
   note?: string;
 }
 
+// herdr is the default runtime for Paperclip teams: the harness runs in a
+// herdr pane (same live view in the web terminal), and the image already
+// contains codex and OpenCode, so agents start without an npm install.
 export const HARNESS_PRESETS: Record<HarnessKind, HarnessPreset> = {
+  'opencode-herdr': {
+    label: 'opencode über herdr', type: 'opencode', image: 'dockweave/herdr-agent', runtime: 'herdr',
+    command: ['opencode'], providers: ['deepseek', 'inkling', 'none'],
+    note: 'Standard: opencode im herdr-Pane, Modell über den Broker oder lokal',
+  },
   'opencode': {
-    label: 'opencode (Docker)', type: 'opencode', image: 'node:22-bookworm', runtime: 'docker',
+    label: 'opencode (Docker, ohne herdr)', type: 'opencode', image: 'node:22-bookworm', runtime: 'docker',
     command: ['sh', '-c', 'exec "$HOME/.dockweave/opencode-native.sh"'],
     providers: ['deepseek', 'inkling', 'none'],
   },
@@ -78,7 +86,7 @@ export const HARNESS_PRESETS: Record<HarnessKind, HarnessPreset> = {
 
 export const PROVIDER_LABELS: Record<ProviderKind, string> = {
   deepseek: 'DeepSeek (Broker)',
-  inkling: 'Inkling lokal',
+  inkling: 'Lokales Modell (Inkling)',
   none: '–',
 };
 
@@ -191,8 +199,8 @@ export function roleInstructions(role: TeamRole, team: { name: string; roles: Te
   return lines.join('\n');
 }
 
-const ds = (r: Omit<TeamRole, 'harness' | 'provider'>): TeamRole => ({ ...r, harness: 'opencode', provider: 'deepseek' });
-const local = (r: Omit<TeamRole, 'harness' | 'provider'>): TeamRole => ({ ...r, harness: 'opencode', provider: 'inkling' });
+const ds = (r: Omit<TeamRole, 'harness' | 'provider'>): TeamRole => ({ ...r, harness: 'opencode-herdr', provider: 'deepseek' });
+const local = (r: Omit<TeamRole, 'harness' | 'provider'>): TeamRole => ({ ...r, harness: 'opencode-herdr', provider: 'inkling' });
 const herdr = (r: Omit<TeamRole, 'harness' | 'provider'>): TeamRole => ({ ...r, harness: 'codex-herdr', provider: 'none' });
 
 const LEAD_MCP = ['sequential-thinking', 'memory'];

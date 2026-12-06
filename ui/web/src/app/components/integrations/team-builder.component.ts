@@ -9,7 +9,7 @@ import { TeamBuilderService, TeamResult, TeamStep } from '../../core/services/te
 import { PaperclipCompany } from '../../core/domain/integrations';
 import { CredentialSecret } from '../../core/domain/credentials';
 import {
-  HARNESS_PRESETS, HarnessKind, MCP_CATALOG, PROVIDER_LABELS, ProviderKind, TEAM_TEMPLATES, TeamRole, TeamTemplate,
+  HARNESS_PRESETS, HarnessKind, LOCAL_MODEL, MCP_CATALOG, PROVIDER_LABELS, ProviderKind, TEAM_TEMPLATES, TeamRole, TeamTemplate,
   WorkspaceAccess,
 } from '../../core/domain/team-templates';
 
@@ -24,7 +24,7 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
       <div class="head">
         <div>
           <h3>Paperclip-Teams aus Vorlagen</h3>
-          <p class="hint">Jede Rolle wird ein DockWeave-Agent mit eigenem <code>/memory</code>, Workspace-Zugriff, MCP-Servern und Modell, dazu ein Paperclip-Agent mit Rolle und Berichtslinie. Der Lead zerlegt Goals in Child-Issues für die anderen Rollen.</p>
+          <p class="hint">Jede Rolle wird ein DockWeave-Agent (Standard: im herdr-Pane) mit eigenem <code>/memory</code>, Workspace-Zugriff, MCP-Servern und Modell, dazu ein Paperclip-Agent mit Rolle und Berichtslinie. Der Lead zerlegt Goals in Child-Issues für die anderen Rollen.</p>
         </div>
         <span class="spacer"></span>
         <label class="file small">Vorlage laden (JSON)<input type="file" accept="application/json" (change)="importTemplate($event)" /></label>
@@ -85,13 +85,21 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
                   @if (!secretsFor('codex-chatgpt').length) { <option value="codex-main">codex-main (fehlt im Vault)</option> }
                 </select>
               </label>
+              <label class="field">Lokales Modell: URL (OpenAI-kompatibel, Decision-Modus)
+                <input [(ngModel)]="localUrl" name="localUrl" placeholder="http://172.17.0.1:8085/v1" />
+              </label>
+              <label class="field">Lokales Modell: Name
+                <input [(ngModel)]="localModelName" name="localModelName" placeholder="inkling-2-mini-agent" />
+              </label>
               <label class="check"><input type="checkbox" [(ngModel)]="start" name="start" /> Agenten gleich starten</label>
             </div>
 
             <div class="bulk">
               <span class="muted">Alle opencode-Rollen auf:</span>
               <button class="small" (click)="setAllProviders('deepseek')">DeepSeek</button>
-              <button class="small" (click)="setAllProviders('inkling')">Inkling lokal</button>
+              <button class="small" (click)="setAllProviders('inkling')">Lokales Modell (Inkling)</button>
+              <button class="small" (click)="setAllHarness('herdr')">alle über herdr</button>
+              <button class="small" (click)="setAllHarness('docker')">alle ohne herdr</button>
               <span class="spacer"></span>
               <button class="small" (click)="addRole()" [disabled]="roles().length >= 12">+ Rolle</button>
             </div>
@@ -248,6 +256,8 @@ export class TeamBuilderComponent implements OnInit {
   codexCredential = 'codex-main';
   start = true;
   testAgent = '';
+  localUrl = LOCAL_MODEL.baseUrl;
+  localModelName = LOCAL_MODEL.model;
 
   readonly canCreate = computed(() => !!this.template() && this.roles().length > 0 && !this.conflicts().length);
 
@@ -296,7 +306,21 @@ export class TeamBuilderComponent implements OnInit {
   }
 
   setAllProviders(p: ProviderKind): void {
-    this.roles.update(rs => rs.map(r => (r.harness === 'opencode' ? { ...r, provider: p } : r)));
+    this.roles.update(rs => rs.map(r => (HARNESS_PRESETS[r.harness].type === 'opencode' ? { ...r, provider: p } : r)));
+  }
+
+  /** Switch every role between its herdr and plain Docker variant (same harness type). */
+  setAllHarness(runtime: 'herdr' | 'docker'): void {
+    const pick = (r: TeamRole): HarnessKind => {
+      const type = HARNESS_PRESETS[r.harness].type;
+      const match = this.harnessKinds.find(h => HARNESS_PRESETS[h].type === type && HARNESS_PRESETS[h].runtime === runtime);
+      return match ?? r.harness;
+    };
+    this.roles.update(rs => rs.map(r => {
+      const h = pick(r);
+      const providers = HARNESS_PRESETS[h].providers;
+      return { ...r, harness: h, provider: providers.includes(r.provider) ? r.provider : providers[0] };
+    }));
   }
 
   toggleMcp(i: number, key: string): void {
@@ -309,7 +333,7 @@ export class TeamBuilderComponent implements OnInit {
     let n = 1;
     while (used.has(`dev${n}`)) n++;
     this.roles.update(rs => [...rs, {
-      key: `dev${n}`, name: `Developer ${n}`, title: 'Developer', paperclipRole: 'engineer', harness: 'opencode',
+      key: `dev${n}`, name: `Developer ${n}`, title: 'Developer', paperclipRole: 'engineer', harness: 'opencode-herdr',
       provider: 'deepseek', workspace: 'rw' as WorkspaceAccess, mcp: ['context7'], capabilities: 'Setzt Child-Issues um, schreibt Tests.',
     }]);
     this.checkConflicts();
@@ -326,6 +350,11 @@ export class TeamBuilderComponent implements OnInit {
       teamName: this.teamName.trim() || t.name, workspace: this.workspaces().find(w => w.id === this.workspaceId) ?? null,
       start: this.start, heartbeatMinutes: Number(this.heartbeat) || 0, deepseekCredential: this.deepseekCredential,
       codexCredential: this.codexCredential, ttl: this.ttl, skillSources: this.skillSources,
+      localModel: {
+        baseUrl: this.localUrl.trim() || LOCAL_MODEL.baseUrl,
+        model: this.localModelName.trim() || LOCAL_MODEL.model,
+        name: this.localModelName.trim() === LOCAL_MODEL.model || !this.localModelName.trim() ? LOCAL_MODEL.name : this.localModelName.trim(),
+      },
     };
   }
 

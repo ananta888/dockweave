@@ -4,7 +4,7 @@ import { ApiService } from '../api.service';
 import { PaperclipService } from './paperclip.service';
 import { Agent, Workspace } from '../models';
 import {
-  HARNESS_PRESETS, LOCAL_MODEL, MCP_CATALOG, TeamRole, TeamTemplate, roleInstructions, skillDir,
+  HARNESS_PRESETS, MCP_CATALOG, TeamRole, TeamTemplate, roleInstructions, skillDir,
 } from '../domain/team-templates';
 
 export interface TeamPlan {
@@ -23,6 +23,8 @@ export interface TeamPlan {
   codexCredential: string;
   ttl: string;
   skillSources: Record<string, string>;
+  /** Local OpenAI-compatible server with decision mode (default: Inkling of deployments/llama-decision). */
+  localModel: { baseUrl: string; model: string; name: string };
 }
 
 export type StepState = 'ok' | 'warn' | 'error';
@@ -211,7 +213,7 @@ export class TeamBuilderService {
         if (key === 'decision') {
           await firstValueFrom(this.api.addMCP(a.name, {
             name: 'decision', transport: 'stdio', command: 'node', enabled: true,
-            args: [`${skillDir(preset.type, 'decision-mcp')}/decision-mcp.mjs`, '--url', LOCAL_MODEL.baseUrl.replace(/\/v1$/, ''), '--model', LOCAL_MODEL.model],
+            args: [`${skillDir(preset.type, 'decision-mcp')}/decision-mcp.mjs`, '--url', plan.localModel.baseUrl.replace(/\/v1\/?$/, ''), '--model', plan.localModel.model],
           }));
           return;
         }
@@ -221,15 +223,17 @@ export class TeamBuilderService {
       });
     }
 
-    if (role.harness === 'opencode' && role.provider === 'deepseek') {
+    const opencode = preset.type === 'opencode';
+    if (opencode && role.provider === 'deepseek') {
       await step('Modell: DeepSeek über den Broker', async () => {
         const r = await firstValueFrom(this.api.enableDeepSeek(a.id, { credential: plan.deepseekCredential, model: 'deepseek-flash', ttl: plan.ttl }));
         return `Sitzung bis ${new Date(r.expires_at).toLocaleString()}`;
       });
-    } else if (role.harness === 'opencode' && role.provider === 'inkling') {
-      await step('Modell: Inkling lokal', async () => {
-        await firstValueFrom(this.api.enableLocalProvider(a.id, { base_url: LOCAL_MODEL.baseUrl, model: LOCAL_MODEL.model, name: LOCAL_MODEL.name }));
-        return LOCAL_MODEL.baseUrl;
+    } else if (opencode && role.provider === 'inkling') {
+      await step(`Modell: ${plan.localModel.name} (lokal)`, async () => {
+        const m = plan.localModel;
+        await firstValueFrom(this.api.enableLocalProvider(a.id, { base_url: m.baseUrl, model: m.model, name: m.name }));
+        return `${m.model} @ ${m.baseUrl}`;
       });
     }
 
