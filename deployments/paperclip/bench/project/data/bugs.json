@@ -1,0 +1,10 @@
+[
+  {"id": "B1", "text": "Login page returns HTTP 500 for every user since the last deploy; nobody can sign in."},
+  {"id": "B2", "text": "Typo on the pricing page: 'anual' instead of 'annual'."},
+  {"id": "B3", "text": "Exporting a report as CSV takes about 40 seconds for large accounts, but it finishes."},
+  {"id": "B4", "text": "Customer credit card numbers appear in plain text in the application log files."},
+  {"id": "B5", "text": "The dark-mode toggle forgets the setting after a browser restart."},
+  {"id": "B6", "text": "Payments fail for all customers in the EU since this morning; the payment provider rejects every request."},
+  {"id": "B7", "text": "The settings icon is two pixels misaligned in the mobile layout."},
+  {"id": "B8", "text": "Search results are sometimes sorted wrongly when filtering by date."}
+]

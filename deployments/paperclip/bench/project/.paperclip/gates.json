@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "review": { "required": false },
+  "human_approval": { "required": false },
+  "runner_image": "node:22-bookworm",
+  "gates": [
+    { "id": "bench", "when": "after_run", "command": "python3 check.py", "cwd": ".", "timeout_sec": 180 }
+  ]
+}
