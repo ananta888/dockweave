@@ -84,7 +84,7 @@ export const HARNESS_PRESETS: Record<HarnessKind, HarnessPreset> = {
   },
   'claude': {
     label: 'Claude Code (Docker)', type: 'claude', image: 'node:22-bookworm', runtime: 'docker',
-    command: ['sh', '-c', 'npm install -g --prefix "$HOME/.local" @anthropic-ai/claude-code && exec "$HOME/.local/bin/claude" --dangerously-skip-permissions'],
+    command: ['sh', '-c', 'exec "$HOME/.dockweave/claude-native.sh"'],
     providers: ['none'], note: 'Anmeldung einmal im Terminal des Agenten (claude login)',
   },
 };

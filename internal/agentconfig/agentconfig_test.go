@@ -33,8 +33,33 @@ func TestWriteOpenCodeAndClaude(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, ".claude.json")); err != nil {
 		t.Fatalf("claude config missing: %v", err)
 	}
+	if _, err := os.Stat(filepath.Join(dir, ".dockweave", "claude-native.sh")); err != nil {
+		t.Fatalf("claude native entrypoint missing: %v", err)
+	}
 	if _, err := os.Stat(filepath.Join(dir, ".dockweave", "config.json")); err != nil {
 		t.Fatalf("generic manifest missing: %v", err)
+	}
+}
+
+// Every harness self-installs only when its binary/launcher is missing; a
+// restart must not re-run the installer (network round-trip, silent upgrades).
+func TestNativeScriptsInstallOnlyWhenMissing(t *testing.T) {
+	for _, tc := range []struct{ typ, script string }{
+		{"opencode", openCodeNativeScript},
+		{"codex", codexNativeScript},
+		{"claude", claudeNativeScript},
+	} {
+		if !strings.Contains(tc.script, `if [ ! -x "$BIN" ]`) {
+			t.Errorf("%s: install is not guarded by a missing-binary check", tc.typ)
+		}
+		if !strings.Contains(tc.script, "npm install -g") {
+			t.Errorf("%s: expected npm install", tc.typ)
+		}
+	}
+	for _, want := range []string{`if [ -z "$BIN" ] && [ ! -x "$RUN" ]`, "run-in-hermes-env"} {
+		if !strings.Contains(hermesNativeScript, want) {
+			t.Errorf("hermes: script lacks %q", want)
+		}
 	}
 }
 
@@ -152,6 +177,18 @@ func TestWriteHermes(t *testing.T) {
 	}
 	if fi, err := os.Stat(filepath.Join(dir, ".dockweave", "hermes-native.sh")); err != nil || fi.Mode()&0o111 == 0 {
 		t.Fatalf("hermes native entrypoint missing or not executable: %v", err)
+	}
+	// The launcher must be idempotent across restarts: it detects the current
+	// "dev environment" install and launches via run-in-hermes-env instead of
+	// re-running the installer every start.
+	script, err := os.ReadFile(filepath.Join(dir, ".dockweave", "hermes-native.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"scripts/run-in-hermes-env", `exec "$RUN" hermes --yolo`} {
+		if !strings.Contains(string(script), want) {
+			t.Errorf("hermes-native.sh lacks %q:\n%s", want, script)
+		}
 	}
 
 	// Round trip: the scanner reads back what was written.

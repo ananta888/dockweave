@@ -30,7 +30,9 @@ const openCodeNativeScript = `#!/bin/sh
 set -eu
 BIN="$HOME/.local/bin/opencode"
 rm -f "$HOME/.local/bin/opencode2"
-npm install -g --prefix "$HOME/.local" @opencode/cli@2.2.6
+if [ ! -x "$BIN" ]; then
+  npm install -g --prefix "$HOME/.local" @opencode/cli@2.2.6
+fi
 "$BIN" service set hostname 127.0.0.1 || true
 "$BIN" service set port 4096 || true
 "$BIN" service start || "$BIN" service restart || true
@@ -57,7 +59,9 @@ exec "$BIN" --session "$SID" --auto
 const codexNativeScript = `#!/bin/sh
 set -eu
 BIN="$HOME/.local/bin/codex"
-npm install -g --prefix "$HOME/.local" @openai/codex
+if [ ! -x "$BIN" ]; then
+  npm install -g --prefix "$HOME/.local" @openai/codex
+fi
 THREAD_FILE="$HOME/.dockweave/codex-thread"
 THREAD=""
 if [ -f "$THREAD_FILE" ]; then
@@ -77,6 +81,19 @@ fi
 exec "$BIN" --dangerously-bypass-approvals-and-sandbox
 `
 
+// claudeNativeScript installs Claude Code on first start and runs it without
+// permission prompts; the container is the sandbox. The install lives below
+// $HOME (= /memory) and persists, so a restart never reinstalls.
+const claudeNativeScript = `#!/bin/sh
+set -eu
+export PATH="$HOME/.local/bin:$PATH"
+BIN="$HOME/.local/bin/claude"
+if [ ! -x "$BIN" ]; then
+  npm install -g --prefix "$HOME/.local" @anthropic-ai/claude-code
+fi
+exec "$BIN" --dangerously-skip-permissions
+`
+
 // hermesNativeScript installs Hermes Agent (Nous Research) on first start
 // with the official installer and runs it without approval prompts: the
 // DockWeave container is the sandbox. Everything lives below $HOME (= /memory),
@@ -84,19 +101,33 @@ exec "$BIN" --dangerously-bypass-approvals-and-sandbox
 const hermesNativeScript = `#!/bin/sh
 set -eu
 export PATH="$HOME/.local/bin:$PATH"
+# Hermes Agent installs once into ~/.hermes/hermes-agent and puts a stable
+# launcher at ~/.local/bin/hermes; both persist under $HOME (= /memory), so a
+# restart never reinstalls. run-in-hermes-env is the canonical entrypoint for
+# dev-environment installs that expose no PATH launcher; it only re-syncs the
+# dependency env, never re-downloads the release.
+REPO="$HOME/.hermes/hermes-agent"
+RUN="$REPO/scripts/run-in-hermes-env"
 find_hermes() {
   command -v hermes 2>/dev/null && return 0
-  for c in "$HOME/.local/bin/hermes" "$HOME/.hermes/hermes-agent/venv/bin/hermes"; do
+  for c in "$HOME/.local/bin/hermes" "$REPO/venv/bin/hermes" "$REPO/.venv/bin/hermes" "$REPO/.hermes/bin/hermes"; do
     if [ -x "$c" ]; then echo "$c"; return 0; fi
   done
   return 1
 }
 BIN=$(find_hermes || true)
-if [ -z "$BIN" ]; then
+if [ -z "$BIN" ] && [ ! -x "$RUN" ]; then
   curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash -s -- --non-interactive
-  BIN=$(find_hermes)
+  BIN=$(find_hermes || true)
 fi
-exec "$BIN" --yolo
+if [ -n "$BIN" ]; then
+  exec "$BIN" --yolo
+fi
+if [ -x "$RUN" ]; then
+  exec "$RUN" hermes --yolo
+fi
+echo "hermes install incomplete: no launcher found" >&2
+exit 1
 `
 
 // Write materializes the current configuration into memDir.
@@ -146,6 +177,12 @@ func Write(memDir, agentType string, uid, gid int, mcps []*model.AgentMCP, skill
 	if agentType == "codex" {
 		p := filepath.Join(memDir, ".dockweave", "codex-native.sh")
 		if err := os.WriteFile(p, []byte(codexNativeScript), 0o755); err != nil {
+			return err
+		}
+	}
+	if agentType == "claude" {
+		p := filepath.Join(memDir, ".dockweave", "claude-native.sh")
+		if err := os.WriteFile(p, []byte(claudeNativeScript), 0o755); err != nil {
 			return err
 		}
 	}
