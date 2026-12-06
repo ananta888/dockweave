@@ -26,7 +26,7 @@ var ErrNotFound = errors.New("not found")
 // ErrConflict is returned on uniqueness violations (duplicate names, double grants).
 var ErrConflict = errors.New("conflict")
 
-const schemaVersion = 24
+const schemaVersion = 25
 
 var migrations = []string{
 	`CREATE TABLE IF NOT EXISTS agents (
@@ -439,6 +439,16 @@ var migrations = []string{
 		name TEXT NOT NULL DEFAULT '',
 		groups TEXT NOT NULL DEFAULT '[]',
 		last_seen TEXT NOT NULL
+	);`,
+	// 25: pinned baseline of protected files per workspace. It lives in the
+	// daemon, not in the (agent-writable) workspace, so an agent cannot edit
+	// the tests and the reference together.
+	`CREATE TABLE IF NOT EXISTS gate_baselines (
+		workspace TEXT PRIMARY KEY,
+		hashes TEXT NOT NULL,
+		actor TEXT NOT NULL DEFAULT '',
+		note TEXT NOT NULL DEFAULT '',
+		created_at TEXT NOT NULL
 	);`,
 }
 

@@ -290,6 +290,7 @@ const (
 	EventRecovery       EventType = "recovery"
 	EventGateRun        EventType = "gate.run"
 	EventGateApproval   EventType = "gate.approval"
+	EventGateBaseline   EventType = "gate.baseline"
 	EventGateReview     EventType = "gate.review"
 
 	EventPipelineUpdate       EventType = "pipeline.update"

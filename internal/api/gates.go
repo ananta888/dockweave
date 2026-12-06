@@ -29,6 +29,8 @@ func (s *Server) runGate(w http.ResponseWriter, r *http.Request) {
 		UpstreamAgentID string `json:"upstream_agent_id"`
 		// Phases restricts the run (pre_run, after_run, post_run); empty = all.
 		Phases []string `json:"phases"`
+		// IssueTitle selects issue-scoped gates (gates[].issues.title).
+		IssueTitle string `json:"issue_title"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid", fmt.Errorf("decode gate request: %w", err))
@@ -61,6 +63,7 @@ func (s *Server) runGate(w http.ResponseWriter, r *http.Request) {
 
 		UpstreamAgentID: body.UpstreamAgentID,
 		Phases:          body.Phases,
+		IssueTitle:      body.IssueTitle,
 	})
 	if err != nil {
 		s.fail(w, err)

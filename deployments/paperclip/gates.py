@@ -2,6 +2,9 @@
 """Run the deterministic gates of a project workspace.
 
 Usage: gates.py run <workspace-root> [--phase PHASES]
+       gates.py describe <workspace-root>   acceptance text for the prompt
+
+DOCKWEAVE_ISSUE_TITLE selects issue-scoped gates (gates[].issues.title).
 
 PHASES is a comma-separated subset of pre_run,after_run,post_run (default:
 all). DOCKWEAVE_UPSTREAM_AGENT names the agent whose work is checked; it is
@@ -32,6 +35,7 @@ Prints one JSON object: {"ok": bool, "skipped": bool, "results": [...]}.
 Exit code 0 when every gate passed (or none is configured), 1 otherwise.
 """
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -70,6 +74,9 @@ def run_sandbox(root, timeout_sec, phases=""):
     upstream = os.environ.get("DOCKWEAVE_UPSTREAM_AGENT", "").strip()
     if upstream:
         cmd += ["--upstream-agent", upstream]
+    title = os.environ.get("DOCKWEAVE_ISSUE_TITLE", "").strip()
+    if title:
+        cmd += ["--issue-title", title]
     if phases:
         cmd += ["--phase", phases]
     try:
@@ -127,13 +134,45 @@ def load_config(root):
         return {"error": str(exc)}, path
 
 
+def applies(gate, title):
+    """Issue-scoped gate (gates[].issues.title, case-insensitive regex)? Same rule as the daemon."""
+    pattern = ((gate.get("issues") or {}).get("title") or "").strip()
+    if not pattern or not title:
+        return True
+    try:
+        return re.search(pattern, title, re.IGNORECASE) is not None
+    except re.error:
+        return True  # the daemon reports the invalid pattern as a config error
+
+
+def describe(root, title):
+    """Acceptance text for the prompt: the gates that run after STATUS: DONE for this issue."""
+    cfg, _ = load_config(root)
+    if not cfg or cfg.get("error"):
+        return ""
+    gates = [g for g in cfg.get("gates") or []
+             if (g.get("when") or "after_run") in ("after_run", "post_run") and applies(g, title)]
+    if not gates:
+        return ""
+    lines = ["Abnahme (deterministisch): Nach STATUS: DONE fuehrt DockWeave diese Pruefungen in einer Sandbox aus.",
+             "Nur wenn alle bestehen, gilt die Aufgabe als erledigt; pruefe sie vorher selbst:"]
+    for g in gates:
+        lines.append("- %s: `%s`%s" % (g.get("id") or "gate", (g.get("command") or "").strip(),
+                                        " (im Ordner %s)" % g["cwd"] if g.get("cwd") not in (None, "", ".") else ""))
+    protected = cfg.get("protected") or []
+    if protected:
+        lines.append("Geschuetzte Dateien (nicht aendern, sonst scheitert das Gate): %s" % ", ".join(protected))
+    return "\n".join(lines)
+
+
 def run_host_fallback(root, phases=""):
     """Legacy host execution. Only used with DOCKWEAVE_GATE_HOST_FALLBACK=1."""
     cfg, path = load_config(root)
     if cfg.get("error"):
         return {"ok": False, "results": [{"id": "config", "ok": False, "output": cfg["error"]}], "config": path}
     wanted = [p.strip() for p in (phases or "after_run").split(",") if p.strip()]
-    gates = [g for g in cfg.get("gates") or [] if (g.get("when") or "after_run") in wanted]
+    title = os.environ.get("DOCKWEAVE_ISSUE_TITLE", "").strip()
+    gates = [g for g in cfg.get("gates") or [] if (g.get("when") or "after_run") in wanted and applies(g, title)]
     if not gates:
         return {"ok": True, "skipped": True, "results": [], "config": path, "source": "host-fallback"}
 
@@ -169,8 +208,11 @@ def run_host_fallback(root, phases=""):
 
 
 def main():
+    if len(sys.argv) >= 3 and sys.argv[1] == "describe":
+        print(describe(os.path.abspath(sys.argv[2]), os.environ.get("DOCKWEAVE_ISSUE_TITLE", "").strip()))
+        return 0
     if len(sys.argv) < 3 or sys.argv[1] != "run":
-        print("usage: gates.py run <workspace-root> [--phase PHASES]", file=sys.stderr)
+        print("usage: gates.py run|describe <workspace-root> [--phase PHASES]", file=sys.stderr)
         return 2
     root = os.path.abspath(sys.argv[2])
     phases = ""

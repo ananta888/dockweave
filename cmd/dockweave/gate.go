@@ -20,6 +20,7 @@ func gateCmd() *cobra.Command {
 	var issueID string
 	var upstream string
 	var phases []string
+	var issueTitle string
 	run := &cobra.Command{
 		Use:   "run WORKSPACE",
 		Short: "Run <workspace>/.paperclip/gates.json in a sandbox container",
@@ -28,7 +29,7 @@ func gateCmd() *cobra.Command {
 			var out model.GateRun
 			err := client().Do(context.Background(), "POST", "/api/v1/gates/run", map[string]any{
 				"workspace": args[0], "issue_id": issueID, "image": image, "timeout_sec": timeoutSec,
-				"upstream_agent_id": upstream, "phases": phases,
+				"upstream_agent_id": upstream, "phases": phases, "issue_title": issueTitle,
 			}, &out)
 			if err != nil {
 				return err
@@ -56,6 +57,7 @@ func gateCmd() *cobra.Command {
 	run.Flags().StringVar(&issueID, "issue", "", "Paperclip issue identifier to link the run to")
 	run.Flags().StringVar(&upstream, "upstream-agent", "", "agent whose work is checked (recorded on the run)")
 	run.Flags().StringSliceVar(&phases, "phase", nil, "run only these phases (pre_run, after_run, post_run); default all")
+	run.Flags().StringVar(&issueTitle, "issue-title", "", "issue title: runs only the gates whose issues.title pattern matches (plus gates without a selector)")
 
 	var limit int
 	runs := &cobra.Command{
@@ -205,6 +207,51 @@ func gateCmd() *cobra.Command {
 	prune.Flags().IntVar(&pruneDays, "days", 30, "delete runs older than this many days")
 	prune.Flags().IntVar(&pruneKeep, "keep", 20, "keep this many runs per workspace")
 
-	cmd.AddCommand(run, runs, approve, approval, review, reviews, prune)
+	var pinNote string
+	pin := &cobra.Command{
+		Use:   "pin WORKSPACE",
+		Short: "Pin the protected files of a workspace as baseline (later edits fail every gate run as tampering)",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			var out model.GateBaseline
+			if err := client().Do(context.Background(), "PUT", "/api/v1/gates/baseline",
+				map[string]any{"workspace": args[0], "note": pinNote}, &out); err != nil {
+				return err
+			}
+			if jsonOut {
+				printJSON(out)
+				return nil
+			}
+			fmt.Printf("baseline pinned for %s: %d protected files\n", out.Workspace, len(out.Hashes))
+			return nil
+		},
+	}
+	pin.Flags().StringVar(&pinNote, "note", "", "why the baseline is pinned (audit)")
+	unpin := &cobra.Command{
+		Use:   "unpin WORKSPACE",
+		Short: "Remove the pinned baseline of a workspace",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			return client().Do(context.Background(), "DELETE", "/api/v1/gates/baseline?workspace="+url.QueryEscape(args[0]), nil, nil)
+		},
+	}
+	baseline := &cobra.Command{
+		Use:   "baseline WORKSPACE",
+		Short: "Show the pinned baseline of a workspace",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			var out model.GateBaseline
+			if err := client().Do(context.Background(), "GET", "/api/v1/gates/baseline?workspace="+url.QueryEscape(args[0]), nil, &out); err != nil {
+				return err
+			}
+			if jsonOut {
+				printJSON(out)
+				return nil
+			}
+			fmt.Printf("%s  pinned %s by %s  %d files\n", out.Workspace, out.CreatedAt.Format("2006-01-02 15:04"), out.Actor, len(out.Hashes))
+			return nil
+		},
+	}
+	cmd.AddCommand(run, runs, approve, approval, review, reviews, prune, pin, unpin, baseline)
 	return cmd
 }

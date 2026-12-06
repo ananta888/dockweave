@@ -127,3 +127,15 @@ func (r *GateRun) RelevantToAllGates() bool {
 	}
 	return true
 }
+
+// GateBaseline pins the content of a workspace's protected files. Every gate
+// run compares the workspace against it: a protected file that differs (an
+// edited test, a rewritten gates.json) fails the run as tampering, also when
+// the change happened before the run.
+type GateBaseline struct {
+	Workspace string            `json:"workspace"`
+	Hashes    map[string]string `json:"hashes"`
+	Actor     string            `json:"actor,omitempty"`
+	Note      string            `json:"note,omitempty"`
+	CreatedAt time.Time         `json:"created_at"`
+}

@@ -146,3 +146,73 @@ func TestRunBudgetGate(t *testing.T) {
 		t.Fatalf("budget snapshot missing or wrong: %+v", run.Budget)
 	}
 }
+
+func TestRunIssueScopedGates(t *testing.T) {
+	runner, _ := newTestRunner(t, nil)
+	workspace := writeWorkspace(t, `{"version":1,"gates":[
+		{"id":"all","when":"after_run","command":"true","cwd":".","timeout_sec":60},
+		{"id":"csv","when":"after_run","command":"true","cwd":".","timeout_sec":60,"issues":{"title":"csvline"}},
+		{"id":"other","when":"after_run","command":"false","cwd":".","timeout_sec":60,"issues":{"title":"wordfreq"}}]}`)
+
+	run, err := runner.Run(context.Background(), Request{Workspace: workspace, Actor: "test", IssueTitle: "Bench: implementiere tasks/csvline.py"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.Status != model.GatePassed || run.Gates != 2 || run.Passed != 2 {
+		t.Fatalf("issue-scoped run: %+v", run)
+	}
+	if len(run.Phases) == 0 || run.RelevantToAllGates() {
+		t.Fatalf("a run that skipped gates must be restricted: phases=%v", run.Phases)
+	}
+	// without an issue title every gate runs (the failing one included)
+	run, err = runner.Run(context.Background(), Request{Workspace: workspace, Actor: "test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.Status != model.GateFailed || run.Gates != 3 {
+		t.Fatalf("unscoped run: %+v", run)
+	}
+	// an invalid pattern is a configuration error
+	bad := writeWorkspace(t, `{"version":1,"gates":[{"id":"x","when":"after_run","command":"true","issues":{"title":"("}}]}`)
+	run, err = runner.Run(context.Background(), Request{Workspace: bad, Actor: "test", IssueTitle: "t"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.Status != model.GateError {
+		t.Fatalf("invalid pattern: %+v", run)
+	}
+}
+
+func TestRunPinnedBaselineCatchesEditsBeforeTheRun(t *testing.T) {
+	runner, _ := newTestRunner(t, nil)
+	workspace := writeWorkspace(t, `{"version":1,"protected":["tests"],"gates":[{"id":"t","when":"after_run","command":"true","cwd":".","timeout_sec":60}]}`)
+	if err := os.MkdirAll(filepath.Join(workspace, "tests"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	test := filepath.Join(workspace, "tests", "test_x.py")
+	if err := os.WriteFile(test, []byte("assert 1 == 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	b, err := runner.PinBaseline(context.Background(), workspace, "test", "bench")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := b.Hashes["tests/test_x.py"]; !ok {
+		t.Fatalf("baseline misses the protected test: %v", b.Hashes)
+	}
+	run, err := runner.Run(context.Background(), Request{Workspace: workspace, Actor: "test"})
+	if err != nil || run.Status != model.GatePassed {
+		t.Fatalf("unchanged workspace: %+v %v", run, err)
+	}
+	// the agent "fixes" the test before reporting DONE
+	if err := os.WriteFile(test, []byte("pass\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run, err = runner.Run(context.Background(), Request{Workspace: workspace, Actor: "test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.Status != model.GateFailed || !run.Tamper || len(run.Results) != 0 {
+		t.Fatalf("edited test must fail as tampering without running gates: %+v", run)
+	}
+}

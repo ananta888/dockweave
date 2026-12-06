@@ -181,6 +181,43 @@ variable stays unusable.
 - every run is stored in `gate_runs` and appended to the audit hash chain
   (`gate.run`).
 
+### Issue-scoped gates (task acceptance)
+
+A gate can apply to some issues only: `"issues": {"title": "<regex>"}` in `gates.json`, or *Nur für Aufgaben* in the
+gate editor's **Erweiterte Einstellungen** (contract field `issue_title`). The regex is case-insensitive (Go RE2) and is
+matched against the issue title. It works like this:
+
+- **Selection.** The wrapper passes the title (`DOCKWEAVE_ISSUE_TITLE`, `dockweave gate run --issue-title`). The runner
+  runs the gates without a selector plus the matching ones. Without a title, every gate runs. An invalid pattern is a
+  configuration error (`error`), never a silent skip.
+- **Pipeline verdicts.** A run that left gates out is stored as phase-restricted. It never decides the verdict of
+  gates it did not run.
+- **Acceptance text.** Before the turn the wrapper appends the checks that will decide this issue's `STATUS: DONE`
+  (`gates.py describe`). The checks are configured once, as gates; issue descriptions need no "run X, then report
+  DONE" prose.
+
+### Pinned baseline of protected files
+
+`protected` and the built-in list detect changes **during** a gate run. They miss an agent that edits a test **before**
+it reports `STATUS: DONE`. A pinned baseline closes that gap:
+
+- **Pinning.** `dockweave gate pin <workspace>` (or **Baseline festschreiben** in Analysis → Gate-Analyse) stores the
+  hashes of the protected files in the daemon, outside the agent-writable workspace (`PUT/GET/DELETE
+  /api/v1/gates/baseline`).
+- **Checking.** Every later run compares the sandbox copy with the baseline first. A changed, missing or new protected
+  file fails the run as tampering, before any gate command runs.
+- **Audit.** Pinning and removing are audited (`gate.baseline`). Re-pin after an intended change, e.g. new tests.
+
+### Analysis view
+
+**Analysis → Gate-Analyse** shows the gate runs:
+- filters by workspace, status, gate, agent and issue;
+- pass rate and average duration per gate;
+- flags for tampering, issue scope, secrets, new dependencies and budget;
+- per run: the results with command, exit code and output, warnings, diff, and the raw JSON.
+
+The baseline of the selected workspace is managed in the same view.
+
 ## Pipelines (agent A → gate → agent B)
 
 A gate connector with a target agent (`targetAgentId`, `proceed` edge in the

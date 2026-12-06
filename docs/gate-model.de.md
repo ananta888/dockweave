@@ -188,6 +188,44 @@ Ausdrucksvariable `budget` bleibt unbenutzbar.
     ein unbekannter Wert zählt als `fail`.
 - jeder Lauf landet in `gate_runs` und in der Audit-Hash-Kette (`gate.run`).
 
+### Gates pro Aufgabe (Abnahme)
+
+Ein Gate kann nur für bestimmte Issues gelten: `"issues": {"title": "<regex>"}` in `gates.json`, oder *Nur für Aufgaben*
+in den **Erweiterten Einstellungen** des Gate-Editors (Vertragsfeld `issue_title`). Der reguläre Ausdruck (Go RE2)
+unterscheidet nicht nach Groß-/Kleinschreibung und wird gegen den Issue-Titel geprüft. So funktioniert es:
+
+- **Auswahl.** Der Wrapper übergibt den Titel (`DOCKWEAVE_ISSUE_TITLE`, `dockweave gate run --issue-title`). Der Runner
+  führt die Gates ohne Selektor und die passenden aus. Ohne Titel laufen alle. Ein ungültiges Muster ist ein
+  Konfigurationsfehler (`error`), nie ein stilles Überspringen.
+- **Pipeline-Urteile.** Ein Lauf, der Gates ausgelassen hat, wird als phasenbeschränkt gespeichert. Er entscheidet nie
+  über Gates, die er nicht ausgeführt hat.
+- **Abnahmetext.** Vor dem Turn hängt der Wrapper die Prüfungen an, die über das `STATUS: DONE` dieses Issues
+  entscheiden (`gates.py describe`). Die Prüfungen werden einmal als Gates konfiguriert; Issue-Beschreibungen brauchen
+  keine Prosa wie „führe X aus, dann melde DONE“.
+
+### Festgeschriebene Baseline geschützter Dateien
+
+`protected` und die eingebaute Liste erkennen Änderungen **während** eines Gate-Laufs. Sie übersehen einen Agenten, der
+einen Test **vor** seinem `STATUS: DONE` ändert. Eine festgeschriebene Baseline schließt diese Lücke:
+
+- **Festschreiben.** `dockweave gate pin <workspace>` (oder **Baseline festschreiben** in Analysis → Gate-Analyse)
+  speichert die Prüfsummen der geschützten Dateien im Daemon, außerhalb des beschreibbaren Workspace (`PUT/GET/DELETE
+  /api/v1/gates/baseline`).
+- **Prüfen.** Jeder spätere Lauf vergleicht zuerst die Sandbox-Kopie mit der Baseline. Eine geänderte, fehlende oder
+  neue geschützte Datei lässt den Lauf als Manipulation scheitern, bevor ein Gate-Kommando läuft.
+- **Audit.** Festschreiben und Aufheben werden auditiert (`gate.baseline`). Nach gewollten Änderungen, z. B. neuen Tests,
+  neu festschreiben.
+
+### Analyse-Ansicht
+
+**Analysis → Gate-Analyse** zeigt die Gate-Läufe:
+- Filter nach Workspace, Status, Gate, Agent und Issue;
+- Bestehensquote und mittlere Dauer pro Gate;
+- Markierungen für Manipulation, Aufgabenbezug, Secrets, neue Abhängigkeiten und Budget;
+- pro Lauf: die Ergebnisse mit Kommando, Exit-Code und Ausgabe, Warnungen, Diff und die Rohdaten als JSON.
+
+Die Baseline des gewählten Workspace wird in derselben Ansicht verwaltet.
+
 ## Pipelines (Agent A → Gate → Agent B)
 
 Ein Gate-Connector mit Ziel-Agent (`targetAgentId`, `proceed`-Kante im

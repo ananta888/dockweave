@@ -141,6 +141,11 @@ if [ -z "$TASK" ]; then
   fi
 fi
 
+# Issue title (first line without the identifier): selects issue-scoped gates
+# (gates[].issues.title) in the gate runner and in the acceptance text below.
+ISSUE_TITLE=$(printf '%s' "$TASK" | head -n 1 | sed 's/^[A-Z][A-Z0-9]*-[0-9][0-9]*: //')
+export DOCKWEAVE_ISSUE_TITLE="$ISSUE_TITLE"
+
 echo "[dockweave-run] task: $TASK" >&2
 
 # Execution-time dependency gate: Paperclip wakes assignees on creation, so an
@@ -258,6 +263,17 @@ Jede Aufgabe braucht title, description und role. Keine Prosa ausserhalb des JSO
 """)
 EOF
 )
+fi
+
+# Acceptance text generated from the gate config (single source of truth):
+# the agent sees exactly the checks that will decide its STATUS: DONE.
+if [ "$MODE" != "orchestrate" ] && [ -n "$HOST_WORKSPACE" ]; then
+  ACCEPT=$(python3 "${DOCKWEAVE_PAPERCLIP_HELPER_DIR:-$(dirname "$0")}/gates.py" describe "$HOST_WORKSPACE" 2>/dev/null || true)
+  if [ -n "$ACCEPT" ]; then
+    PROMPT="$PROMPT
+
+$ACCEPT"
+  fi
 fi
 
 if [ "$MODE" != "orchestrate" ]; then

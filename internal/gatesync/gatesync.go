@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -96,6 +97,9 @@ type Contract struct {
 	Budget                *Budget  `json:"budget"`
 	// SymlinkPolicy: hash | ignored | fail (see StricterSymlinkPolicy).
 	SymlinkPolicy string `json:"symlink_policy,omitempty"`
+	// IssueTitle limits the gate to issues whose title matches this regular
+	// expression (case-insensitive); empty = every issue.
+	IssueTitle string `json:"issue_title,omitempty"`
 }
 
 // Budget is an optional broker-backed limit checked before/after a gate run.
@@ -159,6 +163,16 @@ type Gate struct {
 	OnFalse     string `json:"on_false,omitempty"`
 	ReasonTrue  string `json:"reason_true,omitempty"`
 	ReasonFalse string `json:"reason_false,omitempty"`
+	// Issues limits the gate to matching issues (task-specific acceptance
+	// checks). Without it the gate runs for every issue of the workspace.
+	Issues *IssueSelector `json:"issues,omitempty"`
+}
+
+// IssueSelector selects the issues a gate applies to. Title is a regular
+// expression matched case-insensitively against the issue title (Go RE2
+// syntax). A run without an issue title runs every gate.
+type IssueSelector struct {
+	Title string `json:"title,omitempty"`
 }
 
 // Result reports what the last sync did; it is safe to serialise to the client.
@@ -307,10 +321,23 @@ func deriveGroups(doc Document) (map[string]Config, map[string]gateRef, []string
 			OnFalse:     strings.TrimSpace(ct.OnFalse),
 			ReasonTrue:  strings.TrimSpace(ct.ReasonTrue),
 			ReasonFalse: strings.TrimSpace(ct.ReasonFalse),
+			Issues:      issueSelector(ct.IssueTitle),
 		})
+		if p := strings.TrimSpace(ct.IssueTitle); p != "" {
+			if _, err := regexp.Compile("(?i)" + p); err != nil {
+				warnings = append(warnings, fmt.Sprintf("gate %q: invalid issue title pattern: %v", id, err))
+			}
+		}
 		groups[ws] = cfg
 	}
 	return groups, refs, warnings
+}
+
+func issueSelector(pattern string) *IssueSelector {
+	if p := strings.TrimSpace(pattern); p != "" {
+		return &IssueSelector{Title: p}
+	}
+	return nil
 }
 
 // gateID derives a stable gate identifier. An explicit gate_id in the contract

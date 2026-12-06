@@ -17,6 +17,8 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -59,6 +61,9 @@ type Request struct {
 	// Phases restricts the run to these phases (pre_run, after_run,
 	// post_run). Empty runs every phase in order.
 	Phases []string
+	// IssueTitle selects issue-scoped gates (gate.issues.title). Empty runs
+	// every gate.
+	IssueTitle string
 }
 
 const (
@@ -229,6 +234,18 @@ func (r *Runner) Run(ctx context.Context, req Request) (result *model.GateRun, r
 		run.Reason = "protected baseline: " + err.Error()
 		return run, nil
 	}
+	// Pinned baseline (stored in the daemon): protected files must still be
+	// exactly as pinned, so edits made before the run count as tampering too.
+	if changed, err := r.baselineChanges(runCtx, workspace, work); err != nil {
+		run.Reason = "pinned baseline: " + err.Error()
+		return run, nil
+	} else if len(changed) > 0 {
+		run.Tamper = true
+		run.Status = model.GateFailed
+		run.Reason = "protected files differ from the pinned baseline: " + strings.Join(changed, ", ")
+		run.FinishedAt = time.Now().UTC()
+		return run, nil
+	}
 	originalHashes, err := hashSelected(runCtx, work, defaultIgnore, nil)
 	if err != nil {
 		run.Reason = "policy baseline: " + err.Error()
@@ -268,6 +285,37 @@ func (r *Runner) Run(ctx context.Context, req Request) (result *model.GateRun, r
 			return run, nil
 		}
 		byPhase[when] = append(byPhase[when], g)
+	}
+	// Issue-scoped gates: keep only the gates whose selector matches this
+	// issue. A run that left gates out is recorded as restricted (explicit
+	// phases), so it never decides the verdict of gates it did not run.
+	if title := strings.TrimSpace(req.IssueTitle); title != "" {
+		var skipped []string
+		for ph, gates := range byPhase {
+			kept := gates[:0:0]
+			for _, g := range gates {
+				ok, err := gateAppliesTo(g, title)
+				if err != nil {
+					run.Status = model.GateError
+					run.Reason = err.Error()
+					run.FinishedAt = time.Now().UTC()
+					return run, nil
+				}
+				if ok {
+					kept = append(kept, g)
+				} else {
+					skipped = append(skipped, g.ID)
+				}
+			}
+			byPhase[ph] = kept
+		}
+		if len(skipped) > 0 {
+			sort.Strings(skipped)
+			run.Warnings = append(run.Warnings, "gates for other issues not run: "+strings.Join(skipped, ", "))
+			if len(run.Phases) == 0 {
+				run.Phases = append([]string(nil), order...)
+			}
+		}
 	}
 	scheduled := 0
 	for _, ph := range selected {
@@ -537,6 +585,19 @@ func gateVerdict(gate gatesync.Gate, env ExprEnv) (status, reason string) {
 	}
 }
 
+// gateAppliesTo reports whether an issue-scoped gate matches the issue title.
+// An invalid pattern is a configuration error, never a silent skip.
+func gateAppliesTo(g gatesync.Gate, title string) (bool, error) {
+	if g.Issues == nil || strings.TrimSpace(g.Issues.Title) == "" {
+		return true, nil
+	}
+	re, err := regexp.Compile("(?i)" + g.Issues.Title)
+	if err != nil {
+		return false, fmt.Errorf("gate %q: invalid issues.title pattern: %w", g.ID, err)
+	}
+	return re.MatchString(title), nil
+}
+
 // normalizePhases validates an explicit phase selection and returns it in
 // execution order without duplicates. Empty input selects all phases (nil).
 func normalizePhases(in []string) ([]string, error) {
@@ -703,4 +764,60 @@ func mergeStrings(a, b []string) []string {
 		}
 	}
 	return out
+}
+
+// baselineChanges compares the sandbox copy with the workspace's pinned
+// baseline and returns the protected files that differ (changed, missing or
+// new). Without a baseline nothing is compared.
+func (r *Runner) baselineChanges(ctx context.Context, workspace, work string) ([]string, error) {
+	if r.Store == nil {
+		return nil, nil
+	}
+	b, err := r.Store.GetGateBaseline(ctx, workspace)
+	if errors.Is(err, persistence.ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	paths := make([]string, 0, len(b.Hashes))
+	for p := range b.Hashes {
+		paths = append(paths, p)
+	}
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	now, err := hashSelected(ctx, work, nil, paths)
+	if err != nil {
+		return nil, err
+	}
+	return changedHashes(b.Hashes, now), nil
+}
+
+// PinBaseline records the current content of the workspace's protected files
+// (built-in list plus gates.json "protected") as its baseline.
+func (r *Runner) PinBaseline(ctx context.Context, workspace, actor, note string) (*model.GateBaseline, error) {
+	if r.Store == nil {
+		return nil, errors.New("gate store is not configured")
+	}
+	ws, err := r.ValidateWorkspace(workspace)
+	if err != nil {
+		return nil, err
+	}
+	cfg, _, err := readConfigContext(ctx, ws)
+	if err != nil {
+		return nil, err
+	}
+	hashes, err := hashSelected(ctx, ws, nil, mergeStrings(defaultProtected, cfg.Protected))
+	if err != nil {
+		return nil, err
+	}
+	if len(hashes) == 0 {
+		return nil, errors.New("no protected files found: set \"protected\" in the gate config")
+	}
+	b := &model.GateBaseline{Workspace: ws, Hashes: hashes, Actor: actor, Note: note, CreatedAt: time.Now().UTC()}
+	if err := r.Store.SaveGateBaseline(ctx, b); err != nil {
+		return nil, err
+	}
+	return b, nil
 }
