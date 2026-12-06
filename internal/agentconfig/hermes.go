@@ -119,3 +119,62 @@ func mcpFromHermesYAML(path string) []*model.AgentTypeMCP {
 	servers, _ := root[hermesMCPKey].(map[string]any)
 	return mcpFromMap(servers)
 }
+
+// SetHermesModel points Hermes Agent at an OpenAI-compatible server: it
+// replaces only the top-level "model" section of ~/.hermes/config.yaml
+// (provider custom, base_url, default model) and keeps everything else.
+func SetHermesModel(memDir string, uid, gid int, baseURL, modelName string) error {
+	path := filepath.Join(memDir, ".hermes", "config.yaml")
+	raw, err := os.ReadFile(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("read hermes config: %w", err)
+	}
+	var doc yaml.Node
+	if len(bytes.TrimSpace(raw)) > 0 {
+		if err := yaml.Unmarshal(raw, &doc); err != nil {
+			return fmt.Errorf("parse %s: %w", path, err)
+		}
+	}
+	if doc.Kind == 0 {
+		doc = yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map"}}}
+	}
+	root := doc.Content[0]
+	if root.Kind != yaml.MappingNode {
+		return fmt.Errorf("%s: top level is not a mapping", path)
+	}
+	var value yaml.Node
+	if err := value.Encode(map[string]any{"provider": "custom", "base_url": baseURL, "default": modelName}); err != nil {
+		return fmt.Errorf("encode hermes model: %w", err)
+	}
+	replaced := false
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		if root.Content[i].Value == "model" {
+			root.Content[i+1] = &value
+			replaced = true
+			break
+		}
+	}
+	if !replaced {
+		root.Content = append(root.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "model"}, &value)
+	}
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(&doc); err != nil {
+		return fmt.Errorf("encode %s: %w", path, err)
+	}
+	_ = enc.Close()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return fmt.Errorf("create hermes config dir: %w", err)
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, buf.Bytes(), 0o600); err != nil {
+		return fmt.Errorf("write hermes config: %w", err)
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		return fmt.Errorf("replace hermes config: %w", err)
+	}
+	_ = os.Chown(filepath.Dir(path), uid, gid)
+	_ = os.Chown(path, uid, gid)
+	return nil
+}

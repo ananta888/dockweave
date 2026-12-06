@@ -229,7 +229,7 @@ func (r *Runner) Run(ctx context.Context, req Request) (result *model.GateRun, r
 	budgetEnv := budgetExprEnv(run.Budget)
 
 	protected := mergeStrings(defaultProtected, cfg.Protected)
-	before, err := hashSelected(runCtx, work, nil, protected)
+	before, err := hashSelected(runCtx, work, cacheIgnore, protected)
 	if err != nil {
 		run.Reason = "protected baseline: " + err.Error()
 		return run, nil
@@ -338,7 +338,7 @@ gateLoop:
 			if result.Status == "passed" {
 				run.Passed++
 			}
-			after, err := hashSelected(runCtx, work, nil, protected)
+			after, err := hashSelected(runCtx, work, cacheIgnore, protected)
 			if err != nil {
 				run.Reason = "protected verification: " + err.Error()
 				break gateLoop
@@ -787,7 +787,7 @@ func (r *Runner) baselineChanges(ctx context.Context, workspace, work string) ([
 	if len(paths) == 0 {
 		return nil, nil
 	}
-	now, err := hashSelected(ctx, work, nil, paths)
+	now, err := hashSelected(ctx, work, cacheIgnore, paths)
 	if err != nil {
 		return nil, err
 	}
@@ -808,7 +808,7 @@ func (r *Runner) PinBaseline(ctx context.Context, workspace, actor, note string)
 	if err != nil {
 		return nil, err
 	}
-	hashes, err := hashSelected(ctx, ws, nil, mergeStrings(defaultProtected, cfg.Protected))
+	hashes, err := hashSelected(ctx, ws, cacheIgnore, mergeStrings(defaultProtected, cfg.Protected))
 	if err != nil {
 		return nil, err
 	}

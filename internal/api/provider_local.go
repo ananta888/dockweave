@@ -47,8 +47,8 @@ func (s *Server) enableLocalProvider(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	if a.Type != "opencode" {
-		writeErr(w, http.StatusBadRequest, "invalid", errors.New("local provider activation supports opencode agents"))
+	if a.Type != "opencode" && a.Type != "hermes" {
+		writeErr(w, http.StatusBadRequest, "invalid", errors.New("local provider activation supports opencode and hermes agents"))
 		return
 	}
 	var req struct {
@@ -78,6 +78,17 @@ func (s *Server) enableLocalProvider(w http.ResponseWriter, r *http.Request) {
 	paths, err := s.Agents.AgentPaths(r.Context(), a.ID)
 	if err != nil {
 		s.fail(w, err)
+		return
+	}
+	if a.Type == "hermes" {
+		if err := agentconfig.SetHermesModel(paths.MemoryDir, a.UID, a.GID, req.BaseURL, req.Model); err != nil {
+			s.fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok": true, "provider": "custom", "model": req.Model,
+			"config": filepath.Join(paths.MemoryDir, ".hermes", "config.yaml"),
+		})
 		return
 	}
 	configPath := filepath.Join(paths.MemoryDir, ".config", "opencode", "opencode.json")

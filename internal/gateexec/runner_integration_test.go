@@ -216,3 +216,26 @@ func TestRunPinnedBaselineCatchesEditsBeforeTheRun(t *testing.T) {
 		t.Fatalf("edited test must fail as tampering without running gates: %+v", run)
 	}
 }
+
+func TestRunPythonCachesInProtectedTestsAreNoTamper(t *testing.T) {
+	runner, _ := newTestRunner(t, nil)
+	workspace := writeWorkspace(t, `{"version":1,"protected":["tests"],"gates":[{"id":"py","when":"after_run","command":"python3 -m unittest -q tests.test_ok","cwd":".","timeout_sec":60}]}`)
+	if err := os.MkdirAll(filepath.Join(workspace, "tests"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{"tests/__init__.py": "", "tests/test_ok.py": "import unittest\nclass T(unittest.TestCase):\n    def test_ok(self):\n        self.assertTrue(True)\n"} {
+		if err := os.WriteFile(filepath.Join(workspace, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := runner.PinBaseline(context.Background(), workspace, "test", ""); err != nil {
+		t.Fatal(err)
+	}
+	run, err := runner.Run(context.Background(), Request{Workspace: workspace, Actor: "test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.Status != model.GatePassed || run.Tamper {
+		t.Fatalf("bytecode caches must not count as tampering: %+v", run)
+	}
+}

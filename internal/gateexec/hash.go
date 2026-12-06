@@ -28,8 +28,23 @@ var defaultProtected = []string{
 	"tsconfig.json",
 }
 
+// cacheIgnore are tool caches that running a gate creates by itself (Python
+// bytecode, test and linter caches). They never count as content of protected
+// files, otherwise `python -m unittest` on protected tests would look like
+// tampering.
+var cacheIgnore = map[string]bool{
+	"__pycache__":   true,
+	".pytest_cache": true,
+	".mypy_cache":   true,
+	".ruff_cache":   true,
+}
+
 // defaultIgnore keeps diff/hash walks away from dependency and build trees.
 var defaultIgnore = map[string]bool{
+	"__pycache__":       true,
+	".pytest_cache":     true,
+	".mypy_cache":       true,
+	".ruff_cache":       true,
 	".git":              true,
 	"node_modules":      true,
 	"dist":              true,

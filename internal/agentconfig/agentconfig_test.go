@@ -288,3 +288,27 @@ func TestWriteSkillsPrunesOnlyManagedFolders(t *testing.T) {
 		t.Fatal("user's own skill folder removed")
 	}
 }
+
+func TestSetHermesModelKeepsOtherSections(t *testing.T) {
+	mem := t.TempDir()
+	path := filepath.Join(mem, ".hermes", "config.yaml")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("model:\n  default: old\n  provider: openrouter\nterminal:\n  backend: local\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetHermesModel(mem, os.Getuid(), os.Getgid(), "http://172.17.0.1:8085/v1", "inkling-2-mini-agent"); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(path)
+	got := string(raw)
+	for _, want := range []string{"provider: custom", "base_url: http://172.17.0.1:8085/v1", "default: inkling-2-mini-agent", "backend: local"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "openrouter") {
+		t.Fatalf("old provider kept:\n%s", got)
+	}
+}
