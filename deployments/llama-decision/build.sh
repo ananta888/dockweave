@@ -33,9 +33,12 @@ set -- -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON -DLLAMA_CURL=OFF
 if command -v nvcc >/dev/null 2>&1; then
   NVCC="$(command -v nvcc)"
   CUDA_ROOT="$(dirname "$(dirname "$NVCC")")"
+  # toolkits outside the linker's default paths: find and load libcudart/libcublas without LD_LIBRARY_PATH
+  CUDA_LDFLAGS="-Wl,-rpath-link,$CUDA_ROOT/lib64 -Wl,-rpath-link,$CUDA_ROOT/lib -Wl,-rpath,$CUDA_ROOT/lib64 -Wl,-rpath,$CUDA_ROOT/lib"
   set -- "$@" -DGGML_CUDA=ON -DGGML_CUDA_FA=ON \
     -DCMAKE_CUDA_COMPILER="$NVCC" -DCUDAToolkit_ROOT="$CUDA_ROOT" \
-    -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCH:-native}"
+    -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCH:-native}" \
+    -DCMAKE_EXE_LINKER_FLAGS="$CUDA_LDFLAGS" -DCMAKE_SHARED_LINKER_FLAGS="$CUDA_LDFLAGS"
   BUILD="$SRC/build-cuda"
   echo "CUDA build with $NVCC"
 else
