@@ -59,6 +59,42 @@ def load_issues(company):
     return items
 
 
+def parent_binding_revision(parent):
+    p = run(["issue", "get", parent, "--json"])
+    if p.returncode != 0:
+        return None
+    try:
+        return json.loads(p.stdout).get("workspaceBindingRevision")
+    except Exception:
+        return None
+
+
+def reset_parent_workspace(parent):
+    """Clear a dangling execution-workspace reference on the parent issue.
+
+    Paperclip garbage-collects the shared execution workspace when a parent's
+    children are deleted, but leaves the parent's executionWorkspaceId behind;
+    the next child creation then reuses that dead id and fails with
+    'Workspace is unavailable or inaccessible'. Selecting the task_directory
+    mode drops the stale reference so child creation gets a fresh workspace.
+    """
+    if not KEY:
+        return False
+    rev = parent_binding_revision(parent)
+    if rev is None:
+        return False
+    try:
+        api("PUT", "/api/issues/" + parent + "/workspace", {
+            "selection": {"kind": "task_directory"},
+            "expectedBindingRevision": rev,
+            "requestKey": "dockweave-redelegate",
+        })
+        return True
+    except Exception as exc:  # noqa: BLE001 - a failed reset just falls through
+        print("ERR\tworkspace\t%s" % str(exc)[:160], file=sys.stderr)
+        return False
+
+
 def main():
     if len(sys.argv) < 7:
         print("usage: plan-delegate.py ROLES COMPANY PARENT GOAL PROJECT WORKSPACE", file=sys.stderr)
@@ -79,6 +115,7 @@ def main():
     by_title = {(i.get("title") or "").strip(): i for i in issues if i.get("parentId") == parent}
 
     created = {}
+    workspace_reset_done = False
     for task in plan.get("tasks", []):
         role = (task.get("role") or "").strip().lower()
         agent = roles.get(role)
@@ -120,6 +157,11 @@ def main():
         if project:
             args += ["--project-id", project]
         p = run(args)
+        if p.returncode != 0 and "Workspace is unavailable" in (p.stderr or p.stdout):
+            if not workspace_reset_done and reset_parent_workspace(parent):
+                workspace_reset_done = True
+                print("NOTE\tworkspace\treset dangling parent workspace, retrying", file=sys.stderr)
+                p = run(args)
         if p.returncode != 0:
             print("ERR\t%s\t%s" % (role, (p.stderr or p.stdout).strip()[:200]))
             continue
