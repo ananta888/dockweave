@@ -122,7 +122,9 @@ def find():
     items = api("GET", "/api/companies/%s/issues?assigneeAgentId=%s&status=in_review,blocked" % (cid, me))
     if isinstance(items, dict):
         items = items.get("items") or items.get("issues") or []
-    for issue in items:
+    for row in items:
+        # list rows carry no executionState: read each candidate in full
+        issue = row if row.get("executionState") else api("GET", "/api/issues/%s" % row["id"])
         if not pending_for_me(issue, me):
             continue
         state = issue.get("executionState") or {}

@@ -110,7 +110,8 @@ def stage_reviews(kids):
     out = []
     for k in kids:
         full = k
-        if "executionPolicy" not in k:
+        # list rows carry neither executionPolicy nor executionState: read in full
+        if not k.get("executionPolicy") or not k.get("executionState"):
             p = run(["issue", "get", k.get("id"), "--json"])
             try:
                 full = json.loads(p.stdout) if p.returncode == 0 else k

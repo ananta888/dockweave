@@ -28,7 +28,8 @@ class FakeAPI:
             self.patches.append((path, body))
             return {}
         if method == "GET" and "/issues?" in path:
-            return list(self.issues.values())
+            # like Paperclip: list rows without executionState
+            return [{k: v for k, v in i.items() if k != "executionState"} for i in self.issues.values()]
         if method == "GET" and path == "/api/agents/me":
             return {"id": ME, "companyId": "c"}
         raise AssertionError((method, path))
