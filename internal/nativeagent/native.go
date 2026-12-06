@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ananta888/dockweave/internal/dockerclient"
+	"github.com/ananta888/dockweave/internal/model"
 )
 
 // ErrUnsupported means the harness type has no native backend.
@@ -49,8 +50,16 @@ func (m *Manager) timeout(ctx context.Context) time.Duration {
 
 // Prompt sends a prompt through the harness's native API. It returns
 // ErrUnsupported for harness types without an adapter; callers should fall
-// back to the TUI session driver in that case.
+// back to the TUI session driver in that case. Continuity defaults to
+// "harness" (the harness's own session).
 func (m *Manager) Prompt(ctx context.Context, agentType, runtime, idOrName, prompt string) (string, error) {
+	return m.PromptContinuity(ctx, agentType, runtime, idOrName, prompt, "", "")
+}
+
+// PromptContinuity is Prompt with an explicit chat continuity mode and,
+// for "named" mode, the session name. Sessionful harnesses (opencode, codex,
+// claude) always resume their own pinned session/thread and ignore cont.
+func (m *Manager) PromptContinuity(ctx context.Context, agentType, runtime, idOrName, prompt string, cont model.Continuity, sessionName string) (string, error) {
 	// herdr owns the terminal; codex answers through herdr's agent API. OpenCode
 	// under herdr runs against the pinned session of its service (see the herdr
 	// entrypoint), so the same HTTP path drives it and the pane shows the turn.
@@ -65,7 +74,7 @@ func (m *Manager) Prompt(ctx context.Context, agentType, runtime, idOrName, prom
 	case "claude":
 		return m.promptClaude(ctx, idOrName, prompt)
 	case "hermes":
-		return m.promptHermes(ctx, idOrName, prompt)
+		return m.promptHermes(ctx, idOrName, prompt, cont, sessionName)
 	default:
 		return "", ErrUnsupported
 	}

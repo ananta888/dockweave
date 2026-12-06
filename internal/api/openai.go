@@ -21,6 +21,7 @@ import (
 	"github.com/ananta888/dockweave/internal/agentsession"
 	"github.com/ananta888/dockweave/internal/model"
 	"github.com/ananta888/dockweave/internal/nativeagent"
+	"github.com/ananta888/dockweave/internal/persistence"
 )
 
 // openAIModels lists running agents as OpenAI models.
@@ -46,9 +47,10 @@ func (s *Server) openAIModels(w http.ResponseWriter, r *http.Request) {
 }
 
 type openAIChatReq struct {
-	Model    string          `json:"model"`
-	Messages []openAIMessage `json:"messages"`
-	Stream   bool            `json:"stream"`
+	Model     string          `json:"model"`
+	Messages  []openAIMessage `json:"messages"`
+	Stream    bool            `json:"stream"`
+	SessionID string          `json:"session_id,omitempty"`
 }
 
 type openAIMessage struct {
@@ -79,16 +81,21 @@ func (s *Server) openAIChatCompletions(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid", errNoModel)
 		return
 	}
-	prompt := lastUserMessage(req.Messages)
-	if strings.TrimSpace(prompt) == "" {
-		writeErr(w, http.StatusBadRequest, "invalid", errNoPrompt)
-		return
-	}
-
 	// Resolve the model to an agent (name or id).
 	agent, err := s.Agents.Get(r.Context(), req.Model)
 	if err != nil {
 		writeErr(w, http.StatusNotFound, "model_not_found", err)
+		return
+	}
+
+	// Continuity: how the daemon supplies conversation context for this turn.
+	// See model.Continuity. The prompt text and the harness resume directive
+	// are derived from the mode and the conversation key.
+	cont := agent.Continuity.OrDefault(model.DefaultContinuity(agent.Type, s.ChatContinuity))
+	key := conversationKey(req, r)
+	prompt, sessionName, err := s.assemblePrompt(r.Context(), cont, agent.ID, key, req.Messages)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid", err)
 		return
 	}
 
@@ -115,15 +122,16 @@ func (s *Server) openAIChatCompletions(w http.ResponseWriter, r *http.Request) {
 	created := time.Now().Unix()
 
 	if req.Stream {
-		s.streamAgent(w, r, id, created, req.Model, agent.Type, string(agent.Runtime), agent.ID, prompt)
+		s.streamAgent(w, r, id, created, req.Model, agent.Type, string(agent.Runtime), agent.ID, prompt, cont, sessionName)
 		return
 	}
 
-	content, err := s.promptAgent(r.Context(), agent.Type, string(agent.Runtime), agent.ID, prompt)
+	content, err := s.promptAgentContinuity(r.Context(), agent.Type, string(agent.Runtime), agent.ID, prompt, cont, sessionName)
 	if err != nil {
 		s.openAIFail(w, err)
 		return
 	}
+	s.recordTurn(r.Context(), cont, agent.ID, key, prompt, content)
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"id":      id,
@@ -144,7 +152,7 @@ func (s *Server) openAIChatCompletions(w http.ResponseWriter, r *http.Request) {
 // delivered as one delta when the turn completes, followed by a stop chunk.
 // Keep-alive comments prevent proxies and clients from timing out while the
 // agent is thinking.
-func (s *Server) streamAgent(w http.ResponseWriter, r *http.Request, id string, created int64, model, agentType, agentRuntime, agentID, prompt string) {
+func (s *Server) streamAgent(w http.ResponseWriter, r *http.Request, id string, created int64, model, agentType, agentRuntime, agentID, prompt string, cont model.Continuity, sessionName string) {
 	fl, ok := w.(http.Flusher)
 	if !ok {
 		writeErr(w, http.StatusInternalServerError, "internal", errors.New("streaming unsupported by server"))
@@ -192,7 +200,7 @@ func (s *Server) streamAgent(w http.ResponseWriter, r *http.Request, id string, 
 	done := make(chan result, 1)
 	ctx := r.Context()
 	go func() {
-		c, err := s.promptAgent(ctx, agentType, agentRuntime, agentID, prompt)
+		c, err := s.promptAgentContinuity(ctx, agentType, agentRuntime, agentID, prompt, cont, sessionName)
 		done <- result{content: c, err: err}
 	}()
 
@@ -231,10 +239,17 @@ func (s *Server) streamAgent(w http.ResponseWriter, r *http.Request, id string, 
 }
 
 // promptAgent prefers the harness's native API and falls back to driving the
-// live TUI. The fallback keeps codex/claude and older agents working.
+// live TUI. The fallback keeps codex/claude and older agents working. It
+// keeps the harness's own session (harness continuity).
 func (s *Server) promptAgent(ctx context.Context, agentType, agentRuntime, agentID, prompt string) (string, error) {
+	return s.promptAgentContinuity(ctx, agentType, agentRuntime, agentID, prompt, "", "")
+}
+
+// promptAgentContinuity is promptAgent with an explicit continuity mode and,
+// for "named" mode, the session name.
+func (s *Server) promptAgentContinuity(ctx context.Context, agentType, agentRuntime, agentID, prompt string, cont model.Continuity, sessionName string) (string, error) {
 	if s.Native != nil {
-		out, err := s.Native.Prompt(ctx, agentType, agentRuntime, agentID, prompt)
+		out, err := s.Native.PromptContinuity(ctx, agentType, agentRuntime, agentID, prompt, cont, sessionName)
 		if err == nil {
 			return out, nil
 		}
@@ -270,6 +285,90 @@ func lastUserMessage(msgs []openAIMessage) string {
 		}
 	}
 	return ""
+}
+
+// conversationKey identifies the conversation a turn belongs to: the explicit
+// session_id field, the issue header, or a per-agent "default" conversation.
+func conversationKey(req openAIChatReq, r *http.Request) string {
+	if k := strings.TrimSpace(req.SessionID); k != "" {
+		return k
+	}
+	if k := strings.TrimSpace(r.Header.Get(issueHeader)); k != "" {
+		return k
+	}
+	return "default"
+}
+
+// assemblePrompt builds the prompt text and, for "named" mode, the session
+// name, from the continuity mode and the incoming messages.
+func (s *Server) assemblePrompt(ctx context.Context, cont model.Continuity, agentID, key string, msgs []openAIMessage) (string, string, error) {
+	last := lastUserMessage(msgs)
+	if strings.TrimSpace(last) == "" {
+		return "", "", errNoPrompt
+	}
+	switch cont {
+	case model.ContinuityDaemon:
+		history, err := s.Store.ChatHistory(ctx, agentID, key)
+		if err != nil {
+			return "", "", err
+		}
+		return formatHistory(history) + last, "", nil
+	case model.ContinuityPassthrough:
+		return formatMessages(msgs), "", nil
+	case model.ContinuityNamed:
+		return last, key, nil
+	default: // harness
+		return last, "", nil
+	}
+}
+
+// recordTurn appends the completed turn to the rolling daemon context; only
+// the daemon mode keeps a transcript.
+func (s *Server) recordTurn(ctx context.Context, cont model.Continuity, agentID, key, prompt, answer string) {
+	if cont != model.ContinuityDaemon {
+		return
+	}
+	_ = s.Store.AppendChatTurn(ctx, agentID, key, persistence.ChatTurn{Role: "user", Content: prompt})
+	_ = s.Store.AppendChatTurn(ctx, agentID, key, persistence.ChatTurn{Role: "assistant", Content: answer})
+}
+
+// formatHistory renders a rolling context as a compact transcript.
+func formatHistory(history []persistence.ChatTurn) string {
+	var b strings.Builder
+	for _, t := range history {
+		b.WriteString(roleLabel(t.Role))
+		b.WriteString(": ")
+		b.WriteString(t.Content)
+		b.WriteString("\n")
+	}
+	return b.String()
+}
+
+// formatMessages renders the full request history as a transcript.
+func formatMessages(msgs []openAIMessage) string {
+	var b strings.Builder
+	for _, m := range msgs {
+		if strings.TrimSpace(m.Content) == "" {
+			continue
+		}
+		b.WriteString(roleLabel(m.Role))
+		b.WriteString(": ")
+		b.WriteString(m.Content)
+		b.WriteString("\n")
+	}
+	return b.String()
+}
+
+// roleLabel maps an OpenAI role to a short transcript label.
+func roleLabel(role string) string {
+	switch role {
+	case "assistant":
+		return "Assistant"
+	case "system":
+		return "System"
+	default:
+		return "User"
+	}
 }
 
 // Errors for the OpenAI endpoint.

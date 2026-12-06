@@ -56,6 +56,23 @@ while the agent is thinking.
    footer (`Worked for …` for codex, `… tok/s` for opencode) plus a quiet
    period; without a footer there is a 30 s fallback.
 
+## Continuity modes
+
+How the daemon supplies conversation context is configurable per agent
+(`PUT /api/v1/agents/{id}/continuity`, or `dockweave agent update --continuity`),
+with a daemon-wide default (`CHAT_CONTINUITY`, default `daemon`):
+
+| Mode | Behavior |
+|---|---|
+| `daemon` (default for hermes/custom) | the daemon keeps a bounded, rolling transcript per conversation key (session_id field → X-DockWeave-Issue header → per-agent default) and sends it with each turn; the harness runs stateless. |
+| `harness` (default for opencode/codex/claude) | the harness keeps its own session (opencode server, codex thread, claude transcript; hermes resumes its latest). Only the last user message is sent. |
+| `named` | resumes a harness-native session named by the conversation key (created on first use). |
+| `passthrough` | forwards the full request history to a stateless harness; the caller owns the conversation. |
+
+For harnesses without a native session (hermes, custom), `daemon` is the
+recommended default: it does not depend on the harness's session storage and
+isolates conversations by their key.
+
 ## Operational notes
 
 - **One turn at a time per agent.** Concurrent requests to the same agent are

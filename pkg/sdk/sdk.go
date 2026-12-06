@@ -132,6 +132,7 @@ type AgentSpec struct {
 	NetworkMode    string   `json:"network_mode,omitempty"`
 	NetworkProfile string   `json:"network_profile,omitempty"`
 	Runtime        string   `json:"runtime,omitempty"`
+	Continuity     string   `json:"continuity,omitempty"`
 }
 
 // CreateAgent creates an agent identity.
@@ -411,6 +412,16 @@ func (c *Client) SetNetworkProfile(ctx context.Context, idOrName, profile string
 	var out model.Agent
 	if err := c.do(ctx, "PUT", "/api/v1/agents/"+idOrName+"/network-profile",
 		map[string]string{"profile": profile}, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SetContinuity sets the chat continuity mode of an agent.
+func (c *Client) SetContinuity(ctx context.Context, idOrName, continuity string) (*model.Agent, error) {
+	var out model.Agent
+	if err := c.do(ctx, "PUT", "/api/v1/agents/"+idOrName+"/continuity",
+		map[string]string{"continuity": continuity}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

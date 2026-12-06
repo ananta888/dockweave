@@ -199,6 +199,7 @@ func run(cfgPath string) error {
 	apiSrv.AllowedRoots = cfg.AllowedRoots
 	apiSrv.Root = cfg.Root
 	apiSrv.KnowledgeDir = cfg.KnowledgeDir
+	apiSrv.ChatContinuity = model.Continuity(cfg.ChatContinuity)
 	sessions := agentsession.New(agentsession.Config{
 		Docker: docker,
 		FindContainer: func(ctx context.Context, idOrName string) (string, error) {

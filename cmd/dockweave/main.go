@@ -114,6 +114,7 @@ func agentCmd() *cobra.Command {
 	f.StringVar(&spec.EnvFile, "env-file", "", "file with KEY=VALUE env (secrets)")
 	f.StringVar(&spec.NetworkMode, "network", "bridge", "network mode (bridge|none)")
 	f.StringVar(&spec.NetworkProfile, "profile", "", "egress profile (offline|broker-only|restricted-development|unrestricted-legacy)")
+	f.StringVar(&spec.Continuity, "continuity", "", "chat continuity (daemon|harness|named|passthrough; empty = default)")
 	f.BoolVar(&ro, "agent-ro", true, "mount /agent read-only")
 	f.IntVar(&spec.UID, "uid", 0, "run as uid (0 = container default)")
 	f.IntVar(&spec.GID, "gid", 0, "run as gid")
@@ -163,16 +164,17 @@ func agentCmd() *cobra.Command {
 	}
 
 	var (
-		upType    string
-		upImage   string
-		upUID     int
-		upGID     int
-		upCmd     []string
-		upExecCmd string
-		upRuntime string
-		upUnit    string
-		upRole    string
-		upDisplay string
+		upType       string
+		upImage      string
+		upUID        int
+		upGID        int
+		upCmd        []string
+		upExecCmd    string
+		upRuntime    string
+		upUnit       string
+		upRole       string
+		upDisplay    string
+		upContinuity string
 	)
 	update := &cobra.Command{
 		Use:   "update NAME|ID",
@@ -197,9 +199,15 @@ func agentCmd() *cobra.Command {
 					fail(err)
 				}
 			}
+			if upContinuity != "" {
+				a, err = client().SetContinuity(ctx(), args[0], upContinuity)
+				if err != nil {
+					fail(err)
+				}
+			}
 			out(a, func(w *tabwriter.Writer) {
-				fmt.Fprintf(w, "NAME\t%s\nDISPLAY\t%s\nUNIT\t%s\nROLE\t%s\nTYPE\t%s\nIMAGE\t%s\nRUNTIME\t%s\nCOMMAND\t%s\n",
-					a.Name, a.DisplayName, a.OrgUnit, a.Role, a.Type, a.Image, a.Runtime, strings.Join(a.Command, " "))
+				fmt.Fprintf(w, "NAME\t%s\nDISPLAY\t%s\nUNIT\t%s\nROLE\t%s\nTYPE\t%s\nIMAGE\t%s\nRUNTIME\t%s\nCONTINUITY\t%s\nCOMMAND\t%s\n",
+					a.Name, a.DisplayName, a.OrgUnit, a.Role, a.Type, a.Image, a.Runtime, a.Continuity, strings.Join(a.Command, " "))
 			})
 		},
 	}
@@ -214,6 +222,7 @@ func agentCmd() *cobra.Command {
 	uf.StringVar(&upUnit, "unit", "", "organization unit for the web graph")
 	uf.StringVar(&upRole, "role", "", "organization role (e.g. CEO, CTO, Developer)")
 	uf.StringVar(&upDisplay, "display-name", "", "display name for the web graph")
+	uf.StringVar(&upContinuity, "continuity", "", "chat continuity (daemon|harness|named|passthrough)")
 
 	var prune, forceUnmount bool
 	remove := &cobra.Command{

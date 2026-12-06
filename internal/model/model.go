@@ -88,6 +88,57 @@ func ValidRuntime(r RuntimeType) bool {
 	return false
 }
 
+// Continuity selects how the daemon supplies conversational context to an
+// agent through the OpenAI-compatible chat endpoint (/v1/chat/completions).
+type Continuity string
+
+const (
+	// ContinuityDaemon keeps a bounded, rolling transcript per conversation
+	// key in the daemon and sends it with each turn; the harness runs
+	// stateless. This is the recommended default for harnesses without a
+	// native session (hermes, custom).
+	ContinuityDaemon Continuity = "daemon"
+	// ContinuityHarness lets the harness keep its own session (opencode
+	// server, codex thread, claude transcript; hermes resumes its latest).
+	ContinuityHarness Continuity = "harness"
+	// ContinuityNamed resumes a harness-native session named by the
+	// conversation key (created on first use).
+	ContinuityNamed Continuity = "named"
+	// ContinuityPassthrough forwards the full request history to the harness
+	// (stateless); the caller owns the conversation.
+	ContinuityPassthrough Continuity = "passthrough"
+)
+
+// ValidContinuity reports whether c is a known continuity mode (empty
+// allowed and treated as the default).
+func ValidContinuity(c Continuity) bool {
+	switch c {
+	case "", ContinuityDaemon, ContinuityHarness, ContinuityNamed, ContinuityPassthrough:
+		return true
+	}
+	return false
+}
+
+// ContinuityOrDefault returns c, or def when c is empty.
+func (c Continuity) OrDefault(def Continuity) Continuity {
+	if c == "" {
+		return def
+	}
+	return c
+}
+
+// DefaultContinuity resolves the continuity mode for an agent that did not
+// set one explicitly. Harnesses with a native session keep it (harness);
+// everything else uses the daemon default (daemon unless overridden).
+func DefaultContinuity(agentType string, daemonDefault Continuity) Continuity {
+	switch agentType {
+	case "opencode", "codex", "claude":
+		return ContinuityHarness
+	default:
+		return daemonDefault.OrDefault(ContinuityDaemon)
+	}
+}
+
 // Agent is the stable identity of an AI coding agent. It is independent of
 // container IDs, images, workspaces and memory assignments.
 type Agent struct {
@@ -117,11 +168,14 @@ type Agent struct {
 	NetworkProfile NetworkProfile `json:"network_profile,omitempty"`
 	// Runtime selects the in-container runtime adapter (docker|herdr|paperclip).
 	// Empty means docker. See RuntimeType.
-	Runtime     RuntimeType `json:"runtime,omitempty"`
-	State       AgentState  `json:"state"`
-	ContainerID string      `json:"container_id,omitempty"` // current container, may change
-	CreatedAt   time.Time   `json:"created_at"`
-	UpdatedAt   time.Time   `json:"updated_at"`
+	Runtime RuntimeType `json:"runtime,omitempty"`
+	// Continuity selects how the chat endpoint supplies conversation context
+	// (daemon|harness|named|passthrough). Empty means the daemon default.
+	Continuity  Continuity `json:"continuity,omitempty"`
+	State       AgentState `json:"state"`
+	ContainerID string     `json:"container_id,omitempty"` // current container, may change
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
 }
 
 // Validate performs structural validation of an Agent definition.
@@ -145,6 +199,9 @@ func (a *Agent) Validate() error {
 	}
 	if !ValidRuntime(a.Runtime) {
 		return fmt.Errorf("unsupported runtime %q (allowed: docker, herdr, paperclip)", a.Runtime)
+	}
+	if !ValidContinuity(a.Continuity) {
+		return fmt.Errorf("unsupported continuity %q (allowed: daemon, harness, named, passthrough)", a.Continuity)
 	}
 	return nil
 }

@@ -216,6 +216,12 @@ Status-Semantik, Fail-closed-Regeln). TODO: `todo/archive/gate-enforcement.json`
 - **API**: `POST /api/v1/gates/run`, `GET /api/v1/gates/runs`,
   `POST/GET /api/v1/gates/approvals/...`, `POST/GET /api/v1/gates/reviews...`.
 - **CLI**: `dockweave gate run|runs|approve|approval|review|reviews`.
+- **Chat-Kontinuität**: `/v1/chat/completions` unterstützt pro Agent einen
+  Kontinuitätsmodus (`daemon` Default für hermes/custom, `harness` für
+  opencode/codex/claude, dazu `named` und `passthrough`); konfigurierbar über
+  `PUT /api/v1/agents/{id}/continuity` / `dockweave agent update --continuity`,
+  Daemon-Default `CHAT_CONTINUITY`. Natives Hermes-Backend
+  (`internal/nativeagent`, `hermes -z`) eingebaut.
 - **Evidence/Audit**: jeder Lauf schreibt `gate_runs`, Evidence (`kind=gate`)
   und ein Audit-Event (`gate.run`); Reviews `kind=review` + `gate.review`;
   Freigaben `gate.approval`.

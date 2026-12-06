@@ -1,6 +1,10 @@
 package nativeagent
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/ananta888/dockweave/internal/model"
+)
 
 func TestLastTaskComplete(t *testing.T) {
 	out := `{"type":"event_msg","payload":{"type":"token_count"}}
@@ -24,5 +28,24 @@ func TestThreadIDFromPath(t *testing.T) {
 	m := threadIDRe.FindStringSubmatch("/x/rollout-2026-11-13T12-47-43-01a1d4f3-1599-7f23-bf37-5f1be3961c54.jsonl")
 	if len(m) != 2 || m[1] != "01a1d4f3-1599-7f23-bf37-5f1be3961c54" {
 		t.Fatalf("match = %v", m)
+	}
+}
+
+func TestResumeArg(t *testing.T) {
+	cases := []struct {
+		cont        model.Continuity
+		sessionName string
+		want        string
+	}{
+		{model.ContinuityDaemon, "", ""},
+		{model.ContinuityPassthrough, "", ""},
+		{"", "", "latest"},
+		{model.ContinuityHarness, "", "latest"},
+		{model.ContinuityNamed, "dw-7", "dw-7"},
+	}
+	for _, c := range cases {
+		if got := resumeArg(c.cont, c.sessionName); got != c.want {
+			t.Errorf("resumeArg(%q, %q) = %q, want %q", c.cont, c.sessionName, got, c.want)
+		}
 	}
 }

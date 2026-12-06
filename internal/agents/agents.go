@@ -1446,6 +1446,25 @@ func (s *Service) SetNetworkProfile(ctx context.Context, idOrName, profile, acto
 	return a, nil
 }
 
+// SetContinuity sets the chat continuity mode of an agent (empty resets to
+// the daemon default).
+func (s *Service) SetContinuity(ctx context.Context, idOrName, continuity, actor string) (*model.Agent, error) {
+	a, err := s.Store.GetAgent(ctx, idOrName)
+	if err != nil {
+		return nil, err
+	}
+	c := model.Continuity(continuity)
+	if !model.ValidContinuity(c) {
+		return nil, fmt.Errorf("unsupported continuity %q (daemon|harness|named|passthrough)", continuity)
+	}
+	if err := s.Store.UpdateAgentContinuity(ctx, a.ID, string(c)); err != nil {
+		return nil, err
+	}
+	a.Continuity = c
+	s.event(ctx, model.EventAgentIdentity, actor, a.ID, "chat continuity set to "+string(c.OrDefault(model.ContinuityDaemon)))
+	return a, nil
+}
+
 // SetOrganization updates optional organization metadata used by the web
 // graph (display name, unit, role). It never affects container behavior.
 func (s *Service) SetOrganization(ctx context.Context, idOrName, displayName, unit, role, actor string) (*model.Agent, error) {

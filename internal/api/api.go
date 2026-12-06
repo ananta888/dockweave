@@ -106,6 +106,10 @@ type Server struct {
 	Root         string
 	KnowledgeDir string
 
+	// ChatContinuity is the daemon-default chat continuity mode for agents
+	// that did not set one (empty falls back to model.ContinuityDaemon).
+	ChatContinuity model.Continuity
+
 	// Skills is the managed skill catalog (optional).
 	Skills *skillcatalog.Catalog
 
@@ -161,6 +165,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("PUT /api/v1/agents/{id}/notes-dir", s.setNotesDir)
 	s.mux.HandleFunc("PUT /api/v1/agents/{id}/env-file", s.setEnvFile)
 	s.mux.HandleFunc("PUT /api/v1/agents/{id}/network-profile", s.setNetworkProfile)
+	s.mux.HandleFunc("PUT /api/v1/agents/{id}/continuity", s.setContinuity)
 	s.mux.HandleFunc("PUT /api/v1/agents/{id}/organization", s.setOrganization)
 	s.mux.HandleFunc("PUT /api/v1/agents/{id}/avatar", s.setAvatar)
 	s.mux.HandleFunc("GET /api/v1/agents/{id}/mcp", s.listMCP)
@@ -347,6 +352,7 @@ type createAgentReq struct {
 	NetworkMode    string   `json:"network_mode"`
 	NetworkProfile string   `json:"network_profile"`
 	Runtime        string   `json:"runtime"`
+	Continuity     string   `json:"continuity"`
 	DisplayName    string   `json:"display_name"`
 	OrgUnit        string   `json:"org_unit"`
 	Role           string   `json:"role"`
@@ -368,6 +374,7 @@ func (s *Server) createAgent(w http.ResponseWriter, r *http.Request) {
 		CPULimit: req.CPULimit, MemoryMB: req.MemoryMB, NetworkMode: req.NetworkMode,
 		NetworkProfile: model.NetworkProfile(req.NetworkProfile),
 		Runtime:        model.RuntimeType(req.Runtime),
+		Continuity:     model.Continuity(req.Continuity),
 		DisplayName:    req.DisplayName, OrgUnit: req.OrgUnit, Role: req.Role,
 	}
 	created, err := s.Agents.Create(r.Context(), a, actor(r))
@@ -748,6 +755,22 @@ func (s *Server) setNetworkProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a, err := s.Agents.SetNetworkProfile(r.Context(), r.PathValue("id"), req.Profile, actor(r))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, a)
+}
+
+func (s *Server) setContinuity(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Continuity string `json:"continuity"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid", fmt.Errorf("body must contain continuity"))
+		return
+	}
+	a, err := s.Agents.SetContinuity(r.Context(), r.PathValue("id"), req.Continuity, actor(r))
 	if err != nil {
 		s.fail(w, err)
 		return

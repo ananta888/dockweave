@@ -26,7 +26,7 @@ var ErrNotFound = errors.New("not found")
 // ErrConflict is returned on uniqueness violations (duplicate names, double grants).
 var ErrConflict = errors.New("conflict")
 
-const schemaVersion = 26
+const schemaVersion = 28
 
 var migrations = []string{
 	`CREATE TABLE IF NOT EXISTS agents (
@@ -452,6 +452,17 @@ var migrations = []string{
 	);`,
 	// 26: how an approval was given (human, agent, paperclip).
 	`ALTER TABLE gate_approvals ADD COLUMN via TEXT NOT NULL DEFAULT 'human';`,
+	// 27: per-agent chat continuity mode (daemon|harness|named|passthrough).
+	`ALTER TABLE agents ADD COLUMN continuity TEXT NOT NULL DEFAULT '';`,
+	// 28: rolling chat context for the daemon continuity mode, keyed by agent
+	// and conversation key.
+	`CREATE TABLE IF NOT EXISTS chat_conversations (
+		agent_id TEXT NOT NULL,
+		key TEXT NOT NULL,
+		turns TEXT NOT NULL DEFAULT '[]',
+		updated_at TEXT NOT NULL,
+		PRIMARY KEY(agent_id, key)
+	);`,
 }
 
 // Store is the DockWeave registry.
@@ -534,10 +545,10 @@ func (s *Store) CreateAgent(ctx context.Context, a *model.Agent) error {
 	cmd, _ := json.Marshal(a.Command)
 	env, _ := json.Marshal(a.Env)
 	_, err := s.db.ExecContext(ctx, `INSERT INTO agents
-		(id,name,display_name,org_unit,role,avatar,avatar_svg,type,image,command,env,env_file,agent_ro,uid,gid,cpu_limit,memory_mb,network_mode,network_profile,runtime,state,container_id,agent_dir,notes_dir,created_at,updated_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		(id,name,display_name,org_unit,role,avatar,avatar_svg,type,image,command,env,env_file,agent_ro,uid,gid,cpu_limit,memory_mb,network_mode,network_profile,runtime,continuity,state,container_id,agent_dir,notes_dir,created_at,updated_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		a.ID, a.Name, a.DisplayName, a.OrgUnit, a.Role, a.Avatar, a.AvatarSVG, a.Type, a.Image, string(cmd), string(env), a.EnvFile, a.AgentRO,
-		a.UID, a.GID, a.CPULimit, a.MemoryMB, a.NetworkMode, string(a.NetworkProfile), string(a.Runtime), string(a.State), a.ContainerID,
+		a.UID, a.GID, a.CPULimit, a.MemoryMB, a.NetworkMode, string(a.NetworkProfile), string(a.Runtime), string(a.Continuity), string(a.State), a.ContainerID,
 		a.AgentDir, a.NotesDir, ts(a.CreatedAt), ts(a.UpdatedAt))
 	if isUniqueErr(err) {
 		return fmt.Errorf("%w: agent name %q", ErrConflict, a.Name)
@@ -551,7 +562,7 @@ func (s *Store) CreateAgent(ctx context.Context, a *model.Agent) error {
 // GetAgent fetches an agent by ID or name (name lookup if no ID match).
 func (s *Store) GetAgent(ctx context.Context, idOrName string) (*model.Agent, error) {
 	row := s.db.QueryRowContext(ctx, `SELECT id,name,display_name,org_unit,role,avatar,avatar_svg,type,image,command,env,env_file,agent_ro,uid,gid,
-		cpu_limit,memory_mb,network_mode,network_profile,runtime,state,container_id,agent_dir,notes_dir,created_at,updated_at
+		cpu_limit,memory_mb,network_mode,network_profile,runtime,continuity,state,container_id,agent_dir,notes_dir,created_at,updated_at
 		FROM agents WHERE id=? OR name=?`, idOrName, idOrName)
 	return scanAgent(row)
 }
@@ -560,10 +571,10 @@ type scanner interface{ Scan(dest ...any) error }
 
 func scanAgent(row scanner) (*model.Agent, error) {
 	var a model.Agent
-	var cmd, env, ca, ua, state, profile, runtime string
+	var cmd, env, ca, ua, state, profile, runtime, continuity string
 	var ro bool
 	if err := row.Scan(&a.ID, &a.Name, &a.DisplayName, &a.OrgUnit, &a.Role, &a.Avatar, &a.AvatarSVG, &a.Type, &a.Image, &cmd, &env, &a.EnvFile, &ro,
-		&a.UID, &a.GID, &a.CPULimit, &a.MemoryMB, &a.NetworkMode, &profile, &runtime, &state, &a.ContainerID, &a.AgentDir, &a.NotesDir, &ca, &ua); err != nil {
+		&a.UID, &a.GID, &a.CPULimit, &a.MemoryMB, &a.NetworkMode, &profile, &runtime, &continuity, &state, &a.ContainerID, &a.AgentDir, &a.NotesDir, &ca, &ua); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -573,6 +584,7 @@ func scanAgent(row scanner) (*model.Agent, error) {
 	a.State = model.AgentState(state)
 	a.NetworkProfile = model.NetworkProfile(profile)
 	a.Runtime = model.RuntimeType(runtime)
+	a.Continuity = model.Continuity(continuity)
 	json.Unmarshal([]byte(cmd), &a.Command)
 	json.Unmarshal([]byte(env), &a.Env)
 	a.CreatedAt, _ = parseTS(ca)
@@ -684,10 +696,24 @@ func (s *Store) UpdateAgentNetworkProfile(ctx context.Context, id, profile strin
 	return nil
 }
 
+// UpdateAgentContinuity sets the chat continuity mode (empty = daemon default).
+func (s *Store) UpdateAgentContinuity(ctx context.Context, id, continuity string) error {
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE agents SET continuity=?, updated_at=? WHERE id=?`,
+		continuity, ts(time.Now()), id)
+	if err != nil {
+		return fmt.Errorf("update agent continuity: %w", err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // ListAgents returns all agents ordered by name.
 func (s *Store) ListAgents(ctx context.Context) ([]*model.Agent, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id,name,display_name,org_unit,role,avatar,avatar_svg,type,image,command,env,env_file,agent_ro,uid,gid,
-		cpu_limit,memory_mb,network_mode,network_profile,runtime,state,container_id,agent_dir,notes_dir,created_at,updated_at FROM agents ORDER BY name`)
+		cpu_limit,memory_mb,network_mode,network_profile,runtime,continuity,state,container_id,agent_dir,notes_dir,created_at,updated_at FROM agents ORDER BY name`)
 	if err != nil {
 		return nil, fmt.Errorf("list agents: %w", err)
 	}

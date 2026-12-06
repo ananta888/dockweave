@@ -78,6 +78,10 @@ type Config struct {
 	TicketLeads                []string
 	TicketRoleAgents           map[string]string
 	DispatchContainerWorkspace string
+	// ChatContinuity is the default chat continuity mode for agents that did
+	// not set one (daemon|harness|named|passthrough). Sessionful harnesses
+	// (opencode/codex/claude) always default to "harness".
+	ChatContinuity string
 }
 
 // Default returns the default configuration.
@@ -97,6 +101,7 @@ func Default() Config {
 		SocketGroup:        "dockweave",
 		KnowledgeDir:       "/var/lib/dockweave/knowledge",
 		TicketRolesFile:    "/etc/dockweave/ticket-roles.json",
+		ChatContinuity:     "daemon",
 	}
 }
 
@@ -201,6 +206,8 @@ func applyPairs(cfg *Config, lines []string) {
 			}
 		case "DISPATCH_CONTAINER_WORKSPACE":
 			cfg.DispatchContainerWorkspace = v
+		case "CHAT_CONTINUITY":
+			cfg.ChatContinuity = strings.ToLower(v)
 		}
 	}
 }
