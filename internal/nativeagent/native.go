@@ -64,6 +64,8 @@ func (m *Manager) Prompt(ctx context.Context, agentType, runtime, idOrName, prom
 		return m.promptCodex(ctx, idOrName, prompt)
 	case "claude":
 		return m.promptClaude(ctx, idOrName, prompt)
+	case "hermes":
+		return m.promptHermes(ctx, idOrName, prompt)
 	default:
 		return "", ErrUnsupported
 	}
