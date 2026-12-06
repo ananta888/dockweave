@@ -4,7 +4,7 @@ import { ApiService } from '../api.service';
 import { PaperclipService } from './paperclip.service';
 import { Agent, Workspace } from '../models';
 import {
-  HARNESS_PRESETS, LOCAL_MODEL, MCP_CATALOG, TeamRole, TeamTemplate, skillDir,
+  HARNESS_PRESETS, LOCAL_MODEL, MCP_CATALOG, TeamRole, TeamTemplate, roleInstructions, skillDir,
 } from '../domain/team-templates';
 
 export interface TeamPlan {
@@ -150,6 +150,36 @@ export class TeamBuilderService {
         await firstValueFrom(this.api.createGrant(plan.workspace!.id, a.name, role.workspace));
       });
     }
+
+    await step('Rollen-Instruktionen (AGENTS.md)', async () => {
+      const text = roleInstructions(role, { name: plan.teamName, roles: plan.roles });
+      await firstValueFrom(this.api.setInstructions(a.id, text));
+      return `${text.split('\n').length} Zeilen`;
+    }, true);
+
+    // Only the role's tools: switch off what the agent would inherit from the type defaults.
+    await step('Geerbte MCP-Server/Skills abschalten', async () => {
+      const wantedMcp = new Set(role.mcp);
+      const wantedSkills = new Set([...(role.skills ?? []),
+        ...role.mcp.map(k => MCP_CATALOG[k]?.skill).filter((x): x is string => !!x)]);
+      const [typeMcp, typeSkills] = await Promise.all([
+        firstValueFrom(this.api.listTypeMCP(preset.type)), firstValueFrom(this.api.listTypeSkills(preset.type)),
+      ]);
+      let off = 0;
+      for (const m of typeMcp ?? []) {
+        if (!m.enabled || wantedMcp.has(m.name)) continue;
+        await firstValueFrom(this.api.addMCP(a.name, {
+          name: m.name, transport: m.transport, command: m.command, args: m.args, url: m.url, enabled: false,
+        }));
+        off++;
+      }
+      for (const sk of typeSkills ?? []) {
+        if (!sk.enabled || wantedSkills.has(sk.name)) continue;
+        await firstValueFrom(this.api.addSkill(a.name, { name: sk.name, description: sk.description, enabled: false }));
+        off++;
+      }
+      return `${off} abgeschaltet`;
+    });
 
     const skills = new Set(role.mcp.map(k => MCP_CATALOG[k]?.skill).filter((s): s is string => !!s));
     for (const skill of skills) {

@@ -145,6 +145,12 @@ export class ApiService {
   enableLocalProvider(id: string, body: { base_url: string; model: string; name?: string }): Observable<{ ok: boolean; provider: string; model: string; config: string }> {
     return this.req(this.http.post<{ ok: boolean; provider: string; model: string; config: string }>(`${this.base}/agents/${id}/provider/local`, body));
   }
+  getInstructions(id: string): Observable<{ content: string }> {
+    return this.req(this.http.get<{ content: string }>(`${this.base}/agents/${id}/instructions`));
+  }
+  setInstructions(id: string, content: string): Observable<{ ok: boolean; bytes: number }> {
+    return this.req(this.http.put<{ ok: boolean; bytes: number }>(`${this.base}/agents/${id}/instructions`, { content }));
+  }
   usage(): Observable<AgentUsage[]> { return this.req(this.http.get<AgentUsage[]>(`${this.base}/usage`)); }
   credentialStatus(): Observable<CredentialStatus> { return this.req(this.http.get<CredentialStatus>(`${this.base}/credentials/status`)); }
   credentialSecrets(): Observable<CredentialSecret[]> { return this.req(this.http.get<CredentialSecret[]>(`${this.base}/credentials/secrets`)); }
