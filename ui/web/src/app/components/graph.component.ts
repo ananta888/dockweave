@@ -16,6 +16,7 @@ import { RouterRect, routeAroundNodes } from '../core/graph-edge-router';
 import { Agent, AgentActivity, AgentMCP, AgentPaths, AgentSkill, BrokerGrant, FileConflict, Grant, LiveWork, Workspace } from '../core/models';
 import { LIVE_TONE_TEXT, LiveMark, LiveTone, computeLiveStatus } from './graph-live-status';
 import { DirPickerComponent } from './dir-picker.component';
+import { GateAdvanced, GateAdvancedComponent, applyGateAdvanced, emptyGateAdvanced, gateAdvancedFromContract } from './gate-advanced.component';
 
 type GraphMode = 'organization' | 'resources';
 type LayoutAlgorithm = 'hierarchy' | 'columns' | 'grid' | 'radial' | 'force' | 'stress' | 'star' | 'free' | 'mixed';
@@ -124,7 +125,7 @@ const HARNESS_EXEC: Record<string, string> = {
 @Component({
   selector: 'dw-graph',
   standalone: true,
-  imports: [FFlowModule, FMinimapComponent, FormsModule, DirPickerComponent],
+  imports: [FFlowModule, FMinimapComponent, FormsModule, DirPickerComponent, GateAdvancedComponent],
   template: `
     <div class="graph-view" (contextmenu)="openContext($event)" (click)="closeContext()" (window:keydown)="onKeydown($event)">
       <div class="graph-toolbar">
@@ -794,6 +795,7 @@ const HARNESS_EXEC: Record<string, string> = {
                         <option value="fail">fail – Lauf abbrechen</option>
                       </select>
                     </label>
+                    <dw-gate-advanced [(value)]="gateAdv" />
                   }
                   @if (connKind === 'custom') {
                     <label class="wide">JSON contract <textarea rows="4" [(ngModel)]="connContract" name="connContract"></textarea></label>
@@ -1034,6 +1036,7 @@ const HARNESS_EXEC: Record<string, string> = {
                         <option value="fail">fail – Lauf abbrechen</option>
                       </select>
                     </label>
+                    <dw-gate-advanced [(value)]="ecAdv" />
                   }
                   @if (ecKind === 'custom') {
                     <label class="wide">JSON contract <textarea rows="5" [(ngModel)]="ecContract" name="ecContract"></textarea></label>
@@ -1383,6 +1386,7 @@ export class GraphComponent implements OnChanges, OnDestroy {
   gateReview = false;
   gateHuman = false;
   gateSymlinks = '';
+  gateAdv: GateAdvanced = emptyGateAdvanced();
   gateWorkspace = '';
   editAvatar = '';
   editAvatarSVG = '';
@@ -1412,6 +1416,7 @@ export class GraphComponent implements OnChanges, OnDestroy {
   ecReview = false;
   ecHuman = false;
   ecSymlinks = '';
+  ecAdv: GateAdvanced = emptyGateAdvanced();
   ecWorkspace = '';
   ecContract = '';
   connectOpen = signal(false);
@@ -1858,10 +1863,10 @@ export class GraphComponent implements OnChanges, OnDestroy {
     return JSON.stringify(which === 'add'
       ? [this.connectorAgent()?.id, this.connKind, this.connName, this.connTargetAgent, this.connURL, this.connContract, this.connDirection,
         this.gateExpression, this.gateTrue, this.gateTrueWake, this.gateFalse, this.gateReasonTrue, this.gateReasonFalse,
-        this.gateMaxAge, this.gateCommand, this.gateCwd, this.gateTimeout, this.gateReview, this.gateHuman, this.gateWorkspace, this.gateSymlinks]
+        this.gateMaxAge, this.gateCommand, this.gateCwd, this.gateTimeout, this.gateReview, this.gateHuman, this.gateWorkspace, this.gateSymlinks, this.gateAdv]
       : [this.editConnectorId(), this.ecName, this.ecKind, this.ecDirection, this.ecTarget, this.ecURL, this.ecContract,
         this.ecExpression, this.ecTrue, this.ecTrueWake, this.ecFalse, this.ecReasonTrue, this.ecReasonFalse, this.ecMaxAge,
-        this.ecBudget, this.ecCommand, this.ecCwd, this.ecTimeout, this.ecReview, this.ecHuman, this.ecWorkspace, this.ecSymlinks]);
+        this.ecBudget, this.ecCommand, this.ecCwd, this.ecTimeout, this.ecReview, this.ecHuman, this.ecWorkspace, this.ecSymlinks, this.ecAdv]);
   }
 
   private ensureValidExpression(expr: string, budgetConfigured: boolean, which: string, fn: () => void): void {
@@ -2503,6 +2508,7 @@ export class GraphComponent implements OnChanges, OnDestroy {
     this.ecHuman = false;
     this.ecWorkspace = '';
     this.ecSymlinks = '';
+    this.ecAdv = emptyGateAdvanced();
     if (c.kind === 'gate' && c.contract) {
       try {
         const g = JSON.parse(c.contract) as {
@@ -2531,6 +2537,7 @@ export class GraphComponent implements OnChanges, OnDestroy {
         this.ecHuman = !!g.human_approval_required;
         this.ecWorkspace = g.workspace || '';
         this.ecSymlinks = ['hash', 'ignored', 'fail'].includes(g.symlink_policy || '') ? g.symlink_policy || '' : '';
+        this.ecAdv = gateAdvancedFromContract(g as Record<string, unknown>);
       } catch { /* ignore */ }
     }
   }
@@ -2564,9 +2571,10 @@ export class GraphComponent implements OnChanges, OnDestroy {
         if (this.ecReasonFalse.trim()) gate['reason_false'] = this.ecReasonFalse.trim();
         if (Number(this.ecMaxAge) > 0) gate['max_age_sec'] = Number(this.ecMaxAge);
         // Keep contract fields this editor does not show (budget, policies ...).
-        for (const key of ['budget', 'runner_image', 'protected', 'allow_paths', 'deny_new_dependencies', 'dependency_manifests', 'secret_scan', 'when']) {
+        for (const key of ['budget', 'dependency_manifests']) {
           if (previous && previous[key] !== undefined) gate[key] = previous[key];
         }
+        applyGateAdvanced(gate, this.ecAdv);
         if (this.ecCommand.trim()) gate['command'] = this.ecCommand.trim();
         if (this.ecCwd.trim()) gate['cwd'] = this.ecCwd.trim();
         if (this.ecTimeout) gate['timeout_sec'] = Number(this.ecTimeout) || 300;
@@ -3094,6 +3102,7 @@ export class GraphComponent implements OnChanges, OnDestroy {
     this.gateHuman = false;
     this.gateWorkspace = '';
     this.gateSymlinks = '';
+    this.gateAdv = emptyGateAdvanced();
     this.connectorsOpen.set(true);
     this.loadAgentConfig(a.id);
   }
@@ -3135,6 +3144,7 @@ export class GraphComponent implements OnChanges, OnDestroy {
       if (this.gateHuman) contract['human_approval_required'] = true;
       if (this.gateWorkspace.trim()) contract['workspace'] = this.gateWorkspace.trim();
       if (this.gateSymlinks) contract['symlink_policy'] = this.gateSymlinks;
+      applyGateAdvanced(contract, this.gateAdv);
       contractRaw = JSON.stringify(contract, null, 2);
     }
     if (contractRaw) {

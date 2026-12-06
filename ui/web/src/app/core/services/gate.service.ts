@@ -46,6 +46,14 @@ export interface GateRunView {
   finished_at?: string;
 }
 
+export interface GateBaselineView {
+  workspace: string;
+  hashes: Record<string, string>;
+  actor?: string;
+  note?: string;
+  created_at: string;
+}
+
 // Thin client for the daemon's sandboxed gate runs (proxied by the gateway).
 @Injectable({ providedIn: 'root' })
 export class GateService {
@@ -55,6 +63,18 @@ export class GateService {
     const params = new URLSearchParams({ limit: String(limit) });
     if (workspace) params.set('workspace', workspace);
     return this.http.get<{ runs: GateRunView[] }>(`/api/v1/gates/runs?${params.toString()}`);
+  }
+
+  baseline(workspace: string): Observable<GateBaselineView> {
+    return this.http.get<GateBaselineView>(`/api/v1/gates/baseline?workspace=${encodeURIComponent(workspace)}`);
+  }
+
+  pinBaseline(workspace: string, note = ''): Observable<GateBaselineView> {
+    return this.http.put<GateBaselineView>('/api/v1/gates/baseline', { workspace, note });
+  }
+
+  unpinBaseline(workspace: string): Observable<unknown> {
+    return this.http.delete(`/api/v1/gates/baseline?workspace=${encodeURIComponent(workspace)}`);
   }
 
   reviews(limit = 10): Observable<{ reviews: GateReviewView[] }> {

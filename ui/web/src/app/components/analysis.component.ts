@@ -1,11 +1,12 @@
 import { Component, Input, computed } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { GateAnalysisComponent } from './gate-analysis.component';
 import { Agent, AgentActivity, BrokerGrant, BrokerRequestEntry, BrokerStatus, Event, FileConflict, MountState } from '../core/models';
 
 @Component({
   selector: 'dw-analysis',
   standalone: true,
-  imports: [DatePipe, DecimalPipe],
+  imports: [DatePipe, DecimalPipe, GateAnalysisComponent],
   template: `
     <div class="analysis">
       <div class="cards">
@@ -88,6 +89,7 @@ import { Agent, AgentActivity, BrokerGrant, BrokerRequestEntry, BrokerStatus, Ev
           </tbody>
         </table>
       </section>
+      @defer (on viewport) { <dw-gate-analysis /> } @placeholder { <p class="muted">Gate-Analyse …</p> }
     </div>
   `,
   styles: [`
