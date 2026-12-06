@@ -97,7 +97,7 @@ func (m *Manager) promptOpenCode(ctx context.Context, idOrName, prompt string) (
 	}
 	out, err := m.Docker.ExecOutput(ctx, cid, []string{
 		"python3", "-c", opencodePromptScript,
-		svc.URL, sid, svc.Password, prompt, strconv.Itoa(int(m.Timeout.Seconds())),
+		svc.URL, sid, svc.Password, prompt, strconv.Itoa(int(m.timeout(ctx).Seconds())),
 	})
 	if err != nil {
 		return "", fmt.Errorf("opencode api: %w", err)

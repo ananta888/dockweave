@@ -45,7 +45,7 @@ func (m *Manager) promptClaude(ctx context.Context, idOrName, prompt string) (st
 		}
 	}
 
-	deadline := time.Now().Add(m.Timeout)
+	deadline := time.Now().Add(m.timeout(ctx))
 	lastChange := time.Now()
 	lastOut := ""
 	started := time.Now()

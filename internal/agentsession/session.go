@@ -395,6 +395,9 @@ func (s *Session) waitForOutputAfter(ctx context.Context, t time.Time, timeout t
 func (s *Session) waitSettled(ctx context.Context, prompt string, baseCompletions int) error {
 	start := time.Now()
 	deadline := start.Add(s.max)
+	if d, ok := ctx.Deadline(); ok && d.After(start) {
+		deadline = d // the caller asked for a different limit
+	}
 	for {
 		if ctx.Err() != nil {
 			return ctx.Err()

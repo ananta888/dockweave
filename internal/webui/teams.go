@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -38,8 +39,12 @@ func teamRolesPath(companyID string) string {
 
 // teamEnv is the per-agent environment of a template team. Values set here win
 // over ~/.config/dockweave/paperclip.env in the wrapper.
-func teamEnv(companyID, teamName, hostWorkspace string) map[string]string {
+func teamEnv(companyID, teamName, hostWorkspace string, timeoutSec int) map[string]string {
 	env := map[string]string{"DOCKWEAVE_PAPERCLIP_ROLES": teamRolesPath(companyID)}
+	// the wrapper waits for the agent a bit less than Paperclip waits for the process
+	if timeoutSec > 90 {
+		env["DOCKWEAVE_TIMEOUT"] = strconv.Itoa(timeoutSec - 30)
+	}
 	if teamName != "" {
 		env["DOCKWEAVE_PAPERCLIP_TEAM"] = teamName
 	}
@@ -140,7 +145,7 @@ func (s *Server) ensureTeamAgent(ctx context.Context, q *teamAgentReq) (string, 
 	adapter := map[string]any{
 		"command": command, "args": append([]string{q.DockweaveAgent}, q.extraArgs...),
 		"cwd": cwd, "timeoutSec": q.TimeoutSec,
-		"env": teamEnv(q.CompanyID, q.TeamName, q.HostWorkspace),
+		"env": teamEnv(q.CompanyID, q.TeamName, q.HostWorkspace, q.TimeoutSec),
 	}
 	heartbeat := map[string]any{"enabled": q.HeartbeatMinutes > 0, "maxConcurrentRuns": 1}
 	if q.HeartbeatMinutes > 0 {

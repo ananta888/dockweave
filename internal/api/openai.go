@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -57,6 +58,13 @@ type openAIMessage struct {
 
 // openAIChatCompletions drives one agent with the last user message and
 // returns the response in OpenAI chat.completions shape.
+// timeoutHeader lets a caller set the agent timeout of one request.
+const (
+	timeoutHeader   = "X-DockWeave-Timeout"
+	minAgentTimeout = 10
+	maxAgentTimeout = 3600
+)
+
 func (s *Server) openAIChatCompletions(w http.ResponseWriter, r *http.Request) {
 	if s.Sessions == nil && s.Native == nil {
 		writeErr(w, http.StatusNotImplemented, "not_implemented", errAgentSessionsUnavailable)
@@ -89,6 +97,14 @@ func (s *Server) openAIChatCompletions(w http.ResponseWriter, r *http.Request) {
 	// This runs before the first byte reaches the agent (fail-closed).
 	if !s.admitPipelineWork(w, r, agent) {
 		return
+	}
+
+	// X-DockWeave-Timeout: how long the caller waits for the agent (seconds).
+	// Slow local models need more than the default per turn.
+	if sec, err := strconv.Atoi(strings.TrimSpace(r.Header.Get(timeoutHeader))); err == nil && sec >= minAgentTimeout && sec <= maxAgentTimeout {
+		ctx, cancel := context.WithTimeout(r.Context(), time.Duration(sec)*time.Second)
+		defer cancel()
+		r = r.WithContext(ctx)
 	}
 
 	done := s.live.begin(model.LiveWork{Kind: model.LiveEndpointJob, AgentID: agent.ID,

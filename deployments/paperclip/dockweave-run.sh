@@ -37,7 +37,7 @@ if [ -f "$ENV_FILE" ]; then
   # Team-specific values set by the process adapter (adapterConfig.env, e.g. a
   # team created from a template) win over the installation-wide file.
   _dw_keep=""
-  for _dw_k in DOCKWEAVE_PAPERCLIP_ROLES DOCKWEAVE_PAPERCLIP_AGENT_MAP DOCKWEAVE_HOST_WORKSPACE DOCKWEAVE_PAPERCLIP_WORKSPACE DOCKWEAVE_PAPERCLIP_TEAM; do
+  for _dw_k in DOCKWEAVE_PAPERCLIP_ROLES DOCKWEAVE_PAPERCLIP_AGENT_MAP DOCKWEAVE_HOST_WORKSPACE DOCKWEAVE_PAPERCLIP_WORKSPACE DOCKWEAVE_PAPERCLIP_TEAM DOCKWEAVE_TIMEOUT; do
     if eval "[ -n \"\${$_dw_k+x}\" ]"; then
       eval "_dw_save_$_dw_k=\${$_dw_k}"
       _dw_keep="$_dw_keep $_dw_k"
@@ -292,9 +292,12 @@ BODY=$(python3 -c 'import json,sys; print(json.dumps({
   "messages": [{"role": "user", "content": sys.argv[2]}]
 }))' "$MODEL_OR_CONTAINER" "$PROMPT") || exit 1
 
+# the daemon gives up a little before curl does, so the answer still arrives
+AGENT_TIMEOUT=$((TIMEOUT > 30 ? TIMEOUT - 10 : TIMEOUT))
 RESP=$(curl -sS --max-time "$TIMEOUT" --unix-socket "$SOCKET" \
   -X POST http://localhost/v1/chat/completions \
-  -H 'Content-Type: application/json' -H "X-DockWeave-Issue: $ISSUE_ID" -d "$BODY" 2>&1)
+  -H 'Content-Type: application/json' -H "X-DockWeave-Issue: $ISSUE_ID" \
+  -H "X-DockWeave-Timeout: $AGENT_TIMEOUT" -d "$BODY" 2>&1)
 STATUS=$?
 if [ "$STATUS" != 0 ]; then
   echo "[dockweave-run] endpoint request failed (curl $STATUS): $RESP" >&2

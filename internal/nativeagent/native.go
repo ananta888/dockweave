@@ -36,6 +36,17 @@ func New(docker *dockerclient.Client, find func(ctx context.Context, idOrName st
 	return &Manager{Docker: docker, FindContainer: find, Timeout: 3 * time.Minute}
 }
 
+// timeout is how long a prompt may take: the caller's deadline when it set one
+// (e.g. a slow local model with a longer per-role timeout), else m.Timeout.
+func (m *Manager) timeout(ctx context.Context) time.Duration {
+	if d, ok := ctx.Deadline(); ok {
+		if rem := time.Until(d); rem > 0 {
+			return rem
+		}
+	}
+	return m.Timeout
+}
+
 // Prompt sends a prompt through the harness's native API. It returns
 // ErrUnsupported for harness types without an adapter; callers should fall
 // back to the TUI session driver in that case.

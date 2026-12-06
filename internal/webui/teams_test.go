@@ -37,12 +37,13 @@ func TestTeamAgentReqValidate(t *testing.T) {
 }
 
 func TestTeamEnv(t *testing.T) {
-	env := teamEnv("c1", "Docs", "/srv/project")
+	env := teamEnv("c1", "Docs", "/srv/project", 900)
 	if !strings.HasSuffix(env["DOCKWEAVE_PAPERCLIP_ROLES"], filepath.Join("teams", "c1-roles.json")) ||
-		env["DOCKWEAVE_PAPERCLIP_TEAM"] != "Docs" || env["DOCKWEAVE_HOST_WORKSPACE"] != "/srv/project" {
+		env["DOCKWEAVE_PAPERCLIP_TEAM"] != "Docs" || env["DOCKWEAVE_HOST_WORKSPACE"] != "/srv/project" ||
+		env["DOCKWEAVE_TIMEOUT"] != "870" {
 		t.Fatalf("unexpected env: %v", env)
 	}
-	if _, ok := teamEnv("c1", "", "")["DOCKWEAVE_HOST_WORKSPACE"]; ok {
+	if _, ok := teamEnv("c1", "", "", 60)["DOCKWEAVE_HOST_WORKSPACE"]; ok {
 		t.Fatal("empty workspace must not be set")
 	}
 }

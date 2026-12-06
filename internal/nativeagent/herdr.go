@@ -26,10 +26,10 @@ func (m *Manager) promptHerdr(ctx context.Context, idOrName, prompt string) (str
 		return "", errors.New("herdr harness name is not set")
 	}
 
-	timeoutMS := int(m.Timeout / time.Millisecond)
+	timeoutMS := int(m.timeout(ctx) / time.Millisecond)
 	_, err = m.Docker.ExecOutput(ctx, cid, []string{
 		"env", "HOME=/memory",
-		"timeout", strconv.Itoa(int(m.Timeout.Seconds())),
+		"timeout", strconv.Itoa(int(m.timeout(ctx).Seconds())),
 		"/usr/local/bin/herdr", "agent", "prompt", name, prompt,
 		"--wait", "--timeout", strconv.Itoa(timeoutMS),
 	})
@@ -52,7 +52,7 @@ func (m *Manager) promptHerdr(ctx context.Context, idOrName, prompt string) (str
 		return "", fmt.Errorf("%w: herdr agent has no codex rollout", ErrAlreadySubmitted)
 	}
 
-	deadline = time.Now().Add(m.Timeout)
+	deadline = time.Now().Add(m.timeout(ctx))
 	for time.Now().Before(deadline) {
 		out, err := m.Docker.ExecOutput(ctx, cid, []string{"tail", "-n", "200", path})
 		if err == nil {

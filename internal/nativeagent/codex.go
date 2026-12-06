@@ -63,7 +63,7 @@ func (m *Manager) promptCodex(ctx context.Context, idOrName, prompt string) (str
 	anchor := taskAnchor(prompt)
 	seenUser := false
 	started := time.Now()
-	deadline := time.Now().Add(m.Timeout)
+	deadline := time.Now().Add(m.timeout(ctx))
 	for time.Now().Before(deadline) {
 		out, err := m.Docker.ExecOutput(ctx, cid, []string{
 			"tail", "-n", "+" + strconv.Itoa(before+1), path,
