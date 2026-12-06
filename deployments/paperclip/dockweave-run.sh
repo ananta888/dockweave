@@ -308,7 +308,7 @@ if [ "$MODE" != "orchestrate" ] && [ -z "$REVIEW_MODE" ]; then
   PROMPT="$PROMPT
 
 Abschluss-Protokoll: Pruefe deine Arbeit (Build/Tests, falls vorhanden), lege dein
-Ergebnis als Datei im Projekt ab (z. B. `artifacts/<aufgabe>.md` oder `results/<aufgabe>.md`),
+Ergebnis als Datei im Projekt ab (z. B. artifacts/aufgabe.md oder results/aufgabe.md),
 damit die anderen Rollen es lesen koennen, und beende deine Antwort mit genau einer Statuszeile:
   STATUS: DONE        - Aufgabe vollstaendig umgesetzt und geprueft
   STATUS: BLOCKED     - du brauchst eine Entscheidung oder fehlende Rechte
@@ -323,7 +323,7 @@ except Exception:
     PROMPT="$PROMPT
 
 Review-Vertrag: Pruefe die Arbeit der anderen Rollen. Lies deren Berichte aus den
-Dateien im Projekt (z. B. `artifacts/`, `results/`, `docs/`) - wenn keine Dateien
+Dateien im Projekt (z. B. artifacts/, results/, docs/) - wenn keine Dateien
 vorliegen, ist das ein FAIL mit klarer Begruendung.
 Beende deine Antwort zusaetzlich mit:
   VERDICT: PASS   - freigegeben
