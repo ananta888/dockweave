@@ -133,17 +133,26 @@ func (r *Runner) Run(ctx context.Context, req Request) (result *model.GateRun, r
 	}
 	defer os.RemoveAll(tmp)
 	work := filepath.Join(tmp, "work")
-	sourceBefore, err := Fingerprint(runCtx, workspace, r.FingerprintLimits)
-	if err != nil {
-		run.Reason = "source fingerprint: " + err.Error()
-		return run, nil
-	}
+	// Read the config first: a workspace without any gates is a skip, so the
+	// expensive fingerprint and snapshot copy are avoided entirely (a large
+	// project like ananta would otherwise spend minutes hashing for nothing).
 	// The symlink policy is needed while copying, so it is read from the live
 	// (rooted) config first and must match the snapshot's config afterwards.
 	liveCfg, _, err := readConfigContext(runCtx, workspace)
 	if err != nil {
 		run.Reason = err.Error()
 		run.FinishedAt = time.Now().UTC()
+		return run, nil
+	}
+	if len(liveCfg.Gates) == 0 {
+		run.Status = model.GateSkipped
+		run.Reason = "no gates configured"
+		run.FinishedAt = time.Now().UTC()
+		return run, nil
+	}
+	sourceBefore, err := Fingerprint(runCtx, workspace, r.FingerprintLimits)
+	if err != nil {
+		run.Reason = "source fingerprint: " + err.Error()
 		return run, nil
 	}
 	omitted, err := copyTree(runCtx, workspace, work, liveCfg.SymlinkPolicy)
