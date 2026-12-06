@@ -53,6 +53,10 @@ def dockweave_cli():
     candidate = os.environ.get("DOCKWEAVE_CLI", "")
     if candidate:
         return candidate
+    # The CLI of this checkout matches the wrapper version; a PATH copy may be older.
+    repo_cli = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "bin", "dockweave")
+    if os.access(repo_cli, os.X_OK):
+        return repo_cli
     found = shutil.which("dockweave")
     if found:
         return found
@@ -79,8 +83,16 @@ def run_sandbox(root, timeout_sec, phases=""):
         cmd += ["--issue-title", title]
     if phases:
         cmd += ["--phase", phases]
+    warnings = []
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_sec + 120)
+        # An older dockweave CLI without issue-scoped gates: run every gate
+        # (stricter, never weaker) and say so.
+        if proc.returncode != 0 and "--issue-title" in cmd and "unknown flag: --issue-title" in (proc.stderr or ""):
+            i = cmd.index("--issue-title")
+            cmd = cmd[:i] + cmd[i + 2:]
+            warnings.append("dockweave CLI without --issue-title: all gates ran (update the CLI)")
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_sec + 120)
     except Exception as exc:  # noqa: BLE001 - report, never execute on the host
         return {"ok": False, "skipped": False,
                 "results": [{"id": "gate-runner", "ok": False, "output": str(exc)[:2000]}]}
@@ -118,6 +130,8 @@ def run_sandbox(root, timeout_sec, phases=""):
                 "duration_ms", "workspace_fingerprint", "phases"):
         if run.get(key):
             out[key] = run[key]
+    if warnings:
+        out["warnings"] = (out.get("warnings") or []) + warnings
     if not results and run.get("reason"):
         out["results"] = [{"id": "gate-runner", "ok": False, "output": run["reason"]}]
     return out

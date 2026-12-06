@@ -105,6 +105,14 @@ Die Team-Einstellungen gehen über `adapterConfig.env` an `dockweave-run.sh` und
 Rollen liest), `DOCKWEAVE_PAPERCLIP_TEAM` und `DOCKWEAVE_HOST_WORKSPACE`. Bestehende Agenten werden nie verändert;
 bei Namenskonflikten bricht die UI vor dem ersten Schritt ab. Broker-Sitzungen gelten höchstens 24 h.
 
+## Review-Stufen (Paperclip `executionPolicy`)
+
+Verlangt die Gate-Konfiguration ein Review (`review.required`), setzt der Wrapper beim ersten Kontakt die Review-Stufe
+von Paperclip aufs Issue (`review-stage.py ensure`), mit dem Reviewer des Teams als Teilnehmer. Nach grünem Gate
+übergibt Paperclip das Issue an den Reviewer. Dessen Lauf findet die Stufe über `review-stage.py find`, weil
+`inbox-lite` keine `in_review`-Issues listet. `VERDICT: PASS|FAIL` wird zur Stufen-Entscheidung (`decide`) und zusätzlich
+als DockWeave-Review festgehalten. Ablauf, Regeln und Rückfall `review.mode: "child"`: `docs/gate-model.de.md`.
+
 ## Konfiguration (Umgebungsvariablen)
 
 Es gibt keine benutzer- oder projektspezifischen Defaults. Der Wrapper lädt
@@ -120,6 +128,7 @@ nutzen dieselben Variablen.
 | `DOCKWEAVE_HOST_WORKSPACE` | ja für das DONE-Gate | Host-Pfad des Projekt-Workspaces; ohne ihn schlägt das DONE-Gate fail-closed fehl und `pre_run`/Routing entfallen |
 | `DOCKWEAVE_PAPERCLIP_WORKSPACE` | nein (Default `/workspace`) | Container-Pfad des gemeinsamen Workspaces im Lead-Prompt |
 | `DOCKWEAVE_PAPERCLIP_TEAM` | nein (Default `DockWeave-Engineering`) | Teamname im Lead-Prompt |
+| `DOCKWEAVE_REVIEW_STAGES` | nein (Default `1`) | `0` schaltet die Paperclip-Review-Stufen im Wrapper ab |
 | `DOCKWEAVE_PAPERCLIP_ROLES` | für Orchestrierung | Rollen-Datei (Default `~/.config/dockweave/paperclip-roles.json`, siehe `roles.example.json`) |
 | `DOCKWEAVE_PAPERCLIP_AGENT_MAP` | für wake/rework | JSON `{"<dockweave-agent-id-oder-name>": "<paperclip-agent-id>"}`; nicht zugeordnete Agenten werden als `UNMAPPED` gemeldet, nie geraten |
 | `DOCKWEAVE_SOCKET` | nein (Default `/run/dockweave/dockweaved.sock`) | Daemon-Socket für `/v1/chat/completions` |

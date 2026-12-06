@@ -105,6 +105,27 @@ def comment_items(ident):
     return data if isinstance(data, list) else data.get("comments") or data.get("data") or []
 
 
+def stage_reviews(kids):
+    """(child, approved) for every child that carries a Paperclip review stage."""
+    out = []
+    for k in kids:
+        full = k
+        if "executionPolicy" not in k:
+            p = run(["issue", "get", k.get("id"), "--json"])
+            try:
+                full = json.loads(p.stdout) if p.returncode == 0 else k
+            except Exception:
+                full = k
+        stages = ((full.get("executionPolicy") or {}).get("stages") or [])
+        if not any((st.get("type") or "") == "review" for st in stages):
+            continue
+        state = full.get("executionState") or {}
+        approved = (full.get("status") == "done" and
+                    (state.get("lastDecisionOutcome") == "approved" or state.get("status") == "completed"))
+        out.append((full, approved))
+    return out
+
+
 def review_verdict(review_issue):
     """Return (passed, detail) for an attributed VERDICT: PASS comment."""
     ident = review_issue.get("identifier") or review_issue.get("id")
@@ -173,7 +194,22 @@ def main():
         return 0
 
     review_cfg = cfg.get("review") or {}
-    if review_cfg.get("required", True):
+    staged = stage_reviews(kids) if review_cfg.get("mode") != "child" else []
+    if review_cfg.get("required", True) and staged:
+        # Paperclip review stages (issue executionPolicy): a child is reviewed
+        # when its review stage was approved; Paperclip only completes it then.
+        open_reviews = [k for k, passed in staged if not passed]
+        if open_reviews:
+            print("WAITING\treview\tstage not approved (%s)" % ", ".join(
+                k.get("identifier") or k.get("id") for k in open_reviews))
+            return 0
+        for k, _ in staged:
+            ident = k.get("identifier") or k.get("id")
+            ok, why = dockweave_review(ident, "PASS", "paperclip review stage approved")
+            if not ok:
+                print("WAITING\treview\tDockWeave review sync failed: %s" % why)
+                return 0
+    elif review_cfg.get("required", True):
         needle = (review_cfg.get("issue_match") or "review").lower()
         review_issues = [k for k in kids if needle in (k.get("title") or "").lower()]
         if not review_issues:

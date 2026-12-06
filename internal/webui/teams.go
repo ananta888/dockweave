@@ -27,7 +27,8 @@ var paperclipRoles = map[string]bool{
 var (
 	dockweaveAgentNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$`)
 	companyIDRe          = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
-	roleKeyRe            = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
+	// role keys; a leading "_" marks meta entries such as _reviewer
+	roleKeyRe = regexp.MustCompile(`^_?[a-z][a-z0-9_-]{0,31}$`)
 )
 
 // teamRolesPath is the roles file (role -> Paperclip agent id) of one team,

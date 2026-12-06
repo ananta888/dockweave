@@ -87,6 +87,8 @@ type Contract struct {
 	When                  string   `json:"when"`
 	Workspace             string   `json:"workspace"`
 	ReviewRequired        bool     `json:"review_required"`
+	// ReviewMode: "" (Paperclip review stage) or "child" (legacy review issue).
+	ReviewMode string `json:"review_mode,omitempty"`
 	HumanApprovalRequired bool     `json:"human_approval_required"`
 	RunnerImage           string   `json:"runner_image"`
 	Protected             []string `json:"protected"`
@@ -143,6 +145,9 @@ type Config struct {
 type Review struct {
 	Required   bool   `json:"required"`
 	IssueMatch string `json:"issue_match,omitempty"`
+	// Mode: "" or "stage" = Paperclip review stage on the issue (executionPolicy,
+	// set by the wrapper), "child" = legacy review child issue + VERDICT comment.
+	Mode string `json:"mode,omitempty"`
 }
 
 type Approval struct {
@@ -272,6 +277,9 @@ func deriveGroups(doc Document) (map[string]Config, map[string]gateRef, []string
 		warnings = append(warnings, routingWarnings(c.Name, ct.OnTrue, ct.OnFalse)...)
 
 		cfg.Review.Required = cfg.Review.Required || ct.ReviewRequired
+		if ct.ReviewRequired && strings.TrimSpace(ct.ReviewMode) == "child" {
+			cfg.Review.Mode = "child"
+		}
 		cfg.HumanApproval.Required = cfg.HumanApproval.Required || ct.HumanApprovalRequired
 		if ct.RunnerImage != "" && cfg.RunnerImage == "" {
 			cfg.RunnerImage = strings.TrimSpace(ct.RunnerImage)
@@ -625,6 +633,9 @@ func writeConfig(canonical string, cfg Config, warnings []string) Result {
 		cfg.HumanApproval.Required = cfg.HumanApproval.Required || existing.HumanApproval.Required
 		if existing.Review.IssueMatch != "" {
 			cfg.Review.IssueMatch = existing.Review.IssueMatch
+		}
+		if cfg.Review.Mode == "" {
+			cfg.Review.Mode = existing.Review.Mode
 		}
 	}
 

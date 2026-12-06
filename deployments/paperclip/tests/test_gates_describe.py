@@ -47,3 +47,24 @@ class DescribeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OldCliFallbackTest(unittest.TestCase):
+    def test_old_cli_without_issue_title_runs_all_gates(self):
+        tmp = tempfile.mkdtemp()
+        cli = os.path.join(tmp, "dockweave")
+        log = os.path.join(tmp, "calls")
+        with open(cli, "w") as fh:
+            fh.write("#!/bin/sh\necho \"$*\" >> %s\n"
+                     "case \"$*\" in *--issue-title*) echo 'Error: unknown flag: --issue-title' >&2; exit 1;; esac\n"
+                     "echo '{\"status\":\"passed\",\"results\":[{\"id\":\"t\",\"status\":\"passed\"}]}'\n" % log)
+        os.chmod(cli, 0o755)
+        env = dict(os.environ, DOCKWEAVE_CLI=cli, DOCKWEAVE_ISSUE_TITLE="Bench: csvline")
+        p = subprocess.run(["python3", os.path.join(DIR, "gates.py"), "run", tmp, "--phase", "after_run"],
+                           capture_output=True, text=True, env=env, timeout=30)
+        out = json.loads(p.stdout)
+        self.assertTrue(out["ok"], out)
+        self.assertTrue(any("without --issue-title" in w for w in out.get("warnings", [])), out)
+        calls = open(log).read().splitlines()
+        self.assertEqual(len(calls), 2)
+        self.assertNotIn("--issue-title", calls[1])

@@ -302,6 +302,34 @@ in the contract keeps the gate identity across renames.
 
 ## Review and approval
 
+### Paperclip review stages (default)
+
+Reviews run through Paperclip's own review stage (issue `executionPolicy`). DockWeave decides the deterministic gates,
+Paperclip runs the review workflow, and neither repeats the other:
+
+1. **Policy on first touch.** When `review.required` is set (graph: *Review erforderlich*), the wrapper puts a review
+   stage on the issue before the executor works. The participant is the team's reviewer: `_reviewer` in the team roles
+   file (set by the team builder), else `reviewer`/`qa`, or `review.agent_id`. A policy configured in Paperclip is never
+   replaced, and reviewers' own issues get no stage.
+2. **Executor done.** `STATUS: DONE` counts only after a green gate. Paperclip then moves the issue to `in_review`,
+   assigns the reviewer and wakes it.
+3. **Reviewer run.** Paperclip's `inbox-lite` does not list `in_review` issues, so the wrapper asks for pending stages
+   assigned to this agent explicitly (also `blocked`, after a run that did not decide). The reviewer gets the issue, the
+   executor's latest comments and the contract (`VERDICT: PASS|FAIL`, `REASON:`).
+4. **Decision.** The verdict becomes the stage decision of the participant:
+   - `PASS` approves: the issue is done, or moves to the next stage;
+   - `FAIL` requests changes: back to the executor, with the reason;
+   - no verdict counts as `FAIL` (fail-closed), because an undecided stage would leave the issue stranded.
+
+   Paperclip's round cap escalates repeated agent-to-agent rework to the responsible human. The verdict is also recorded
+   in DockWeave (`dockweave gate review`, audit).
+5. **Lead.** A parent closes when its children are done and each child with a review stage was approved.
+
+`review.mode: "child"` (graph: *Review-Ablauf* in the advanced settings) keeps the previous flow: a review child issue
+plus an attributed `VERDICT: PASS` comment. `DOCKWEAVE_REVIEW_STAGES=0` switches the stage handling off in the wrapper.
+
+### Attribution and audit
+
 - A review PASS counts only when it is attributed to the review issue's
   assigned agent or to a human board user. Unattributed board comments are
   rejected unless `DOCKWEAVE_ALLOW_UNATTRIBUTED_REVIEW=1` is set explicitly.

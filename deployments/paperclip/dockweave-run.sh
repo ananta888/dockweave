@@ -132,6 +132,25 @@ if items:
     print(items[0].get("id") or "")
 ' 2>/dev/null)
 fi
+# Paperclip review stages (issue executionPolicy): an issue whose pending
+# review stage is assigned to this agent comes first. Paperclip's inbox-lite
+# does not list in_review issues, so the helper asks for them explicitly
+# (also blocked ones: a run that ended without a decision leaves them blocked).
+REVIEW_MODE=""
+if [ -n "$API_KEY" ] && [ "$MODE" != "orchestrate" ] && [ "${DOCKWEAVE_REVIEW_STAGES:-1}" != 0 ]; then
+  RS_LINE=$(PAPERCLIPAI_BIN="$PAPERCLIPAI" python3 "$HDIR/review-stage.py" find 2>/dev/null || true)
+  case "$RS_LINE" in
+    REVIEW*)
+      REVIEW_MODE=1
+      ISSUE_ID=$(printf '%s' "$RS_LINE" | cut -f2)
+      TASK=$(PAPERCLIPAI_BIN="$PAPERCLIPAI" python3 "$HDIR/review-stage.py" brief "$ISSUE_ID" 2>/dev/null || true)
+      [ -n "$TASK" ] || TASK="Review-Auftrag: $(printf '%s' "$RS_LINE" | cut -f3-5)"
+      echo "[dockweave-run] review stage: $(printf '%s' "$RS_LINE" | cut -f3,4)" >&2
+      ;;
+    ERR*) echo "[dockweave-run] review stage lookup: $RS_LINE" >&2 ;;
+  esac
+fi
+
 if [ -z "$TASK" ]; then
   if [ -n "${DOCKWEAVE_DEFAULT_TASK:-}" ]; then
     TASK="$DOCKWEAVE_DEFAULT_TASK"
@@ -143,10 +162,19 @@ fi
 
 # Issue title (first line without the identifier): selects issue-scoped gates
 # (gates[].issues.title) in the gate runner and in the acceptance text below.
-ISSUE_TITLE=$(printf '%s' "$TASK" | head -n 1 | sed 's/^[A-Z][A-Z0-9]*-[0-9][0-9]*: //')
+ISSUE_TITLE=$(printf '%s' "$TASK" | head -n 1 | sed 's/^Review-Auftrag ([a-z]*-Stufe) fuer //; s/^[A-Z][A-Z0-9]*-[0-9][0-9]*: //')
 export DOCKWEAVE_ISSUE_TITLE="$ISSUE_TITLE"
 
 echo "[dockweave-run] task: $TASK" >&2
+
+# First touch: a workspace that requires review gets Paperclip's review stage
+# on the issue (only when it has no execution policy; Paperclip's own wins).
+if [ -z "$REVIEW_MODE" ] && [ "$MODE" != "orchestrate" ] && [ -n "$ISSUE_ID" ] && [ -n "$HOST_WORKSPACE" ] \
+  && [ -n "$API_KEY" ] && [ "${DOCKWEAVE_REVIEW_STAGES:-1}" != 0 ]; then
+  RS_ENSURE=$(PAPERCLIPAI_BIN="$PAPERCLIPAI" DOCKWEAVE_PAPERCLIP_ROLES="$ROLES_FILE" \
+    python3 "$HDIR/review-stage.py" ensure "$ISSUE_ID" "$HOST_WORKSPACE" 2>/dev/null || true)
+  case "$RS_ENSURE" in OK*|ERR*) echo "[dockweave-run] review stage: $RS_ENSURE" >&2 ;; esac
+fi
 
 # Execution-time dependency gate: Paperclip wakes assignees on creation, so an
 # issue with open blockers must not consume a model turn.
@@ -246,7 +274,7 @@ import json, sys
 task, ws, roles_file, team = sys.argv[1:5]
 # the roles come from the team's roles file (role -> Paperclip agent id)
 try:
-    roles = [r for r in json.load(open(roles_file)) if isinstance(r, str) and r.strip()]
+    roles = [r for r in json.load(open(roles_file)) if isinstance(r, str) and r.strip() and not r.startswith("_")]
 except Exception:
     roles = []
 if not roles:
@@ -267,7 +295,7 @@ fi
 
 # Acceptance text generated from the gate config (single source of truth):
 # the agent sees exactly the checks that will decide its STATUS: DONE.
-if [ "$MODE" != "orchestrate" ] && [ -n "$HOST_WORKSPACE" ]; then
+if [ "$MODE" != "orchestrate" ] && [ -z "$REVIEW_MODE" ] && [ -n "$HOST_WORKSPACE" ]; then
   ACCEPT=$(python3 "${DOCKWEAVE_PAPERCLIP_HELPER_DIR:-$(dirname "$0")}/gates.py" describe "$HOST_WORKSPACE" 2>/dev/null || true)
   if [ -n "$ACCEPT" ]; then
     PROMPT="$PROMPT
@@ -276,7 +304,7 @@ $ACCEPT"
   fi
 fi
 
-if [ "$MODE" != "orchestrate" ]; then
+if [ "$MODE" != "orchestrate" ] && [ -z "$REVIEW_MODE" ]; then
   PROMPT="$PROMPT
 
 Abschluss-Protokoll: Pruefe deine Arbeit (Build/Tests, falls vorhanden) und beende
@@ -340,6 +368,33 @@ printf '%s\n' "$CONTENT"
 
 HELPER_DIR="${DOCKWEAVE_PAPERCLIP_HELPER_DIR:-$(dirname "$0")}"
 export PAPERCLIPAI_BIN="$PAPERCLIPAI"
+
+# Review stage: the verdict becomes Paperclip's stage decision (PASS approves,
+# FAIL requests changes and returns the issue to its executor). No verdict is
+# a FAIL (fail-closed): an undecided stage would leave the issue stranded.
+if [ -n "$REVIEW_MODE" ] && [ -n "$ISSUE_ID" ]; then
+  VERDICT=$(printf '%s' "$CONTENT" | python3 -c 'import re,sys
+m = re.findall(r"VERDICT:\s*(PASS|FAIL)", sys.stdin.read().upper())
+print(m[-1] if m else "")' 2>/dev/null)
+  REASON=$(printf '%s' "$CONTENT" | python3 -c 'import re,sys
+m = re.findall(r"REASON:\s*(.+)", sys.stdin.read())
+print(m[-1].strip()[:500] if m else "")' 2>/dev/null)
+  NOTE=""
+  if [ -z "$VERDICT" ]; then
+    VERDICT=FAIL
+    NOTE="(kein VERDICT in der Antwort: als FAIL gewertet)"
+  fi
+  DECISION=$(python3 "$HELPER_DIR/review-stage.py" decide "$ISSUE_ID" "$VERDICT" \
+    "$(printf 'VERDICT: %s\nREASON: %s %s\n\n%s' "$VERDICT" "$REASON" "$NOTE" "$CONTENT")" 2>/dev/null || true)
+  echo "[dockweave-run] review decision: $DECISION" >&2
+  # DockWeave-side audit record of the verdict (idempotent).
+  DWCLI="${DOCKWEAVE_CLI:-$(command -v dockweave 2>/dev/null || true)}"
+  if [ -n "$DWCLI" ]; then
+    "$DWCLI" gate review "$ISSUE_ID" --verdict "$VERDICT" --note "paperclip review stage: $REASON" \
+      --assignee "${PAPERCLIP_AGENT_ID:-$MODEL_OR_CONTAINER}" --json >/dev/null 2>&1 || true
+  fi
+  exit 0
+fi
 
 if [ "$MODE" = "orchestrate" ] && [ -n "$ISSUE_ID" ] && [ -f "$ROLES_FILE" ]; then
   # A woken Lead may just be confirming an accepted gate: close and stop.

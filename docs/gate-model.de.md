@@ -318,6 +318,35 @@ hinweg.
 
 ## Review und Freigabe
 
+### Paperclip-Review-Stufen (Standard)
+
+Reviews laufen über Paperclips eigene Review-Stufe (Issue-`executionPolicy`). DockWeave entscheidet die
+deterministischen Gates, Paperclip führt den Review-Ablauf, und keiner wiederholt den anderen:
+
+1. **Policy beim ersten Kontakt.** Ist `review.required` gesetzt (Graph: *Review erforderlich*), setzt der Wrapper vor der
+   Arbeit eine Review-Stufe aufs Issue. Teilnehmer ist der Reviewer des Teams: `_reviewer` in der Rollen-Datei (setzt der
+   Team-Builder), sonst `reviewer`/`qa`, oder `review.agent_id`. Eine in Paperclip gepflegte Policy wird nie ersetzt, und
+   Issues des Reviewers selbst bekommen keine Stufe.
+2. **Bearbeiter fertig.** `STATUS: DONE` zählt erst nach grünem Gate. Paperclip setzt das Issue dann auf `in_review`,
+   weist es dem Reviewer zu und weckt ihn.
+3. **Reviewer-Lauf.** Paperclips `inbox-lite` listet keine `in_review`-Issues, deshalb fragt der Wrapper gezielt nach
+   offenen Stufen dieses Agenten (auch `blocked`, nach einem Lauf ohne Entscheidung). Der Reviewer bekommt das Issue, die
+   letzten Kommentare des Bearbeiters und den Vertrag (`VERDICT: PASS|FAIL`, `REASON:`).
+4. **Entscheidung.** Das Verdict wird zur Stufen-Entscheidung des Teilnehmers:
+   - `PASS` gibt frei: Das Issue ist erledigt oder geht zur nächsten Stufe;
+   - `FAIL` fordert Änderungen an: zurück an den Bearbeiter, mit Begründung;
+   - ohne Verdict gilt `FAIL` (fail-closed), weil eine unentschiedene Stufe das Issue hängen ließe.
+
+   Paperclips Rundenlimit eskaliert wiederholte Nacharbeit zwischen Agenten an den verantwortlichen Menschen. Das Verdict
+   wird zusätzlich in DockWeave festgehalten (`dockweave gate review`, Audit).
+5. **Lead.** Ein Parent schließt, wenn seine Kinder erledigt sind und jedes Kind mit Review-Stufe freigegeben wurde.
+
+`review.mode: "child"` (Graph: *Review-Ablauf* in den erweiterten Einstellungen) behält den bisherigen Ablauf: ein
+Review-Child-Issue plus zugeordneter `VERDICT: PASS`-Kommentar. `DOCKWEAVE_REVIEW_STAGES=0` schaltet die Stufen im
+Wrapper ab.
+
+### Zuordnung und Audit
+
 - Ein Review-PASS zählt nur, wenn es dem zugewiesenen Agenten des
   Review-Issues oder einem menschlichen Board-User zugeordnet ist.
   Unattributierte Board-Kommentare werden abgelehnt, außer
