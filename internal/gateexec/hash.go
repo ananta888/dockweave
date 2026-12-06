@@ -63,6 +63,7 @@ var defaultIgnore = map[string]bool{
 	".venv":              true,
 	".tmp":               true,
 	".hypothesis":        true,
+	"out":                true,
 }
 
 func hashPaths(root string, paths []string) (map[string]string, error) {
