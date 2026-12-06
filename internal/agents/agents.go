@@ -965,8 +965,54 @@ func (s *Service) materializeConfig(ctx context.Context, a *model.Agent) error {
 	if err != nil {
 		return err
 	}
-	return agentconfig.Write(memPath, a.Type, a.UID, a.GID,
-		mergeMCP(typeMCP, mcps), mergeSkills(typeSkills, skills))
+	if err := agentconfig.Write(memPath, a.Type, a.UID, a.GID,
+		mergeMCP(typeMCP, mcps), mergeSkills(typeSkills, skills)); err != nil {
+		return err
+	}
+	return agentconfig.WriteInstructions(s.agentDir(a), memPath, a.Type, a.UID, a.GID)
+}
+
+// Instructions returns the role instructions (/agent/AGENTS.md) of an agent.
+func (s *Service) Instructions(ctx context.Context, idOrName string) (string, error) {
+	a, err := s.Store.GetAgent(ctx, idOrName)
+	if err != nil {
+		return "", err
+	}
+	b, err := os.ReadFile(filepath.Join(s.agentDir(a), agentconfig.InstructionsFile))
+	if errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	}
+	return string(b), err
+}
+
+// SetInstructions writes the role instructions into the agent's /agent folder
+// and mirrors them into the harness's instruction file. Empty content removes
+// them.
+func (s *Service) SetInstructions(ctx context.Context, idOrName, content, actor string) error {
+	a, err := s.Store.GetAgent(ctx, idOrName)
+	if err != nil {
+		return err
+	}
+	if len(content) > agentconfig.MaxInstructions {
+		return fmt.Errorf("instructions larger than %d bytes", agentconfig.MaxInstructions)
+	}
+	dir := s.agentDir(a)
+	path := filepath.Join(dir, agentconfig.InstructionsFile)
+	if content == "" {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("remove instructions: %w", err)
+		}
+	} else {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return fmt.Errorf("create agent dir: %w", err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			return fmt.Errorf("write instructions: %w", err)
+		}
+		_ = os.Chown(path, a.UID, a.GID)
+	}
+	s.event(ctx, model.EventAgentIdentity, actor, a.ID, "role instructions updated")
+	return s.materializeConfig(ctx, a)
 }
 
 func mergeMCP(defaults []*model.AgentTypeMCP, own []*model.AgentMCP) []*model.AgentMCP {

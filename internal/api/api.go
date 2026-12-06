@@ -275,6 +275,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/v1/monitor/reports", s.submitReport)
 	s.mux.HandleFunc("POST /api/v1/agents/{id}/provider/deepseek", s.enableDeepSeek)
 	s.mux.HandleFunc("POST /api/v1/agents/{id}/provider/local", s.enableLocalProvider)
+	s.mux.HandleFunc("GET /api/v1/agents/{id}/instructions", s.getInstructions)
+	s.mux.HandleFunc("PUT /api/v1/agents/{id}/instructions", s.putInstructions)
 	s.mux.HandleFunc("GET /api/v1/credentials/status", s.credentialStatus)
 	s.mux.HandleFunc("GET /api/v1/credentials/secrets", s.credentialSecrets)
 	s.mux.HandleFunc("PUT /api/v1/credentials/secrets/{name}", s.credentialPutSecret)

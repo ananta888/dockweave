@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/ananta888/dockweave/internal/agentconfig"
 )
 
 // localProviderName is the opencode provider key DockWeave owns for a local,
@@ -118,4 +120,35 @@ func (s *Server) enableLocalProvider(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "provider": localProviderName, "model": req.Model, "config": configPath,
 	})
+}
+
+// getInstructions returns the role instructions (/agent/AGENTS.md).
+func (s *Server) getInstructions(w http.ResponseWriter, r *http.Request) {
+	content, err := s.Agents.Instructions(r.Context(), r.PathValue("id"))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"content": content})
+}
+
+// putInstructions sets the role instructions; the harness gets them as its
+// global instruction file (AGENTS.md / CLAUDE.md) at the next start.
+func (s *Server) putInstructions(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Content string `json:"content"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2*agentconfig.MaxInstructions)).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid", fmt.Errorf("decode body: %w", err))
+		return
+	}
+	if len(req.Content) > agentconfig.MaxInstructions {
+		writeErr(w, http.StatusBadRequest, "invalid", fmt.Errorf("instructions larger than %d bytes", agentconfig.MaxInstructions))
+		return
+	}
+	if err := s.Agents.SetInstructions(r.Context(), r.PathValue("id"), req.Content, actor(r)); err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "bytes": len(req.Content)})
 }
