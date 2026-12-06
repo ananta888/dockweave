@@ -446,8 +446,9 @@ if [ -n "$ISSUE_ID" ] && [ -x "$PAPERCLIPAI" ]; then
   STATUS="${DOCKWEAVE_PAPERCLIP_STATUS:-}"
   if [ "${DELEGATE_FAILED:-0}" = "1" ]; then
     # A lead that produced a plan but whose child issues could not be created
-    # must not close as done; leave the issue blocked for a human to inspect.
-    STATUS=blocked
+    # must not close as done; keep it in_progress so a human can inspect and
+    # retry (paperclip rejects 'blocked' without an unresolved blocker).
+    STATUS=in_progress
   fi
   if [ -z "$STATUS" ]; then
     STATUS=$(printf '%s' "$CONTENT" | python3 -c 'import re,sys
