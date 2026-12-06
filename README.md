@@ -204,6 +204,19 @@ The sockets are `0660 root:SOCKET_GROUP` (default group: `dockweave`).
   installer this cannot happen (socket group = your primary group).
 
 
+## Local model with decision mode (optional)
+
+[`deployments/llama-decision`](deployments/llama-decision/) sets up a local llama-server on the Docker bridge
+from the [llama.cpp-vision-decision](https://github.com/ananta888/llama.cpp-vision-decision) fork, with the model
+Inkling 2 Mini. It serves chat and agents, plus a decision mode: answers to a fixed schema with a probability per
+field, also for images. [`integrations/decision-mcp`](integrations/decision-mcp/) makes the decision mode
+available to agents as the MCP tools `decide` and `decide_image`.
+
+```bash
+CUDA_HOME=/usr/local/cuda deployments/llama-decision/install.sh   # build, model download, systemd user service
+integrations/decision-mcp/install.sh <agent> && dockweave agent restart <agent>
+```
+
 ## Shared knowledge store (`/knowledge`)
 
 A human-readable memory area shared by **all** agent systems (codex,

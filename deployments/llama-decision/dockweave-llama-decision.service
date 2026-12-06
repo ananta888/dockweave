@@ -1,0 +1,13 @@
+[Unit]
+Description=llama-server with decision mode and vision (Inkling 2 Mini) for DockWeave agents
+# binds to the Docker bridge gateway, which exists once Docker runs
+After=docker.service
+Wants=docker.service
+
+[Service]
+ExecStart=@RUN_SERVER@
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

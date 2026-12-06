@@ -30,20 +30,17 @@ werden im Agent-Container gelesen, nur unterhalb von `/workspace` und dem Arbeit
 
 ## Einem Agenten hinzufügen
 
-1. Das Skript ins Gedächtnis des Agenten kopieren, damit es im Container unter `/memory/...` liegt:
-   ```bash
-   install -D -m644 integrations/decision-mcp/decision-mcp.mjs \
-     /var/lib/dockweave/memories/<mem-id>/.local/lib/decision-mcp/decision-mcp.mjs
-   ```
-2. Registrieren. DockWeave schreibt den Eintrag beim Start in die Harness-Konfiguration des Agenten (OpenCode, Claude, Hermes):
-   ```bash
-   curl --unix-socket /run/dockweave/dockweaved.sock -X POST \
-     http://x/api/v1/agents/<agent>/mcp -H 'Content-Type: application/json' -d '{
-       "name": "decision", "transport": "stdio", "command": "node",
-       "args": ["/memory/.local/lib/decision-mcp/decision-mcp.mjs", "--url", "http://172.17.0.1:8085",
-                "--model", "<modell-alias>"],
-       "enabled": true}'
-   dockweave agent restart <agent>
-   ```
+```bash
+integrations/decision-mcp/install.sh <agent> [URL] [MODELL]   # Defaults: http://172.17.0.1:8085, inkling-2-mini-agent
+dockweave agent restart <agent>
+```
 
-Der Server braucht `--decision-seqs` (und `--mmproj` für Bilder); siehe `tools/parallel-decision/README.md` im Fork.
+Das Skript kopiert `decision-mcp.mjs` ins Gedächtnis des Agenten (im Container
+`/memory/.local/lib/decision-mcp/`) und legt den MCP-Eintrag `decision` über die Daemon-API an oder
+aktualisiert ihn. DockWeave schreibt den Eintrag beim Start in die Harness-Konfiguration des Agenten
+(OpenCode, Claude, Hermes). Nach Änderungen am Skript erneut ausführen.
+
+Den Server dahinter (Fork, Modell, systemd-Dienst) richtet
+[`deployments/llama-decision`](../../deployments/llama-decision/) ein. Quellen: der llama.cpp-Fork
+[ananta888/llama.cpp-vision-decision](https://github.com/ananta888/llama.cpp-vision-decision) (Branch `inkling2`),
+API-Referenz in dessen `tools/parallel-decision/README.md`.
