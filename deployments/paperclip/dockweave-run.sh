@@ -259,7 +259,7 @@ except Exception:
     items = []
 if isinstance(items, dict):
     items = items.get("issues") or items.get("data") or []
-print(sum(1 for i in items if i.get("parentId") == parent))' "$ISSUE_ID" "${PAPERCLIP_COMPANY_ID:-}" "$PAPERCLIPAI" 2>/dev/null)
+print(sum(1 for i in items if i.get("parentId") == parent and (i.get("status") or "") != "cancelled"))' "$ISSUE_ID" "${PAPERCLIP_COMPANY_ID:-}" "$PAPERCLIPAI" 2>/dev/null)
   if [ "${HAS_KIDS:-0}" != "0" ]; then
     echo "[dockweave-run] parent already delegated (${HAS_KIDS} children); settling gates only" >&2
     python3 "$HELPER_DIR_EARLY/parent-close.py" "$ISSUE_ID" "$HOST_WORKSPACE" 2>/dev/null || true
@@ -432,6 +432,7 @@ print("%s\t%s\t%s" % (d.get("companyId") or "", d.get("goalId") or "", d.get("pr
     fi
     echo "[dockweave-run] plan found but no child issue could be created" >&2
     printf '%s\n' "$CHILDREN" >&2
+    DELEGATE_FAILED=1
   else
     echo "[dockweave-run] no JSON plan in the Lead answer" >&2
   fi
@@ -443,6 +444,11 @@ fi
 # unchanged, so the update is part of a successful run.
 if [ -n "$ISSUE_ID" ] && [ -x "$PAPERCLIPAI" ]; then
   STATUS="${DOCKWEAVE_PAPERCLIP_STATUS:-}"
+  if [ "${DELEGATE_FAILED:-0}" = "1" ]; then
+    # A lead that produced a plan but whose child issues could not be created
+    # must not close as done; leave the issue blocked for a human to inspect.
+    STATUS=blocked
+  fi
   if [ -z "$STATUS" ]; then
     STATUS=$(printf '%s' "$CONTENT" | python3 -c 'import re,sys
 raw = sys.stdin.read().upper()
