@@ -45,6 +45,7 @@ CODE_TASKS = ["slugify", "roman", "duration", "intervals", "lru", "semver", "isb
 
 PLAN = [
     {"id": "slugify", "kind": "code", "role": "developer", "minutes": 8},
+    {"id": "review-slugify", "kind": "review", "role": "reviewer", "minutes": 8, "module": "slugify"},
     {"id": "triage", "kind": "triage", "role": "reviewer", "minutes": 8},
     {"id": "roman", "kind": "code", "role": "developer", "minutes": 8},
     {"id": "duration", "kind": "code", "role": "developer", "minutes": 8},
@@ -213,6 +214,15 @@ def task_text(t):
         # the acceptance checks come from the issue-scoped gates (appended by the wrapper)
         return ("Bench: implementiere tasks/%s.py" % m,
                 "Implementiere die Funktion(en) in `tasks/%s.py` gemäß Docstring." % m)
+    if t["kind"] == "review":
+        # A general text review (no decision head): reviewable by any model,
+        # e.g. Qwen4. Used to compare reviewers independently of the decision mode.
+        m = t["module"]
+        return ("Bench: Review tasks/%s.py" % m,
+                "Pruefe die Implementierung in `tasks/%s.py` gegen den Docstring und die Tests in "
+                "`tests/test_%s.py`. Fuehre `python3 -m unittest tests.test_%s` aus und lies die Datei. "
+                "Beurteile Korrektheit, Randfaelle und Qualitaet. Antworte mit genau einer Zeile "
+                "`VERDICT: PASS` oder `VERDICT: FAIL` und einer Zeile `REASON: <ein Satz>`." % (m, m, m))
     if t["kind"] == "triage":
         return ("Bench: Bug-Triage mit dem Decision-Tool",
                 "Bewerte jeden Bug-Report aus `data/bugs.json` mit dem MCP-Tool `decide` (Server `decision`) – "
