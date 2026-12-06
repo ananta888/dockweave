@@ -157,24 +157,38 @@ export class TeamBuilderService {
       return `${text.split('\n').length} Zeilen`;
     }, true);
 
-    // Only the role's tools: switch off what the agent would inherit from the type defaults.
+    // Only the role's tools: new agents start with copies of the type defaults;
+    // switch off every inherited entry the role does not use.
     await step('Geerbte MCP-Server/Skills abschalten', async () => {
       const wantedMcp = new Set(role.mcp);
       const wantedSkills = new Set([...(role.skills ?? []),
         ...role.mcp.map(k => MCP_CATALOG[k]?.skill).filter((x): x is string => !!x)]);
-      const [typeMcp, typeSkills] = await Promise.all([
+      const [ownMcp, ownSkills, typeMcp, typeSkills] = await Promise.all([
+        firstValueFrom(this.api.listMCP(a.name)), firstValueFrom(this.api.listSkills(a.name)),
         firstValueFrom(this.api.listTypeMCP(preset.type)), firstValueFrom(this.api.listTypeSkills(preset.type)),
       ]);
       let off = 0;
-      for (const m of typeMcp ?? []) {
+      const ownMcpNames = new Set((ownMcp ?? []).map(m => m.name));
+      for (const m of ownMcp ?? []) {
         if (!m.enabled || wantedMcp.has(m.name)) continue;
+        await firstValueFrom(this.api.updateMCP(a.name, m.id, { ...m, enabled: false }));
+        off++;
+      }
+      for (const m of typeMcp ?? []) {
+        if (!m.enabled || wantedMcp.has(m.name) || ownMcpNames.has(m.name)) continue;
         await firstValueFrom(this.api.addMCP(a.name, {
           name: m.name, transport: m.transport, command: m.command, args: m.args, url: m.url, enabled: false,
         }));
         off++;
       }
-      for (const sk of typeSkills ?? []) {
+      const ownSkillNames = new Set((ownSkills ?? []).map(sk => sk.name));
+      for (const sk of ownSkills ?? []) {
         if (!sk.enabled || wantedSkills.has(sk.name)) continue;
+        await firstValueFrom(this.api.updateSkill(a.name, sk.id, { ...sk, enabled: false }));
+        off++;
+      }
+      for (const sk of typeSkills ?? []) {
+        if (!sk.enabled || wantedSkills.has(sk.name) || ownSkillNames.has(sk.name)) continue;
         await firstValueFrom(this.api.addSkill(a.name, { name: sk.name, description: sk.description, enabled: false }));
         off++;
       }

@@ -189,6 +189,9 @@ Die Sockets sind `0660 root:SOCKET_GROUP` (Standard-Gruppe: `dockweave`).
 
 ## Lokales Modell mit Decision-Modus (optional)
 
+Komplette Anleitung vom Klonen bis zu Agenten-Teams und Benchmark, mit Referenz-Tech-Stack:
+[docs/local-teams.de.md](docs/local-teams.de.md).
+
 [`deployments/llama-decision`](deployments/llama-decision/README.de.md) richtet einen lokalen llama-server an der
 Docker-Bridge ein. Er stammt aus dem Fork [llama.cpp-vision-decision](https://github.com/ananta888/llama.cpp-vision-decision)
 und nutzt das Modell Inkling 2 Mini. Er bedient Chat und Agenten und zusätzlich einen Decision-Modus: Antworten auf

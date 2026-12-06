@@ -206,6 +206,9 @@ The sockets are `0660 root:SOCKET_GROUP` (default group: `dockweave`).
 
 ## Local model with decision mode (optional)
 
+Full walkthrough from clone to agent teams and benchmark, with the reference tech stack:
+[docs/local-teams.md](docs/local-teams.md).
+
 [`deployments/llama-decision`](deployments/llama-decision/) sets up a local llama-server on the Docker bridge
 from the [llama.cpp-vision-decision](https://github.com/ananta888/llama.cpp-vision-decision) fork, with the model
 Inkling 2 Mini. It serves chat and agents, plus a decision mode: answers to a fixed schema with a probability per
@@ -305,6 +308,7 @@ See [docs/api/](docs/api/) for the OpenAPI specification.
 - [Interactive terminals](docs/terminals.md)
 - [Tetragon eBPF monitoring](docs/tetragon.md)
 - [MCP server](docs/mcp.md)
+- [Local agent teams (Inkling, decision mode, Paperclip, benchmark)](docs/local-teams.md)
 - [AI monitor agent](docs/ai-monitor.md)
 - [Troubleshooting](docs/troubleshooting.md)
 

@@ -1,0 +1,17 @@
+# User service for the web gateway: install to ~/.config/systemd/user/dockweave-web.service
+# (scripts/setup-local-teams.sh does that). The token comes from web.env (DOCKWEAVE_WEB_TOKEN).
+[Unit]
+Description=DockWeave web gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/dockweave/web.env
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/bin/dockweave web --listen 127.0.0.1:8790 --mcp-listen 172.17.0.1:8791
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
