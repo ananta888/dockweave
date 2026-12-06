@@ -51,6 +51,15 @@ if [ -z "$SID" ]; then
   mkdir -p "$HOME/.dockweave"
   printf '%s' "$SID" > "$HOME/.dockweave/opencode-session"
 fi
+# A session created through the HTTP API has no model set; apply the
+# configured default (provider/model from opencode.json) so the daemon's
+# native backend can drive the agent.
+MODEL=$(python3 -c 'import json,os; print(json.load(open(os.path.expanduser("~/.config/opencode/opencode.json"))).get("model",""))' 2>/dev/null || true)
+if [ -n "$MODEL" ]; then
+  PROVIDER="${MODEL%%/*}"
+  MID="${MODEL#*/}"
+  "$BIN" api POST "/api/session/$SID/model" --data "{\"model\":{\"id\":\"$MID\",\"providerID\":\"$PROVIDER\"}}" >/dev/null 2>&1 || true
+fi
 exec "$BIN" --session "$SID" --auto
 `
 
