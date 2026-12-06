@@ -203,3 +203,57 @@ func TestHostOnlyMCP(t *testing.T) {
 		}
 	}
 }
+
+func TestWriteCodexKeepsProviderAndReplacesBlock(t *testing.T) {
+	mem := t.TempDir()
+	path := filepath.Join(mem, ".codex", "config.toml")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	provider := "model_provider = \"dockweave\"\nmodel = \"gpt\"\n"
+	if err := os.WriteFile(path, []byte(provider), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mcps := []*model.AgentMCP{
+		{Name: "decision", Transport: model.MCPStdio, Command: "node", Args: []string{"/memory/x \"q\".mjs", "--url", "http://172.17.0.1:8085"}, Enabled: true},
+		{Name: "docs", Transport: model.MCPHTTP, URL: "https://example.com/mcp", Enabled: true},
+		{Name: "off", Transport: model.MCPStdio, Command: "npx", Enabled: false},
+	}
+	if err := Write(mem, "codex", os.Getuid(), os.Getgid(), mcps, nil); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(path)
+	got := string(raw)
+	for _, want := range []string{provider, "[mcp_servers.decision]", `args = ["/memory/x \"q\".mjs", "--url", "http://172.17.0.1:8085"]`, `url = "https://example.com/mcp"`} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "mcp_servers.off") {
+		t.Fatal("disabled server written")
+	}
+	// a second write with fewer servers replaces the block instead of appending
+	if err := Write(mem, "codex", os.Getuid(), os.Getgid(), mcps[1:2], nil); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ = os.ReadFile(path)
+	if strings.Count(string(raw), codexBlockStart) != 1 || strings.Contains(string(raw), "decision") || !strings.HasPrefix(string(raw), provider) {
+		t.Fatalf("block not replaced:\n%s", raw)
+	}
+	// the provider writer (herdr prepare) keeps the block
+	rest, block := SplitCodexConfig(string(raw))
+	if rest != provider || block == "" {
+		t.Fatalf("split: rest=%q block=%q", rest, block)
+	}
+	if JoinCodexConfig("model = \"new\"\n", block) != "model = \"new\"\n\n"+block {
+		t.Fatal("join")
+	}
+	// no servers: the block disappears, the provider stays
+	if err := Write(mem, "codex", os.Getuid(), os.Getgid(), nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ = os.ReadFile(path)
+	if string(raw) != provider {
+		t.Fatalf("block not removed: %q", raw)
+	}
+}

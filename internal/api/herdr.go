@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ananta888/dockweave/internal/agentconfig"
 	"github.com/ananta888/dockweave/internal/credentialbroker"
 	"github.com/ananta888/dockweave/internal/model"
 )
@@ -198,6 +199,11 @@ refresh_interval_ms = 300000
 	if err := os.MkdirAll(filepath.Dir(tokenPath), 0o700); err != nil {
 		s.fail(w, err)
 		return
+	}
+	// keep the MCP block DockWeave maintains at the end of the file
+	if old, err := os.ReadFile(configPath); err == nil {
+		_, block := agentconfig.SplitCodexConfig(string(old))
+		config = agentconfig.JoinCodexConfig(config, block)
 	}
 	if err := os.WriteFile(configPath, []byte(config), 0o644); err != nil {
 		s.fail(w, err)

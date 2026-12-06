@@ -5,6 +5,7 @@
 //   - OpenCode: ~/.config/opencode/opencode.json ("mcp" section)
 //   - Claude:   ~/.claude.json ("mcpServers" section)
 //   - Hermes:   ~/.hermes/config.yaml ("mcp_servers" section)
+//   - Codex:    ~/.codex/config.toml (marked block of [mcp_servers.*])
 //   - all:      ~/.dockweave/{mcp,skills,contracts}.json (generic manifest)
 //
 // Secret VALUES are never stored in the database or written here; only
@@ -120,6 +121,10 @@ func Write(memDir, agentType string, uid, gid int, mcps []*model.AgentMCP, skill
 		}
 	case "hermes":
 		if err := writeHermes(memDir, mcps); err != nil {
+			return err
+		}
+	case "codex":
+		if err := writeCodex(memDir, uid, gid, mcps); err != nil {
 			return err
 		}
 	}
