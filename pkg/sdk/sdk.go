@@ -28,7 +28,9 @@ type Client struct {
 // New creates a client for the daemon socket at socketPath.
 func New(socketPath string) *Client {
 	hc := &http.Client{
-		Timeout: 60 * time.Second,
+		// The gate run is long-running (up to its own timeout, default 15 min),
+		// so the HTTP client must not cap it at a shorter deadline.
+		Timeout: 15 * time.Minute,
 		Transport: &http.Transport{
 			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 				var d net.Dialer
@@ -42,7 +44,7 @@ func New(socketPath string) *Client {
 // NewHTTP creates a client for a plain HTTP base URL (used by tests and
 // by deployments that front the daemon with an authenticated proxy).
 func NewHTTP(baseURL string) *Client {
-	return &Client{hc: &http.Client{Timeout: 60 * time.Second}, base: strings.TrimSuffix(baseURL, "/")}
+	return &Client{hc: &http.Client{Timeout: 15 * time.Minute}, base: strings.TrimSuffix(baseURL, "/")}
 }
 
 // APIError mirrors the daemon's structured error.
