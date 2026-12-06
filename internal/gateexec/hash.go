@@ -57,6 +57,12 @@ var defaultIgnore = map[string]bool{
 	".next":             true,
 	".cache":            true,
 	"tmp":               true,
+	// Runtime/agent artifacts that are not source and can be huge (ananta
+	// keeps millions of files under project-workspaces for its own runs).
+	"project-workspaces": true,
+	".venv":              true,
+	".tmp":               true,
+	".hypothesis":        true,
 }
 
 func hashPaths(root string, paths []string) (map[string]string, error) {
