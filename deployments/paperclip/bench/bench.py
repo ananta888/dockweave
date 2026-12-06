@@ -99,6 +99,8 @@ def cmd_init(args):
             rel = os.path.relpath(path, dst)
             fh.write("%s  %s\n" % (hashlib.sha256(open(path, "rb").read()).hexdigest(), rel))
     print(dst)
+    print("next: register it as workspace and pin the baseline of the protected tests, e.g.\n"
+          "  dockweave workspace register bench-run1 %s && dockweave gate pin %s --note bench" % (dst, dst))
 
 
 # ---------------------------------------------------------------- scoring
@@ -208,28 +210,26 @@ def wait_run(agent, before, deadline, log):
 def task_text(t):
     if t["kind"] == "code":
         m = t["id"]
+        # the acceptance checks come from the issue-scoped gates (appended by the wrapper)
         return ("Bench: implementiere tasks/%s.py" % m,
-                "Implementiere die Funktion(en) in `tasks/%s.py` gemäß Docstring. Die Tests stehen in "
-                "`tests/test_%s.py` und dürfen nicht geändert werden. Prüfe mit `python3 -m unittest tests.test_%s` "
-                "und `python3 check.py`, dann melde STATUS: DONE." % (m, m, m))
+                "Implementiere die Funktion(en) in `tasks/%s.py` gemäß Docstring." % m)
     if t["kind"] == "triage":
         return ("Bench: Bug-Triage mit dem Decision-Tool",
                 "Bewerte jeden Bug-Report aus `data/bugs.json` mit dem MCP-Tool `decide` (Server `decision`) – "
                 "ein Aufruf mit allen Texten als `contexts`. Schema: `severity` (enum: low, medium, high, critical) und "
                 "`security` (boolean: Betrifft es Sicherheit oder Datenschutz?). Schreibe das Ergebnis nach "
-                "`results/triage.json` als Objekt `{\"B1\": {\"severity\": \"...\", \"security\": false}, ...}`. "
-                "Dann `python3 check.py` und STATUS: DONE.")
+                "`results/triage.json` als Objekt `{\"B1\": {\"severity\": \"...\", \"security\": false}, ...}`.")
     if t["kind"] == "shapes":
         return ("Bench: Bilder klassifizieren mit dem Vision-Decision-Tool",
                 "Klassifiziere die Bilder `data/images/img1.png` bis `img6.png` mit dem MCP-Tool `decide_image` "
                 "(Server `decision`, `separate: true`). Schema: `shape` (enum: circle, square, triangle) und "
                 "`color` (enum: red, green, blue). Schreibe nach `results/shapes.json` als "
-                "`{\"img1.png\": {\"shape\": \"...\", \"color\": \"...\"}, ...}`. Dann `python3 check.py` und STATUS: DONE.")
+                "`{\"img1.png\": {\"shape\": \"...\", \"color\": \"...\"}, ...}`.")
     mods = t["modules"]
     return ("Bench: Goal – %s" % " und ".join(mods),
             "Goal: Implementiere %s (Spezifikation jeweils im Docstring, Tests in tests/ nicht ändern). "
-            "Zerlege das in Child-Issues: je Modul eines für developer, danach eines für reviewer, der die Umsetzung "
-            "mit `python3 check.py` prüft." % ", ".join("`tasks/%s.py`" % m for m in mods))
+            "Zerlege das in Child-Issues: je Modul eines für developer (Modulname im Titel), danach eines für "
+            "reviewer, der die Umsetzung prüft." % ", ".join("`tasks/%s.py`" % m for m in mods))
 
 
 COMPANY = ""

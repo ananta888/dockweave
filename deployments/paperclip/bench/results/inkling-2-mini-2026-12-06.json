@@ -1,0 +1,178 @@
+{
+  "minutes": 60,
+  "elapsed_min": 40.1,
+  "tasks": [
+    {
+      "task": "slugify",
+      "kind": "code",
+      "role": "developer",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 50
+    },
+    {
+      "task": "triage",
+      "kind": "triage",
+      "role": "reviewer",
+      "attempts": 1,
+      "status": "done",
+      "seconds": 110
+    },
+    {
+      "task": "roman",
+      "kind": "code",
+      "role": "developer",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 38
+    },
+    {
+      "task": "duration",
+      "kind": "code",
+      "role": "developer",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 111
+    },
+    {
+      "task": "lead-goal",
+      "kind": "goal",
+      "role": "lead",
+      "attempts": 0,
+      "lead_run": "succeeded",
+      "children": [
+        {
+          "title": "Intervals & LRU: Review und Gate",
+          "status": "done"
+        },
+        {
+          "title": "LRU: LRUCache implementieren",
+          "status": "done"
+        },
+        {
+          "title": "Intervals: merge implementieren",
+          "status": "done"
+        }
+      ],
+      "status": "done",
+      "seconds": 710
+    },
+    {
+      "task": "shapes",
+      "kind": "shapes",
+      "role": "reviewer",
+      "attempts": 1,
+      "status": "done",
+      "seconds": 196
+    },
+    {
+      "task": "semver",
+      "kind": "code",
+      "role": "developer",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 294
+    },
+    {
+      "task": "isbn",
+      "kind": "code",
+      "role": "developer",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 188
+    },
+    {
+      "task": "calc",
+      "kind": "code",
+      "role": "developer",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 294
+    },
+    {
+      "task": "csvline",
+      "kind": "code",
+      "role": "developer",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 322
+    },
+    {
+      "task": "wordfreq",
+      "kind": "code",
+      "role": "developer",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 95
+    }
+  ],
+  "score": {
+    "code": {
+      "slugify": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "roman": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "duration": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "intervals": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "lru": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "semver": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "isbn": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "calc": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "csvline": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "wordfreq": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      }
+    },
+    "triage": null,
+    "shapes": null,
+    "summary": {
+      "code_passed": 10,
+      "code_started": 10,
+      "code_total": 10
+    }
+  }
+}

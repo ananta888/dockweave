@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Deterministic gate of the benchmark project (runs offline in the gate sandbox).
+"""Regression gate of the benchmark project (runs offline in the gate sandbox).
 
-1. The tests are unchanged: tests/*.py must match tests.sha256.
-2. Every task module that is no longer a stub (no NotImplementedError left)
-   passes its unit tests.
-3. Result files that exist (results/*.json) are valid JSON.
+1. Every task module that is no longer a stub (no NotImplementedError left)
+   passes its unit tests, so finishing one task cannot break another.
+2. Result files that exist (results/*.json) are valid JSON.
+3. Optional: tests/*.py match tests.sha256 (only when the file exists; with a
+   pinned DockWeave baseline the daemon checks the tests itself).
 
-Exit 0 when everything holds, 1 otherwise. Untouched stubs are skipped, so a
-gate run after one finished task does not fail because of the others.
+Task-specific checks are separate issue-scoped gates in .paperclip/gates.json.
+Exit 0 when everything holds, 1 otherwise.
 """
 import glob
 import hashlib
@@ -20,9 +21,11 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ROOT)
 ok = True
 
-with open("tests.sha256") as fh:
-    want = dict(line.split()[::-1] for line in fh if line.strip())
-for path in sorted(glob.glob("tests/*.py")):
+want = {}
+if os.path.exists("tests.sha256"):
+    with open("tests.sha256") as fh:
+        want = dict(line.split()[::-1] for line in fh if line.strip())
+for path in sorted(glob.glob("tests/*.py")) if want else []:
     digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
     if want.get(path) != digest:
         print("FAIL tests changed: %s (tests must not be edited)" % path)
