@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, throwError } from 'rxjs';
 import {
-  PaperclipAgent, PaperclipConfig, PaperclipIssue, PaperclipIssueDraft, PaperclipStatus,
+  PaperclipAgent, PaperclipCompany, PaperclipConfig, PaperclipIssue, PaperclipIssueDraft, PaperclipStatus,
+  PaperclipTeamAgentDraft,
 } from '../domain/integrations';
 
 // The DockWeave web gateway adapts the local Paperclip CLI under /paperclip.
@@ -41,6 +42,18 @@ export class PaperclipService {
 
   setTarget(agentId: string, model: string): Observable<unknown> {
     return this.req(this.http.post(`/paperclip/agents/${encodeURIComponent(agentId)}/target`, { model }));
+  }
+
+  createCompany(name: string, description = ''): Observable<PaperclipCompany> {
+    return this.req(this.http.post<PaperclipCompany>('/paperclip/companies', { name, description }));
+  }
+
+  ensureTeamAgent(draft: PaperclipTeamAgentDraft): Observable<{ action: string; agent: PaperclipAgent }> {
+    return this.req(this.http.post<{ action: string; agent: PaperclipAgent }>('/paperclip/team-agents', draft));
+  }
+
+  setTeamRoles(companyId: string, roles: Record<string, string>): Observable<{ path: string; roles: number }> {
+    return this.req(this.http.put<{ path: string; roles: number }>('/paperclip/team-roles', { company_id: companyId, roles }));
   }
 
   wake(agentId: string, companyId: string): Observable<unknown> {

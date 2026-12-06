@@ -249,6 +249,9 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /paperclip/agents/{id}/target", s.paperclipSetTarget)
 	mux.HandleFunc("POST /paperclip/agents", s.paperclipEnsureAgent)
 	mux.HandleFunc("POST /paperclip/sync", s.paperclipSync)
+	mux.HandleFunc("POST /paperclip/companies", s.paperclipCreateCompany)
+	mux.HandleFunc("POST /paperclip/team-agents", s.paperclipTeamAgent)
+	mux.HandleFunc("PUT /paperclip/team-roles", s.paperclipTeamRoles)
 	mux.HandleFunc("GET /ws/ui", s.uiHub.ServeWS)
 	if s.oidcSvc != nil {
 		mux.HandleFunc("GET /oauth/login", s.oidcSvc.BeginLogin)

@@ -82,6 +82,23 @@ export interface PaperclipStatus {
 
 export interface PaperclipConfig {
   url: string;
+  /** Skill folders shipped in the DockWeave checkout, by key (absolute host paths). */
+  skill_sources?: Record<string, string>;
+}
+
+export interface PaperclipTeamAgentDraft {
+  company_id: string;
+  dockweave_agent: string;
+  name: string;
+  role: string;
+  title?: string;
+  reports_to?: string;
+  mode?: '' | 'orchestrate';
+  timeout_sec?: number;
+  heartbeat_minutes?: number;
+  capabilities?: string;
+  team_name?: string;
+  host_workspace?: string;
 }
 
 export interface PaperclipIssueDraft {

@@ -24,6 +24,9 @@ export interface AgentSpec {
   network_mode?: string;
   network_profile?: string;
   runtime?: string;
+  display_name?: string;
+  org_unit?: string;
+  role?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -138,6 +141,9 @@ export class ApiService {
   }
   enableDeepSeek(id: string, body: { credential: string; model: string; ttl: string }): Observable<{ ok: boolean; provider: string; model: string; session_id: string; expires_at: string; config: string }> {
     return this.req(this.http.post<{ ok: boolean; provider: string; model: string; session_id: string; expires_at: string; config: string }>(`${this.base}/agents/${id}/provider/deepseek`, body));
+  }
+  enableLocalProvider(id: string, body: { base_url: string; model: string; name?: string }): Observable<{ ok: boolean; provider: string; model: string; config: string }> {
+    return this.req(this.http.post<{ ok: boolean; provider: string; model: string; config: string }>(`${this.base}/agents/${id}/provider/local`, body));
   }
   usage(): Observable<AgentUsage[]> { return this.req(this.http.get<AgentUsage[]>(`${this.base}/usage`)); }
   credentialStatus(): Observable<CredentialStatus> { return this.req(this.http.get<CredentialStatus>(`${this.base}/credentials/status`)); }

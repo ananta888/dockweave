@@ -156,7 +156,9 @@ func (s *Server) paperclipSync(w http.ResponseWriter, r *http.Request) {
 
 // paperclipConfig returns the URL of the original Paperclip UI for the iframe.
 func (s *Server) paperclipConfig(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"url": s.cfg.PaperclipURL})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"url": s.cfg.PaperclipURL, "skill_sources": s.teamSkillSources(),
+	})
 }
 
 // paperclipStatus returns companies plus the selected company's agents/issues.
