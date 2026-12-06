@@ -44,6 +44,30 @@ class WrapperModeTest(unittest.TestCase):
         self.assertEqual(len(self.endpoint_calls()), 1)
         self.assertNotIn("NOT pipeline-protected", p.stderr)
 
+    def test_adapter_env_wins_over_env_file(self):
+        # a team template sets DOCKWEAVE_HOST_WORKSPACE per agent; the global file must not clear it
+        env_file = os.path.join(self.f.dir, "paperclip.env")
+        with open(env_file, "w") as fh:
+            fh.write("DOCKWEAVE_HOST_WORKSPACE=\n")
+        env = self.f.env(DOCKWEAVE_DEFAULT_TASK="Bitte X", DOCKWEAVE_PAPERCLIP_HELPER_DIR=DIR,
+                         DOCKWEAVE_PAPERCLIP_ENV=env_file, DOCKWEAVE_HOST_WORKSPACE=self.ws)
+        p = subprocess.run(["sh", os.path.join(DIR, "dockweave-run.sh"), "beta"],
+                           capture_output=True, text=True, env=env, timeout=120)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertTrue(any("--phase pre_run" in l for l in self.dw_calls()), self.dw_calls())
+
+    def test_env_file_fills_unset_values(self):
+        env_file = os.path.join(self.f.dir, "paperclip.env")
+        with open(env_file, "w") as fh:
+            fh.write("DOCKWEAVE_HOST_WORKSPACE=%s\n" % self.ws)
+        env = self.f.env(DOCKWEAVE_DEFAULT_TASK="Bitte X", DOCKWEAVE_PAPERCLIP_HELPER_DIR=DIR,
+                         DOCKWEAVE_PAPERCLIP_ENV=env_file)
+        env.pop("DOCKWEAVE_HOST_WORKSPACE", None)
+        p = subprocess.run(["sh", os.path.join(DIR, "dockweave-run.sh"), "beta"],
+                           capture_output=True, text=True, env=env, timeout=120)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertTrue(any("--phase pre_run" in l for l in self.dw_calls()), self.dw_calls())
+
     def test_orchestrate_runs_admission_but_no_pre_run(self):
         p = self.run_wrapper("beta", "orchestrate")
         self.assertEqual(p.returncode, 0, p.stderr)

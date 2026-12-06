@@ -86,6 +86,25 @@ Adapter-Konfiguration des Agents:
 (`args: ["dockweave-<cid>", "opencode", "/memory/.local/bin/opencode"]`) bleibt
 für bestehende Konfigurationen erhalten.
 
+## Teams aus Vorlagen (Web-UI)
+
+*Integrations → Teams (Vorlagen)* legt ein ganzes Paperclip-Team an. Mitgeliefert sind DockWeave Engineering
+(5), Kleines Team (3), Lokales Team mit Inkling (3), Recherche & Doku (4), Automation mit n8n (4), Security-Audit (4),
+Data & ML (5), Web-Produkt (6) und Großes Team (10). Eigene Vorlagen lassen sich als JSON exportieren und wieder laden.
+
+Pro Rolle entsteht:
+
+- ein DockWeave-Agent `<präfix>-<rolle>` mit eigenem `/memory`, Harness (opencode, codex über herdr oder Claude),
+  Modell über den Broker (DeepSeek, ChatGPT) oder lokal (Inkling), Workspace-Grant (`rw`/`ro`/keiner) und den
+  MCP-Servern der Rolle (z. B. `decision` für QA, `context7` für Entwickler);
+- ein Paperclip-Prozess-Agent mit Rolle, Titel und Berichtslinie zum Lead. Der Heartbeat ist standardmäßig aus, der
+  Agent wird bei Zuweisung geweckt.
+
+Die Team-Einstellungen gehen über `adapterConfig.env` an `dockweave-run.sh` und haben Vorrang vor `paperclip.env`:
+`DOCKWEAVE_PAPERCLIP_ROLES` (Rollen-Datei `~/.config/dockweave/teams/<company>-roles.json`, aus der der Lead seine
+Rollen liest), `DOCKWEAVE_PAPERCLIP_TEAM` und `DOCKWEAVE_HOST_WORKSPACE`. Bestehende Agenten werden nie verändert;
+bei Namenskonflikten bricht die UI vor dem ersten Schritt ab. Broker-Sitzungen gelten höchstens 24 h.
+
 ## Konfiguration (Umgebungsvariablen)
 
 Es gibt keine benutzer- oder projektspezifischen Defaults. Der Wrapper lädt
@@ -100,6 +119,7 @@ nutzen dieselben Variablen.
 | `DOCKWEAVE_CLI` | ja, falls `dockweave` nicht im `PATH` liegt | Pfad zur DockWeave-CLI (Gates, Pipeline, Reviews) |
 | `DOCKWEAVE_HOST_WORKSPACE` | ja für das DONE-Gate | Host-Pfad des Projekt-Workspaces; ohne ihn schlägt das DONE-Gate fail-closed fehl und `pre_run`/Routing entfallen |
 | `DOCKWEAVE_PAPERCLIP_WORKSPACE` | nein (Default `/workspace`) | Container-Pfad des gemeinsamen Workspaces im Lead-Prompt |
+| `DOCKWEAVE_PAPERCLIP_TEAM` | nein (Default `DockWeave-Engineering`) | Teamname im Lead-Prompt |
 | `DOCKWEAVE_PAPERCLIP_ROLES` | für Orchestrierung | Rollen-Datei (Default `~/.config/dockweave/paperclip-roles.json`, siehe `roles.example.json`) |
 | `DOCKWEAVE_PAPERCLIP_AGENT_MAP` | für wake/rework | JSON `{"<dockweave-agent-id-oder-name>": "<paperclip-agent-id>"}`; nicht zugeordnete Agenten werden als `UNMAPPED` gemeldet, nie geraten |
 | `DOCKWEAVE_SOCKET` | nein (Default `/run/dockweave/dockweaved.sock`) | Daemon-Socket für `/v1/chat/completions` |

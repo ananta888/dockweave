@@ -34,10 +34,23 @@ set -u
 
 ENV_FILE="${DOCKWEAVE_PAPERCLIP_ENV:-$HOME/.config/dockweave/paperclip.env}"
 if [ -f "$ENV_FILE" ]; then
+  # Team-specific values set by the process adapter (adapterConfig.env, e.g. a
+  # team created from a template) win over the installation-wide file.
+  _dw_keep=""
+  for _dw_k in DOCKWEAVE_PAPERCLIP_ROLES DOCKWEAVE_PAPERCLIP_AGENT_MAP DOCKWEAVE_HOST_WORKSPACE DOCKWEAVE_PAPERCLIP_WORKSPACE DOCKWEAVE_PAPERCLIP_TEAM; do
+    if eval "[ -n \"\${$_dw_k+x}\" ]"; then
+      eval "_dw_save_$_dw_k=\${$_dw_k}"
+      _dw_keep="$_dw_keep $_dw_k"
+    fi
+  done
   set -a
   # shellcheck disable=SC1090
   . "$ENV_FILE"
   set +a
+  for _dw_k in $_dw_keep; do
+    eval "$_dw_k=\${_dw_save_$_dw_k}"
+    export "$_dw_k"
+  done
 fi
 
 MODEL_OR_CONTAINER="${1:-${DOCKWEAVE_MODEL:-demo-opencode}}"
@@ -223,16 +236,24 @@ fi
 
 PROMPT="$TASK"
 if [ "$MODE" = "orchestrate" ]; then
-  PROMPT=$(python3 - "$TASK" "$WORKSPACE" <<'EOF'
-import sys
-task, ws = sys.argv[1], sys.argv[2]
+  PROMPT=$(python3 - "$TASK" "$WORKSPACE" "$ROLES_FILE" "${DOCKWEAVE_PAPERCLIP_TEAM:-DockWeave-Engineering}" <<'EOF'
+import json, sys
+task, ws, roles_file, team = sys.argv[1:5]
+# the roles come from the team's roles file (role -> Paperclip agent id)
+try:
+    roles = [r for r in json.load(open(roles_file)) if isinstance(r, str) and r.strip()]
+except Exception:
+    roles = []
+if not roles:
+    roles = ["backend", "frontend", "reviewer", "platform"]
+listed = ", ".join(roles[:-1]) + " und " + roles[-1] if len(roles) > 1 else roles[0]
 print(task + """
 
-Du bist der Lead/CEO des DockWeave-Engineering-Teams. Zerlege das Goal in konkrete Child-Issues fuer die Rollen backend, frontend, reviewer und platform.
+Du bist der Lead/CEO des """ + team + """-Teams. Zerlege das Goal in konkrete Child-Issues fuer die Rollen """ + listed + """.
 Gemeinsames Arbeitsverzeichnis: """ + ws + """
 
 Antworte NUR mit einem JSON-Objekt in einem ```json-Block:
-{"tasks":[{"title":"...","description":"...","role":"backend","depends_on":[]}]}
+""" + '{"tasks":[{"title":"...","description":"...","role":' + json.dumps(roles[0]) + ',"depends_on":[]}]}' + """
 Jede Aufgabe braucht title, description und role. Keine Prosa ausserhalb des JSON-Blocks.
 """)
 EOF
