@@ -224,14 +224,19 @@ Status-Semantik, Fail-closed-Regeln). TODO: `todo/archive/gate-enforcement.json`
 - **Paperclip-Wrapper**:
   - `deployments/paperclip/gates.py` delegiert an `dockweave gate run`
     (Host-Shell nur mit `DOCKWEAVE_GATE_HOST_FALLBACK=1`).
-  - `parent-close.py`: Review-PASS nur mit Attribution (zugewiesener
-    Reviewer-Agent oder menschlicher Board-User); Human Approval braucht
-    Paperclip-Interaction **und** `dockweave gate approve <issue>`.
+  - `parent-close.py` + `approval.py`: Review-PASS nur mit Attribution
+    (zugewiesener Reviewer-Agent oder menschlicher Board-User); die Freigabe
+    ist konfigurierbar (`human_approval.by`): Mensch in DockWeave (Standard,
+    Paperclip-Karte als Sichtbarkeit), DockWeave-Agent (auch ohne Paperclip)
+    oder Paperclip-Freigabe-Stufe; `dockweave gate approve --via/--approver`
+    prüft den Freigeber gegen die Gate-Config.
   - `dockweave-run.sh`: übergibt `DOCKWEAVE_ISSUE_ID`, schreibt FAIL-Verdicts
     nach DockWeave.
 - **UI**: Gate-Contract-Felder (`command`, `cwd`, `timeout_sec`,
   `runner_image`, `protected`, `allow_paths`, `deny_new_dependencies`,
-  `secret_scan`, `budget`, `review_required`, `human_approval_required`),
+  `secret_scan`, `budget`, `review_required`, `human_approval_required`,
+  `approval_by`/`approval_agent`/`approval_paperclip`/`approval_propagate`/
+  `approval_accept_paperclip`),
   Paperclip-Sync-Einstellungen, Sync-Drift-Anzeige, Gate-Health-Panel
   (aufklappbare Läufe mit Ergebnissen/Diff/Budget/Evidence) und Review-Liste.
 

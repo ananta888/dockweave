@@ -16,10 +16,20 @@ export interface GateAdvanced {
   secretScan: boolean;
   /** Review flow when "Review erforderlich" is set: '' = Paperclip review stage, 'child' = legacy review issue. */
   reviewMode: string;
+  /** Approval flow when "Human Approval" is set: '' = a human in DockWeave (default). */
+  approvalBy: string;
+  /** by "agent": DockWeave agent that decides (may live outside Paperclip). */
+  approvalAgent: string;
+  /** by "paperclip": 'board' (default) or a Paperclip agent id. */
+  approvalPaperclip: string;
+  /** '' = also raise the request in Paperclip (default); 'none' = keep it in DockWeave. */
+  approvalPropagate: string;
+  /** by "human": an accepted Paperclip board decision also counts. */
+  approvalAcceptPaperclip: boolean;
 }
 
 export function emptyGateAdvanced(): GateAdvanced {
-  return { when: '', issueTitle: '', protected: [], allowPaths: [], runnerImage: '', denyNewDependencies: false, secretScan: false, reviewMode: '' };
+  return { when: '', issueTitle: '', protected: [], allowPaths: [], runnerImage: '', denyNewDependencies: false, secretScan: false, reviewMode: '', approvalBy: '', approvalAgent: '', approvalPaperclip: '', approvalPropagate: '', approvalAcceptPaperclip: false };
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -35,12 +45,18 @@ export function gateAdvancedFromContract(g: Record<string, unknown> | null): Gat
     denyNewDependencies: !!g['deny_new_dependencies'],
     secretScan: !!g['secret_scan'],
     reviewMode: g['review_mode'] === 'child' ? 'child' : '',
+    approvalBy: ['agent', 'paperclip'].includes(String(g['approval_by'] ?? '')) ? String(g['approval_by']) : '',
+    approvalAgent: typeof g['approval_agent'] === 'string' ? g['approval_agent'] : '',
+    approvalPaperclip: typeof g['approval_paperclip'] === 'string' ? g['approval_paperclip'] : '',
+    approvalPropagate: g['approval_propagate'] === 'none' ? 'none' : '',
+    approvalAcceptPaperclip: !!g['approval_accept_paperclip'],
   };
 }
 
 /** Writes the advanced settings into a contract (omitting defaults). */
 export function applyGateAdvanced(contract: Record<string, unknown>, a: GateAdvanced): void {
-  for (const key of ['when', 'issue_title', 'protected', 'allow_paths', 'runner_image', 'deny_new_dependencies', 'secret_scan', 'review_mode']) {
+  for (const key of ['when', 'issue_title', 'protected', 'allow_paths', 'runner_image', 'deny_new_dependencies', 'secret_scan', 'review_mode',
+                     'approval_by', 'approval_agent', 'approval_paperclip', 'approval_propagate', 'approval_accept_paperclip']) {
     delete contract[key];
   }
   if (a.when) contract['when'] = a.when;
@@ -51,11 +67,17 @@ export function applyGateAdvanced(contract: Record<string, unknown>, a: GateAdva
   if (a.denyNewDependencies) contract['deny_new_dependencies'] = true;
   if (a.secretScan) contract['secret_scan'] = true;
   if (a.reviewMode === 'child') contract['review_mode'] = 'child';
+  if (a.approvalBy === 'agent' || a.approvalBy === 'paperclip') contract['approval_by'] = a.approvalBy;
+  if (a.approvalAgent.trim()) contract['approval_agent'] = a.approvalAgent.trim();
+  if (a.approvalPaperclip.trim()) contract['approval_paperclip'] = a.approvalPaperclip.trim();
+  if (a.approvalPropagate === 'none') contract['approval_propagate'] = 'none';
+  if (a.approvalAcceptPaperclip) contract['approval_accept_paperclip'] = true;
 }
 
 /** Number of settings that differ from the defaults (badge on the summary). */
 export function gateAdvancedCount(a: GateAdvanced): number {
-  return [a.when, a.issueTitle.trim(), a.protected.length, a.allowPaths.length, a.runnerImage.trim(), a.denyNewDependencies, a.secretScan, a.reviewMode]
+  return [a.when, a.issueTitle.trim(), a.protected.length, a.allowPaths.length, a.runnerImage.trim(), a.denyNewDependencies, a.secretScan, a.reviewMode,
+    a.approvalBy, a.approvalAgent.trim(), a.approvalPaperclip.trim(), a.approvalPropagate, a.approvalAcceptPaperclip]
     .filter(Boolean).length;
 }
 
@@ -108,6 +130,35 @@ const lines = (text: string): string[] => text.split(/[\n,]/).map(s => s.trim())
           </select>
           <span class="hint">Stufe: Nach grünem Gate geht das Issue in Paperclip automatisch an den Reviewer des Teams; FAIL schickt es mit Begründung zurück.</span>
         </label>
+        <label>Freigabe durch (bei „Human Approval“)
+          <select [ngModel]="value().approvalBy" (ngModelChange)="patch({ approvalBy: $event })" [ngModelOptions]="{ standalone: true }">
+            <option value="">Mensch in DockWeave (Standard)</option>
+            <option value="agent">DockWeave-Agent (auch außerhalb Paperclips)</option>
+            <option value="paperclip">Freigabe-Stufe in Paperclip</option>
+          </select>
+          <span class="hint">Der Daemon akzeptiert eine Agenten-/Paperclip-Freigabe nur, wenn die Gate-Config genau diesen Freigeber nennt.</span>
+        </label>
+        @if (value().approvalBy === 'agent') {
+          <label>Freigabe-Agent
+            <input [ngModel]="value().approvalAgent" (ngModelChange)="patch({ approvalAgent: $event })" [ngModelOptions]="{ standalone: true }" placeholder="approver" />
+            <span class="hint">Der Agent antwortet mit APPROVAL: APPROVE|REJECT und REASON.</span>
+          </label>
+        }
+        @if (value().approvalBy === 'paperclip') {
+          <label>Freigeber in Paperclip
+            <input [ngModel]="value().approvalPaperclip" (ngModelChange)="patch({ approvalPaperclip: $event })" [ngModelOptions]="{ standalone: true }" placeholder="board oder Paperclip-Agenten-ID" />
+          </label>
+        } @else {
+          <label>Anfrage zusätzlich in Paperclip
+            <select [ngModel]="value().approvalPropagate" (ngModelChange)="patch({ approvalPropagate: $event })" [ngModelOptions]="{ standalone: true }">
+              <option value="">ja, auf dem Board anzeigen (Standard)</option>
+              <option value="none">nein, nur in DockWeave</option>
+            </select>
+          </label>
+          @if (value().approvalBy === '') {
+            <label class="check"><input type="checkbox" [ngModel]="value().approvalAcceptPaperclip" (ngModelChange)="patch({ approvalAcceptPaperclip: $event })" [ngModelOptions]="{ standalone: true }" /> Board-Entscheidung in Paperclip zählt ebenfalls</label>
+          }
+        }
         <label class="check"><input type="checkbox" [ngModel]="value().denyNewDependencies" (ngModelChange)="patch({ denyNewDependencies: $event })" [ngModelOptions]="{ standalone: true }" /> Keine neuen Abhängigkeiten</label>
         <label class="check"><input type="checkbox" [ngModel]="value().secretScan" (ngModelChange)="patch({ secretScan: $event })" [ngModelOptions]="{ standalone: true }" /> Secret-Scan geänderter Dateien</label>
       </div>

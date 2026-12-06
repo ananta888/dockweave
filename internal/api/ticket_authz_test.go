@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/ananta888/dockweave/internal/dispatch"
+	"github.com/ananta888/dockweave/internal/gateexec"
 	"github.com/ananta888/dockweave/internal/model"
 	"github.com/ananta888/dockweave/internal/ticketing"
 	"github.com/ananta888/dockweave/internal/ticketing/authz"
@@ -188,5 +189,33 @@ func TestTicketDeleteHumansAndWorkspace(t *testing.T) {
 	rec = f.do(t, RoleAdmin, "PATCH", "/api/v1/tickets/"+parent.Ref.ID, `{"workspace_id":"proj"}`)
 	if rec.Code != 200 || decodeTicket(t, rec.Body.Bytes()).WorkspaceID != "ws_1" {
 		t.Fatalf("workspace by name: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// An approval given by an approver agent (or mirrored from Paperclip) is
+// recorded only when the workspace's gate config names exactly that approver.
+func TestApprovalViaAgentNeedsGateConfig(t *testing.T) {
+	f := ticketFixture(t)
+	ws := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(ws, ".paperclip"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cfg := `{"version":1,"human_approval":{"required":true,"by":"agent","agent":"boss"},"gates":[]}`
+	if err := os.WriteFile(filepath.Join(ws, ".paperclip", "gates.json"), []byte(cfg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	f.srv.Gates = &gateexec.Runner{AllowedRoots: []string{ws}}
+	deny := `{"issue_id":"I-1","via":"agent","approver":"intruder","workspace":"` + ws + `"}`
+	if rec := asHuman(t, f, []string{"dockweave-admin"}, http.MethodPost, "/api/v1/gates/approvals", deny); rec.Code != http.StatusForbidden {
+		t.Fatalf("unlisted approver: %d %s", rec.Code, rec.Body)
+	}
+	ok := `{"issue_id":"I-1","via":"agent","approver":"boss","workspace":"` + ws + `","note":"looks complete"}`
+	rec := asHuman(t, f, []string{"dockweave-admin"}, http.MethodPost, "/api/v1/gates/approvals", ok)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"actor":"agent:boss"`) || !strings.Contains(rec.Body.String(), `"via":"agent"`) {
+		t.Fatalf("configured approver: %d %s", rec.Code, rec.Body)
+	}
+	if rec := asHuman(t, f, []string{"dockweave-admin"}, http.MethodPost, "/api/v1/gates/approvals",
+		`{"issue_id":"I-2","via":"paperclip","approver":"board","workspace":"`+ws+`"}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("paperclip approval without accept_paperclip: %d", rec.Code)
 	}
 }

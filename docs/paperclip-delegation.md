@@ -78,10 +78,12 @@ The wrapper enforces four gates before an issue counts as done:
    with the command output as comment.
 3. **Review** - the reviewer answers with `VERDICT: PASS|FAIL`; `FAIL` opens a
    rework issue for the author of the first dependency.
-4. **Human approval** - `parent-close.py` closes a Lead issue only when all
-   children are done, the review has `VERDICT: PASS` and an accepted
-   `human_only` interaction exists. Otherwise the parent stays `in_review` with
-   a pending card in the Paperclip inbox.
+4. **Approval** - `parent-close.py` closes a Lead issue only when all
+   children are done, the review has `VERDICT: PASS` and the configured
+   approval is given (`approval.py`, `human_approval.by`): a human in
+   DockWeave (default, card in the Paperclip inbox), a DockWeave agent
+   (`by: "agent"`, also one without Paperclip) or an approval stage in
+   Paperclip (`by: "paperclip"`). Otherwise the parent stays `in_review`.
 
 ### Execution, attribution and approval
 
@@ -93,8 +95,13 @@ possible with `DOCKWEAVE_GATE_HOST_FALLBACK=1`.
 - A review PASS counts only when it is attributed to the review issue's
   assigned agent or to a human board user. Unattributed comments are rejected
   unless `DOCKWEAVE_ALLOW_UNATTRIBUTED_REVIEW=1` is set.
-- Human approval requires an accepted Paperclip `human_only` interaction **and**
-  `dockweave gate approve <issue>` (admin role, audited as `gate.approval`).
+- Human approval is the default (`human_approval.by: "human"`): an accepted
+  Paperclip `human_only` interaction as visibility **and**
+  `dockweave gate approve <issue>` (admin role, audited as `gate.approval`) as
+  the decision. `accept_paperclip: true` lets a board decision count.
+  Alternatively a DockWeave agent decides (`by: "agent"`,
+  `dockweave gate approve --via agent --approver <name>`) or a Paperclip
+  approval stage (`by: "paperclip"`); see `docs/gate-model.md`.
 
 The 2D graph in the Angular app stores the same gate contracts. Previously it
 lived in `localStorage`; `GET/PUT /graph` on the web gateway persists the whole
@@ -141,7 +148,10 @@ On every `PUT /graph` the web gateway calls `internal/gatesync` and writes
 - `command` becomes an entry in `gates[]` (`when` defaults to `after_run`,
   `cwd` to `.`, `timeout_sec` to 300)
 - `review_required` sets `review.required` (default `issue_match: "review"`)
-- `human_approval_required` sets `human_approval.required`
+- `human_approval_required` sets `human_approval.required`; `approval_by`
+  (`human`/`agent`/`paperclip`), `approval_agent`, `approval_paperclip`,
+  `approval_propagate` and `approval_accept_paperclip` set the matching
+  `human_approval` fields (first connector that sets a field wins)
 
 Safety rules:
 

@@ -230,27 +230,30 @@ def main():
                 print("WAITING\treview\tDockWeave review sync failed: %s" % why)
                 return 0
 
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("dw_approval", os.path.join(os.path.dirname(os.path.abspath(__file__)), "approval.py"))
+    approval_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(approval_mod)
+
+    def update(status, comment):
+        run(["issue", "update", issue_id, "--status", status, "--comment", comment, "--json"])
+
+    def interaction(action, title):
+        return gate(action, issue_id, title) if action != "status" else gate("status", issue_id)
+
+    try:
+        outcome, approval_text = approval_mod.decide(issue, kids, cfg, root, update, interaction)
+    except Exception as exc:  # noqa: BLE001 - never close on an error
+        update("in_review", "Freigabe-Pruefung fehlgeschlagen: %s" % exc)
+        print("WAITING\thuman\tapproval error: %s" % exc)
+        return 0
+    if outcome == "WAIT":
+        print("WAITING\thuman\t%s" % approval_text)
+        return 0
+    # STAGE: no approval stage existed yet; closing now hands the parent over
+    # to the stage that approval.py just put on the issue.
+    staging = outcome == "STAGE"
     approval = (cfg.get("human_approval") or {}).get("required", False)
-    if approval:
-        state = gate("status", issue_id)
-        items = state.get("interactions") or []
-        accepted = [i for i in items if (i.get("state") or "") in ("accepted", "approved", "resolved")]
-        dockweave_ok = dockweave_approval(issue_id) is not None
-        if not accepted or not dockweave_ok:
-            if not accepted:
-                pending = [i for i in items if (i.get("state") or "") in ("pending", "open")]
-                if not pending:
-                    gate("human-request", issue_id, "Goal abschliessen?")
-            missing = []
-            if not accepted:
-                missing.append("Paperclip-Interaction")
-            if not dockweave_ok:
-                missing.append("DockWeave-Freigabe (`dockweave gate approve %s`)" % issue_id)
-            run(["issue", "update", issue_id, "--status", "in_review",
-                 "--comment", "Alle Kinder gruen. Warte auf: " + ", ".join(missing) + ".",
-                 "--json"])
-            print("WAITING\thuman\tapproval missing: %s" % ", ".join(missing))
-            return 0
 
     lines = ["Alle Child-Issues sind abgeschlossen:"]
     for k in sorted(kids, key=lambda x: x.get("identifier") or ""):
@@ -258,10 +261,10 @@ def main():
     if review_cfg.get("required", True):
         lines.append("\nReview: VERDICT PASS")
     if approval:
-        lines.append("Menschliche Freigabe: erteilt")
+        lines.append(("Freigabe-Stufe in Paperclip: " if staging else "Freigabe: ") + approval_text)
     run(["issue", "update", issue_id, "--status", "done",
          "--comment", "\n".join(lines), "--json"])
-    print("PARENT\t%s\tdone" % issue_id)
+    print("PARENT\t%s\t%s" % (issue_id, "stage" if staging else "done"))
     return 0
 
 

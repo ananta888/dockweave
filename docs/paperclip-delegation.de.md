@@ -81,10 +81,12 @@ Der Wrapper setzt vier Gates durch, bevor ein Issue als erledigt gilt:
    `STATUS: DONE` ein `in_progress` mit der Ausgabe als Kommentar.
 3. **Review** - der Reviewer antwortet mit `VERDICT: PASS|FAIL`; bei `FAIL`
    entsteht ein Rework-Issue beim Autor der ersten Abhaengigkeit.
-4. **Menschliche Freigabe** - `parent-close.py` schliesst ein Lead-Issue nur,
-   wenn alle Kinder fertig sind, das Review `VERDICT: PASS` hat und eine
-   akzeptierte `human_only`-Interaction vorliegt. Sonst bleibt das Eltern-Issue
-   `in_review` mit einer offenen Karte im Paperclip-Inbox.
+4. **Freigabe** - `parent-close.py` schliesst ein Lead-Issue nur, wenn alle
+   Kinder fertig sind, das Review `VERDICT: PASS` hat und die konfigurierte
+   Freigabe vorliegt (`approval.py`, `human_approval.by`): ein Mensch in
+   DockWeave (Standard, Karte im Paperclip-Inbox), ein DockWeave-Agent
+   (`by: "agent"`, auch einer ohne Paperclip) oder eine Freigabe-Stufe in
+   Paperclip (`by: "paperclip"`). Sonst bleibt das Eltern-Issue `in_review`.
 
 ### Ausfuehrung, Attribution und Freigabe
 
@@ -98,9 +100,14 @@ ein fehlgeschlagenes Gate; Host-Ausfuehrung ist nur mit
   Review-Issues oder einem menschlichen Board-User zugeordnet ist.
   Unattributierte Kommentare werden abgelehnt, ausser
   `DOCKWEAVE_ALLOW_UNATTRIBUTED_REVIEW=1` ist gesetzt.
-- Menschliche Freigabe braucht eine akzeptierte Paperclip-`human_only`-
-  Interaction **und** `dockweave gate approve <issue>` (admin-Rolle,
-  auditiert als `gate.approval`).
+- Menschliche Freigabe ist der Standard (`human_approval.by: "human"`): eine
+  akzeptierte Paperclip-`human_only`-Interaction als Sichtbarkeit **und**
+  `dockweave gate approve <issue>` (admin-Rolle, auditiert als
+  `gate.approval`) als Entscheidung. `accept_paperclip: true` lässt eine
+  Board-Entscheidung zählen. Alternativ entscheidet ein DockWeave-Agent
+  (`by: "agent"`, `dockweave gate approve --via agent --approver <name>`) oder
+  eine Paperclip-Freigabe-Stufe (`by: "paperclip"`), siehe
+  `docs/gate-model.de.md`.
 
 Der 2D-Graph in der Angular-App speichert dieselben Gate-Contracts. Frueher
 lagen sie in `localStorage`; `GET/PUT /graph` am Web-Gateway persistiert das
@@ -146,7 +153,10 @@ schreibt `<workspace>/.paperclip/gates.json` atomar:
 - `command` wird ein Eintrag in `gates[]` (`when` default `after_run`, `cwd`
   default `.`, `timeout_sec` default 300)
 - `review_required` setzt `review.required` (Default `issue_match: "review"`)
-- `human_approval_required` setzt `human_approval.required`
+- `human_approval_required` setzt `human_approval.required`; `approval_by`
+  (`human`/`agent`/`paperclip`), `approval_agent`, `approval_paperclip`,
+  `approval_propagate` und `approval_accept_paperclip` setzen die passenden
+  `human_approval`-Felder (der erste Connector, der ein Feld setzt, gewinnt)
 
 Sicherheitsregeln:
 

@@ -101,9 +101,12 @@ type GateRun struct {
 // bound to the authenticated peer role (admin) and audited; Paperclip's
 // interaction is only the transport.
 type GateApproval struct {
-	IssueID    string    `json:"issue_id"`
-	Actor      string    `json:"actor"`
-	Role       string    `json:"role"`
+	IssueID string `json:"issue_id"`
+	Actor   string `json:"actor"`
+	Role    string `json:"role"`
+	// Via is how the approval was given: human (DockWeave admin), agent (a
+	// DockWeave approver agent) or paperclip (a Paperclip decision mirrored in).
+	Via        string    `json:"via,omitempty"`
 	Note       string    `json:"note,omitempty"`
 	ApprovedAt time.Time `json:"approved_at"`
 }

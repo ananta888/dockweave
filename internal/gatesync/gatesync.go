@@ -74,29 +74,35 @@ type Document struct {
 // command produces no gate, and Derive reports a warning instead of dropping
 // it silently.
 type Contract struct {
-	GateID                string   `json:"gate_id"`
-	Expression            string   `json:"expression"`
-	OnTrue                string   `json:"on_true"`
-	OnFalse               string   `json:"on_false"`
-	ReasonTrue            string   `json:"reason_true"`
-	ReasonFalse           string   `json:"reason_false"`
-	MaxAgeSec             int      `json:"max_age_sec"`
-	Command               string   `json:"command"`
-	Cwd                   string   `json:"cwd"`
-	TimeoutSec            int      `json:"timeout_sec"`
-	When                  string   `json:"when"`
-	Workspace             string   `json:"workspace"`
-	ReviewRequired        bool     `json:"review_required"`
+	GateID         string `json:"gate_id"`
+	Expression     string `json:"expression"`
+	OnTrue         string `json:"on_true"`
+	OnFalse        string `json:"on_false"`
+	ReasonTrue     string `json:"reason_true"`
+	ReasonFalse    string `json:"reason_false"`
+	MaxAgeSec      int    `json:"max_age_sec"`
+	Command        string `json:"command"`
+	Cwd            string `json:"cwd"`
+	TimeoutSec     int    `json:"timeout_sec"`
+	When           string `json:"when"`
+	Workspace      string `json:"workspace"`
+	ReviewRequired bool   `json:"review_required"`
 	// ReviewMode: "" (Paperclip review stage) or "child" (legacy review issue).
-	ReviewMode string `json:"review_mode,omitempty"`
-	HumanApprovalRequired bool     `json:"human_approval_required"`
-	RunnerImage           string   `json:"runner_image"`
-	Protected             []string `json:"protected"`
-	AllowPaths            []string `json:"allow_paths"`
-	DenyNewDependencies   bool     `json:"deny_new_dependencies"`
-	DependencyManifests   []string `json:"dependency_manifests,omitempty"`
-	SecretScan            bool     `json:"secret_scan"`
-	Budget                *Budget  `json:"budget"`
+	ReviewMode            string `json:"review_mode,omitempty"`
+	HumanApprovalRequired bool   `json:"human_approval_required"`
+	// Approval policy (see Approval): who decides and where it is propagated.
+	ApprovalBy              string   `json:"approval_by,omitempty"`
+	ApprovalAgent           string   `json:"approval_agent,omitempty"`
+	ApprovalPaperclip       string   `json:"approval_paperclip,omitempty"`
+	ApprovalPropagate       string   `json:"approval_propagate,omitempty"`
+	ApprovalAcceptPaperclip bool     `json:"approval_accept_paperclip,omitempty"`
+	RunnerImage             string   `json:"runner_image"`
+	Protected               []string `json:"protected"`
+	AllowPaths              []string `json:"allow_paths"`
+	DenyNewDependencies     bool     `json:"deny_new_dependencies"`
+	DependencyManifests     []string `json:"dependency_manifests,omitempty"`
+	SecretScan              bool     `json:"secret_scan"`
+	Budget                  *Budget  `json:"budget"`
 	// SymlinkPolicy: hash | ignored | fail (see StricterSymlinkPolicy).
 	SymlinkPolicy string `json:"symlink_policy,omitempty"`
 	// IssueTitle limits the gate to issues whose title matches this regular
@@ -150,8 +156,46 @@ type Review struct {
 	Mode string `json:"mode,omitempty"`
 }
 
+// Approval is the human-in-the-loop step before a parent issue closes.
+// By chooses who decides: "human" (default; DockWeave admin/OIDC), "agent"
+// (the DockWeave agent named in Agent, also one outside Paperclip) or
+// "paperclip" (an approval stage in Paperclip: the board or the Paperclip
+// agent in Paperclip, e.g. of another organisation). Propagate "paperclip"
+// (default) raises the request in Paperclip too; "none" keeps it in DockWeave.
+// AcceptPaperclip lets a Paperclip board decision count for By "human".
 type Approval struct {
-	Required bool `json:"required"`
+	Required        bool   `json:"required"`
+	By              string `json:"by,omitempty"`
+	Agent           string `json:"agent,omitempty"`
+	Paperclip       string `json:"paperclip,omitempty"`
+	Propagate       string `json:"propagate,omitempty"`
+	AcceptPaperclip bool   `json:"accept_paperclip,omitempty"`
+}
+
+// ApproverAllowed reports whether an approval recorded via "agent" or
+// "paperclip" by approver is permitted by this configuration. Human
+// approvals are always permitted (they need the admin role anyway).
+func (a Approval) ApproverAllowed(via, approver string) bool {
+	by := a.By
+	if by == "" {
+		by = "human"
+	}
+	switch via {
+	case "", "human":
+		return true
+	case "agent":
+		return by == "agent" && approver != "" && approver == a.Agent
+	case "paperclip":
+		if by == "paperclip" {
+			want := a.Paperclip
+			if want == "" {
+				want = "board"
+			}
+			return approver == want
+		}
+		return by == "human" && a.AcceptPaperclip && approver == "board"
+	}
+	return false
 }
 
 type Gate struct {
@@ -281,6 +325,9 @@ func deriveGroups(doc Document) (map[string]Config, map[string]gateRef, []string
 			cfg.Review.Mode = "child"
 		}
 		cfg.HumanApproval.Required = cfg.HumanApproval.Required || ct.HumanApprovalRequired
+		if ct.HumanApprovalRequired {
+			mergeApprovalPolicy(&cfg.HumanApproval, ct)
+		}
 		if ct.RunnerImage != "" && cfg.RunnerImage == "" {
 			cfg.RunnerImage = strings.TrimSpace(ct.RunnerImage)
 		}
@@ -339,6 +386,24 @@ func deriveGroups(doc Document) (map[string]Config, map[string]gateRef, []string
 		groups[ws] = cfg
 	}
 	return groups, refs, warnings
+}
+
+// mergeApprovalPolicy copies the approval policy of a connector into the
+// workspace config; the first connector that sets a field wins.
+func mergeApprovalPolicy(a *Approval, ct Contract) {
+	if a.By == "" {
+		a.By = strings.TrimSpace(ct.ApprovalBy)
+	}
+	if a.Agent == "" {
+		a.Agent = strings.TrimSpace(ct.ApprovalAgent)
+	}
+	if a.Paperclip == "" {
+		a.Paperclip = strings.TrimSpace(ct.ApprovalPaperclip)
+	}
+	if a.Propagate == "" {
+		a.Propagate = strings.TrimSpace(ct.ApprovalPropagate)
+	}
+	a.AcceptPaperclip = a.AcceptPaperclip || ct.ApprovalAcceptPaperclip
 }
 
 func issueSelector(pattern string) *IssueSelector {
@@ -631,6 +696,11 @@ func writeConfig(canonical string, cfg Config, warnings []string) Result {
 		cfg.Gates = merged
 		cfg.Review.Required = cfg.Review.Required || existing.Review.Required
 		cfg.HumanApproval.Required = cfg.HumanApproval.Required || existing.HumanApproval.Required
+		if cfg.HumanApproval.By == "" && cfg.HumanApproval.Agent == "" && cfg.HumanApproval.Paperclip == "" {
+			req := cfg.HumanApproval.Required
+			cfg.HumanApproval = existing.HumanApproval
+			cfg.HumanApproval.Required = req
+		}
 		if existing.Review.IssueMatch != "" {
 			cfg.Review.IssueMatch = existing.Review.IssueMatch
 		}

@@ -342,10 +342,44 @@ plus an attributed `VERDICT: PASS` comment. `DOCKWEAVE_REVIEW_STAGES=0` switches
 - Every accepted verdict is recorded exactly once as review evidence
   (`kind=review`, one idempotency key per issue). A later contradictory verdict
   is rejected as a conflict (`409`) and audited as `gate.review`.
-- Human approval requires **both** an accepted Paperclip `human_only`
-  interaction **and** a DockWeave approval:
-  `dockweave gate approve <issue>` (admin role, audited as `gate.approval`).
-  The Paperclip interaction remains the transport/visibility layer.
+### Who approves (configurable)
+
+`human_approval.by` chooses who decides before a parent closes. The default is
+unchanged: a human in DockWeave.
+
+```json
+"human_approval": {
+  "required": true,
+  "by": "human",              // human (default) | agent | paperclip
+  "agent": "approver",        // by "agent": DockWeave agent name (may live outside Paperclip)
+  "paperclip": "board",       // by "paperclip": board (default) or a Paperclip agent id
+  "propagate": "paperclip",   // paperclip (default) | none: also raise the request in Paperclip
+  "accept_paperclip": false   // by "human": a Paperclip board decision also counts
+}
+```
+
+- **`human`** (default) is decided in DockWeave: `dockweave gate approve
+  <issue>` (admin role, audited as `gate.approval`). The wrapper additionally
+  raises the request on the Paperclip board (`propagate: paperclip`, default)
+  as the visibility layer. `accept_paperclip: true` lets an accepted Paperclip
+  board decision count and mirrors it into DockWeave.
+- **`agent`** asks the named DockWeave agent through the daemon's chat
+  endpoint; it answers `APPROVAL: APPROVE|REJECT` and `REASON:`. An approval is
+  recorded with `via=agent`, a rejection returns the parent to `in_progress`.
+- **`paperclip`** uses an approval stage in Paperclip (board user or the
+  Paperclip agent `agentId`, e.g. one of another organisation). A missing
+  stage is added; once it is approved the decision is mirrored as
+  `via=paperclip`. The wrapper closes the parent so the stage takes over.
+
+Approvals given by an agent or Paperclip are accepted only when the
+workspace's gate config names exactly that approver
+(`Approval.ApproverAllowed`); otherwise the API answers `403`. Every approval
+stores its `via` and is audited as `gate.approval`.
+
+```bash
+dockweave gate approve ISS-7 --via agent --approver approver --workspace /srv/app --note "done"
+dockweave gate approve ISS-7 --via paperclip --approver board --workspace /srv/app
+```
 
 ## Status semantics
 

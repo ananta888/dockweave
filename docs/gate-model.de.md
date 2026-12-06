@@ -362,10 +362,46 @@ Wrapper ab.
   (`kind=review`, ein Idempotency-Key pro Issue) festgehalten. Ein späteres
   widersprüchliches Verdict wird als Konflikt (`409`) abgelehnt und als
   `gate.review` auditiert.
-- Menschliche Freigabe braucht **beides**: eine akzeptierte
-  `human_only`-Interaction in Paperclip **und** eine DockWeave-Freigabe:
-  `dockweave gate approve <issue>` (admin-Rolle, auditiert als
-  `gate.approval`). Die Paperclip-Interaction bleibt Transport/Sichtbarkeit.
+### Wer freigibt (konfigurierbar)
+
+`human_approval.by` legt fest, wer vor dem Schließen eines Parents entscheidet.
+Der Standard bleibt unverändert: ein Mensch in DockWeave.
+
+```json
+"human_approval": {
+  "required": true,
+  "by": "human",              // human (Standard) | agent | paperclip
+  "agent": "approver",        // by "agent": DockWeave-Agentenname (darf außerhalb Paperclips liegen)
+  "paperclip": "board",       // by "paperclip": board (Standard) oder eine Paperclip-Agenten-ID
+  "propagate": "paperclip",   // paperclip (Standard) | none: Anfrage zusätzlich in Paperclip anlegen
+  "accept_paperclip": false   // by "human": eine Board-Entscheidung in Paperclip zählt ebenfalls
+}
+```
+
+- **`human`** (Standard) entscheidet in DockWeave: `dockweave gate approve
+  <issue>` (admin-Rolle, auditiert als `gate.approval`). Zusätzlich legt der
+  Wrapper die Anfrage auf dem Paperclip-Board an (`propagate: paperclip`,
+  Standard) – als Sichtbarkeitsschicht. Mit `accept_paperclip: true` zählt auch
+  eine angenommene Board-Entscheidung und wird nach DockWeave gespiegelt.
+- **`agent`** fragt den genannten DockWeave-Agenten über den Chat-Endpunkt des
+  Daemons; er antwortet `APPROVAL: APPROVE|REJECT` und `REASON:`. Eine Freigabe
+  wird mit `via=agent` gespeichert, eine Ablehnung schickt den Parent zurück
+  nach `in_progress`.
+- **`paperclip`** nutzt eine Freigabe-Stufe in Paperclip (Board-User oder der
+  Paperclip-Agent `agentId`, auch einer anderen Organisation). Eine fehlende
+  Stufe wird angelegt; sobald sie freigegeben ist, wird die Entscheidung als
+  `via=paperclip` gespiegelt. Der Wrapper schließt den Parent, damit die Stufe
+  übernimmt.
+
+Freigaben durch Agenten oder Paperclip akzeptiert der Daemon nur, wenn die
+Gate-Config des Workspace genau diesen Freigeber nennt
+(`Approval.ApproverAllowed`); sonst antwortet die API mit `403`. Jede Freigabe
+speichert ihr `via` und wird als `gate.approval` auditiert.
+
+```bash
+dockweave gate approve ISS-7 --via agent --approver approver --workspace /srv/app --note "fertig"
+dockweave gate approve ISS-7 --via paperclip --approver board --workspace /srv/app
+```
 
 ## Status-Semantik
 

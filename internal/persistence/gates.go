@@ -138,11 +138,15 @@ func (s *Store) ListGateRuns(ctx context.Context, workspace string, limit int) (
 // SaveGateApproval records (or refreshes) the DockWeave-side approval of an
 // issue. There is exactly one approval per issue.
 func (s *Store) SaveGateApproval(ctx context.Context, a *model.GateApproval) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO gate_approvals(issue_id,actor,role,note,approved_at)
-		VALUES(?,?,?,?,?)
+	via := a.Via
+	if via == "" {
+		via = "human"
+	}
+	_, err := s.db.ExecContext(ctx, `INSERT INTO gate_approvals(issue_id,actor,role,note,approved_at,via)
+		VALUES(?,?,?,?,?,?)
 		ON CONFLICT(issue_id) DO UPDATE SET actor=excluded.actor, role=excluded.role,
-			note=excluded.note, approved_at=excluded.approved_at`,
-		a.IssueID, a.Actor, a.Role, a.Note, ts(a.ApprovedAt))
+			note=excluded.note, approved_at=excluded.approved_at, via=excluded.via`,
+		a.IssueID, a.Actor, a.Role, a.Note, ts(a.ApprovedAt), via)
 	if err != nil {
 		return fmt.Errorf("save gate approval: %w", err)
 	}
@@ -279,8 +283,8 @@ func decodeGateReview(issueID, id, status, payload, created string) (*model.Gate
 func (s *Store) GetGateApproval(ctx context.Context, issueID string) (*model.GateApproval, error) {
 	a := &model.GateApproval{}
 	var approved string
-	err := s.db.QueryRowContext(ctx, `SELECT issue_id,actor,role,note,approved_at
-		FROM gate_approvals WHERE issue_id=?`, issueID).Scan(&a.IssueID, &a.Actor, &a.Role, &a.Note, &approved)
+	err := s.db.QueryRowContext(ctx, `SELECT issue_id,actor,role,note,approved_at,via
+		FROM gate_approvals WHERE issue_id=?`, issueID).Scan(&a.IssueID, &a.Actor, &a.Role, &a.Note, &approved, &a.Via)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

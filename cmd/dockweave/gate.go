@@ -95,6 +95,7 @@ func gateCmd() *cobra.Command {
 	runs.Flags().IntVar(&limit, "limit", 20, "maximum number of runs")
 
 	var note string
+	var approveVia, approver, approveWS string
 	approve := &cobra.Command{
 		Use:   "approve ISSUE",
 		Short: "Record a DockWeave-side human approval (admin only)",
@@ -102,7 +103,7 @@ func gateCmd() *cobra.Command {
 		RunE: func(_ *cobra.Command, args []string) error {
 			var out model.GateApproval
 			if err := client().Do(context.Background(), "POST", "/api/v1/gates/approvals", map[string]any{
-				"issue_id": args[0], "note": note,
+				"issue_id": args[0], "note": note, "via": approveVia, "approver": approver, "workspace": approveWS,
 			}, &out); err != nil {
 				return err
 			}
@@ -110,11 +111,14 @@ func gateCmd() *cobra.Command {
 				printJSON(out)
 				return nil
 			}
-			fmt.Printf("approved %s by %s (%s)\n", out.IssueID, out.Actor, out.Role)
+			fmt.Printf("approved %s by %s (%s, via %s)\n", out.IssueID, out.Actor, out.Role, out.Via)
 			return nil
 		},
 	}
 	approve.Flags().StringVar(&note, "note", "", "approval note")
+	approve.Flags().StringVar(&approveVia, "via", "", "human (default), agent (an approver agent decided) or paperclip (mirrored Paperclip decision)")
+	approve.Flags().StringVar(&approver, "approver", "", "approver agent name, or board / Paperclip agent id for --via paperclip")
+	approve.Flags().StringVar(&approveWS, "workspace", "", "workspace whose gate config allows this approver (required with --via)")
 
 	approval := &cobra.Command{
 		Use:   "approval ISSUE",

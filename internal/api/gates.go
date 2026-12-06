@@ -87,11 +87,19 @@ func (s *Server) createGateApproval(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		IssueID string `json:"issue_id"`
 		Note    string `json:"note"`
+		// Via/Approver/Workspace record an approval given by a DockWeave
+		// approver agent ("agent") or mirrored from Paperclip ("paperclip").
+		// The workspace's gate config must name exactly that approver.
+		Via       string `json:"via"`
+		Approver  string `json:"approver"`
+		Workspace string `json:"workspace"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&body); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid", fmt.Errorf("decode approval: %w", err))
 		return
 	}
+	body.Via = strings.TrimSpace(body.Via)
+	body.Approver = strings.TrimSpace(body.Approver)
 	body.IssueID = strings.TrimSpace(body.IssueID)
 	if body.IssueID == "" {
 		writeErr(w, http.StatusBadRequest, "invalid", errors.New("issue_id is required"))
@@ -109,10 +117,40 @@ func (s *Server) createGateApproval(w http.ResponseWriter, r *http.Request) {
 	if h, ok := HumanFromContext(r.Context()); ok {
 		who = h.ID // the signed-in human, not the gateway peer (SD-022)
 	}
+	via, roleName := "human", string(role)
+	switch body.Via {
+	case "", "human":
+	case "agent", "paperclip":
+		if body.Approver == "" || s.Gates == nil {
+			writeErr(w, http.StatusBadRequest, "invalid", errors.New("approver and a gate runner are required for agent/paperclip approvals"))
+			return
+		}
+		ws, err := s.Gates.ValidateWorkspace(body.Workspace)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, "invalid", fmt.Errorf("workspace: %w", err))
+			return
+		}
+		cfg, _, err := gateexec.ReadConfig(r.Context(), ws)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, "invalid", fmt.Errorf("gate config: %w", err))
+			return
+		}
+		if !cfg.HumanApproval.ApproverAllowed(body.Via, body.Approver) {
+			writeErr(w, http.StatusForbidden, "forbidden",
+				fmt.Errorf("the gate config of %s does not allow approvals via %s by %q", ws, body.Via, body.Approver))
+			return
+		}
+		via, roleName = body.Via, body.Via
+		who = body.Via + ":" + body.Approver
+	default:
+		writeErr(w, http.StatusBadRequest, "invalid", errors.New("via must be human, agent or paperclip"))
+		return
+	}
 	approval := &model.GateApproval{
 		IssueID:    body.IssueID,
 		Actor:      who,
-		Role:       string(role),
+		Role:       roleName,
+		Via:        via,
 		Note:       strings.TrimSpace(body.Note),
 		ApprovedAt: time.Now().UTC(),
 	}
@@ -124,7 +162,7 @@ func (s *Server) createGateApproval(w http.ResponseWriter, r *http.Request) {
 		ID:        fmt.Sprintf("evt-approval-%d", time.Now().UnixNano()),
 		Type:      model.EventGateApproval,
 		Actor:     approval.Actor,
-		Message:   fmt.Sprintf("issue %s approved by %s (%s)", approval.IssueID, approval.Actor, approval.Role),
+		Message:   fmt.Sprintf("issue %s approved by %s (%s, via %s)", approval.IssueID, approval.Actor, approval.Role, approval.Via),
 		Timestamp: approval.ApprovedAt,
 	})
 	// A parent waiting for this approval continues (ADR 0003, TK-014).

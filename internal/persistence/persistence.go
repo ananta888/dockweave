@@ -26,7 +26,7 @@ var ErrNotFound = errors.New("not found")
 // ErrConflict is returned on uniqueness violations (duplicate names, double grants).
 var ErrConflict = errors.New("conflict")
 
-const schemaVersion = 25
+const schemaVersion = 26
 
 var migrations = []string{
 	`CREATE TABLE IF NOT EXISTS agents (
@@ -450,6 +450,8 @@ var migrations = []string{
 		note TEXT NOT NULL DEFAULT '',
 		created_at TEXT NOT NULL
 	);`,
+	// 26: how an approval was given (human, agent, paperclip).
+	`ALTER TABLE gate_approvals ADD COLUMN via TEXT NOT NULL DEFAULT 'human';`,
 }
 
 // Store is the DockWeave registry.
