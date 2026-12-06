@@ -245,23 +245,13 @@ func writeSkills(memDir, agentType string, skills []*model.AgentSkill) error {
 		}
 	}
 	sort.Slice(enabled, func(i, j int) bool { return enabled[i].Name < enabled[j].Name })
+	written := []string{}
 	for _, s := range enabled {
 		if !safeSkillName(s.Name) {
 			continue
 		}
-		base := filepath.Join(memDir, ".dockweave", "skills", s.Name)
-		switch agentType {
-		case "opencode":
-			base = filepath.Join(memDir, ".config", "opencode", "skills", s.Name)
-		case "claude":
-			base = filepath.Join(memDir, ".claude", "skills", s.Name)
-		case "codex":
-			base = filepath.Join(memDir, ".codex", "skills", s.Name)
-		case "gemini", "antigravity":
-			base = filepath.Join(memDir, ".gemini", "skills", s.Name)
-		case "hermes":
-			base = filepath.Join(memDir, ".hermes", "skills", s.Name)
-		}
+		base := filepath.Join(skillsRoot(memDir, agentType), s.Name)
+		written = append(written, s.Name)
 		// A skill with a source folder is copied including references,
 		// scripts and assets; a metadata-only entry keeps the legacy stub.
 		if copySkillTree(s.SourcePath, base) == nil {
@@ -281,7 +271,49 @@ func writeSkills(memDir, agentType string, skills []*model.AgentSkill) error {
 			return err
 		}
 	}
+	pruneSkills(memDir, agentType, written)
 	return nil
+}
+
+// skillsRoot is the harness's skills folder in the agent home.
+func skillsRoot(memDir, agentType string) string {
+	switch agentType {
+	case "opencode":
+		return filepath.Join(memDir, ".config", "opencode", "skills")
+	case "claude":
+		return filepath.Join(memDir, ".claude", "skills")
+	case "codex":
+		return filepath.Join(memDir, ".codex", "skills")
+	case "gemini", "antigravity":
+		return filepath.Join(memDir, ".gemini", "skills")
+	case "hermes":
+		return filepath.Join(memDir, ".hermes", "skills")
+	}
+	return filepath.Join(memDir, ".dockweave", "skills")
+}
+
+// pruneSkills removes skill folders DockWeave materialized earlier that are no
+// longer enabled. Only names from its own manifest are touched, never folders
+// the user created; the manifest is then replaced by the current set.
+func pruneSkills(memDir, agentType string, current []string) {
+	manifest := filepath.Join(memDir, ".dockweave", "skills-managed.json")
+	var before []string
+	if b, err := os.ReadFile(manifest); err == nil {
+		_ = json.Unmarshal(b, &before)
+	}
+	keep := map[string]bool{}
+	for _, n := range current {
+		keep[n] = true
+	}
+	root := skillsRoot(memDir, agentType)
+	for _, n := range before {
+		if !keep[n] && safeSkillName(n) {
+			_ = os.RemoveAll(filepath.Join(root, n))
+		}
+	}
+	if b, err := json.Marshal(current); err == nil {
+		_ = os.WriteFile(manifest, b, 0o644)
+	}
 }
 
 func safeSkillName(name string) bool {

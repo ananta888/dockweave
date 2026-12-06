@@ -257,3 +257,34 @@ func TestWriteCodexKeepsProviderAndReplacesBlock(t *testing.T) {
 		t.Fatalf("block not removed: %q", raw)
 	}
 }
+
+func TestWriteSkillsPrunesOnlyManagedFolders(t *testing.T) {
+	mem := t.TempDir()
+	root := filepath.Join(mem, ".config", "opencode", "skills")
+	own := filepath.Join(root, "users-own")
+	if err := os.MkdirAll(own, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	skills := []*model.AgentSkill{{Name: "a", Enabled: true}, {Name: "b", Enabled: true}}
+	if err := Write(mem, "opencode", os.Getuid(), os.Getgid(), nil, skills); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"a", "b"} {
+		if _, err := os.Stat(filepath.Join(root, n, "SKILL.md")); err != nil {
+			t.Fatalf("skill %s not written: %v", n, err)
+		}
+	}
+	skills[1].Enabled = false
+	if err := Write(mem, "opencode", os.Getuid(), os.Getgid(), nil, skills); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "b")); !os.IsNotExist(err) {
+		t.Fatal("disabled managed skill not removed")
+	}
+	if _, err := os.Stat(filepath.Join(root, "a")); err != nil {
+		t.Fatal("enabled skill removed")
+	}
+	if _, err := os.Stat(own); err != nil {
+		t.Fatal("user's own skill folder removed")
+	}
+}
