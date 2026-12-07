@@ -28,6 +28,13 @@ import (
 // the session that the daemon's native backend drives over HTTP.
 const openCodeNativeScript = `#!/bin/sh
 set -eu
+# Give the agent a deterministic bot identity so it can commit without being
+# blocked on "who am I". This is a generic identity (no real user, no secret);
+# it lives in $HOME/.gitconfig (= /memory) and persists. See AGENTS.md rule 9.
+if command -v git >/dev/null 2>&1; then
+  git config --global user.name "DockWeave Agent" || true
+  git config --global user.email "agent@dockweave.local" || true
+fi
 BIN="$HOME/.local/bin/opencode"
 rm -f "$HOME/.local/bin/opencode2"
 if [ ! -x "$BIN" ]; then
@@ -67,6 +74,10 @@ exec "$BIN" --session "$SID" --auto
 // `codex queue` path share the same session.
 const codexNativeScript = `#!/bin/sh
 set -eu
+if command -v git >/dev/null 2>&1; then
+  git config --global user.name "DockWeave Agent" || true
+  git config --global user.email "agent@dockweave.local" || true
+fi
 BIN="$HOME/.local/bin/codex"
 if [ ! -x "$BIN" ]; then
   npm install -g --prefix "$HOME/.local" @openai/codex
@@ -96,6 +107,10 @@ exec "$BIN" --dangerously-bypass-approvals-and-sandbox
 const claudeNativeScript = `#!/bin/sh
 set -eu
 export PATH="$HOME/.local/bin:$PATH"
+if command -v git >/dev/null 2>&1; then
+  git config --global user.name "DockWeave Agent" || true
+  git config --global user.email "agent@dockweave.local" || true
+fi
 BIN="$HOME/.local/bin/claude"
 if [ ! -x "$BIN" ]; then
   npm install -g --prefix "$HOME/.local" @anthropic-ai/claude-code
@@ -110,6 +125,10 @@ exec "$BIN" --dangerously-skip-permissions
 const hermesNativeScript = `#!/bin/sh
 set -eu
 export PATH="$HOME/.local/bin:$PATH"
+if command -v git >/dev/null 2>&1; then
+  git config --global user.name "DockWeave Agent" || true
+  git config --global user.email "agent@dockweave.local" || true
+fi
 # Hermes Agent installs once into ~/.hermes/hermes-agent and puts a stable
 # launcher at ~/.local/bin/hermes; both persist under $HOME (= /memory), so a
 # restart never reinstalls. run-in-hermes-env is the canonical entrypoint for

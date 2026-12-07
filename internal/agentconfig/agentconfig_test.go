@@ -63,6 +63,27 @@ func TestNativeScriptsInstallOnlyWhenMissing(t *testing.T) {
 	}
 }
 
+// Every native harness must configure a deterministic git identity before the
+// agent runs, otherwise the first commit blocks on a "who am I" question.
+func TestNativeScriptsSetGitIdentity(t *testing.T) {
+	for _, tc := range []struct{ typ, script string }{
+		{"opencode", openCodeNativeScript},
+		{"codex", codexNativeScript},
+		{"claude", claudeNativeScript},
+		{"hermes", hermesNativeScript},
+	} {
+		if !strings.Contains(tc.script, `git config --global user.name "DockWeave Agent"`) {
+			t.Errorf("%s: script lacks a git user.name", tc.typ)
+		}
+		if !strings.Contains(tc.script, `git config --global user.email "agent@dockweave.local"`) {
+			t.Errorf("%s: script lacks a git user.email", tc.typ)
+		}
+		if !strings.Contains(tc.script, "command -v git") {
+			t.Errorf("%s: git identity setup is not guarded against missing git", tc.typ)
+		}
+	}
+}
+
 func TestWriteCopiesSkillTree(t *testing.T) {
 	src := filepath.Join(t.TempDir(), "keycloak")
 	if err := os.MkdirAll(filepath.Join(src, "references"), 0o755); err != nil {
