@@ -1,6 +1,7 @@
 package nativeagent
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/ananta888/dockweave/internal/model"
@@ -46,6 +47,19 @@ func TestResumeArg(t *testing.T) {
 	for _, c := range cases {
 		if got := resumeArg(c.cont, c.sessionName); got != c.want {
 			t.Errorf("resumeArg(%q, %q) = %q, want %q", c.cont, c.sessionName, got, c.want)
+		}
+	}
+}
+
+// answerOpenCode must reject a malformed resume token before touching Docker,
+// so a stale/foreign token fails closed instead of answering the wrong form.
+func TestAnswerOpenCodeRejectsBadResume(t *testing.T) {
+	m := &Manager{} // no Docker; must not be reached
+	for _, resume := range []string{"", "not-json", `{"formID":""}`, `{}`} {
+		if _, err := m.answerOpenCode(t.Context(), "agent", resume, "answer"); err == nil {
+			t.Errorf("answerOpenCode(%q) = nil error, want ErrInvalidResume", resume)
+		} else if !errors.Is(err, ErrInvalidResume) {
+			t.Errorf("answerOpenCode(%q) = %v, want ErrInvalidResume", resume, err)
 		}
 	}
 }

@@ -21,6 +21,7 @@ const (
 	OutcomeBusy         = "busy"           // another agent holds the ticket
 	OutcomePreRunFailed = "pre_run_failed" // a pre_run gate failed; no turn
 	OutcomeAgentFailed  = "agent_failed"   // the agent turn failed
+	OutcomeQuestion     = "question"       // the agent asked a question; waiting for a human
 	OutcomeRan          = "ran"            // a turn ran; Status is the result
 )
 
@@ -212,7 +213,7 @@ func (d *Dispatcher) RunOnce(ctx context.Context, agentID string) (Outcome, erro
 	}
 	reviewer := d.Config.Reviewer != nil && d.Config.Reviewer(agentID)
 	pctx, cancel := context.WithTimeout(ctx, d.Config.PromptTimeout)
-	content, err := d.Driver.Prompt(pctx, agentID, IssueKey(ref), BuildPrompt(tk, reviewer))
+	content, waiting, err := d.drive(ctx, pctx, tk, ref, agentID, reviewer)
 	cancel()
 	if err != nil {
 		var be *BlockedError
@@ -231,6 +232,13 @@ func (d *Dispatcher) RunOnce(ctx context.Context, agentID string) (Outcome, erro
 		}
 		d.comment(ctx, ref.ID, "Agent-Lauf fehlgeschlagen: "+truncate(err.Error(), 500), me)
 		out.Kind, out.Detail = OutcomeAgentFailed, err.Error()
+		return out, nil
+	}
+	if waiting {
+		// A question was surfaced or is still pending; the claim stays with the
+		// agent and the next heartbeat checks for a human answer.
+		finalStatus = ticketing.StatusInProgress
+		out.Kind, out.Detail = OutcomeQuestion, "wartet auf Antwort eines Menschen"
 		return out, nil
 	}
 

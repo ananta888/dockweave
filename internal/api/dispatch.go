@@ -12,6 +12,7 @@ import (
 	"github.com/ananta888/dockweave/internal/dispatch"
 	"github.com/ananta888/dockweave/internal/gateexec"
 	"github.com/ananta888/dockweave/internal/model"
+	"github.com/ananta888/dockweave/internal/nativeagent"
 	"github.com/ananta888/dockweave/internal/persistence"
 	"github.com/ananta888/dockweave/internal/ticketing"
 	"github.com/ananta888/dockweave/internal/ticketing/authz"
@@ -197,6 +198,59 @@ func (d dispatchDriver) Prompt(ctx context.Context, agentID, ticketRef, prompt s
 	done := d.s.live.begin(model.LiveWork{Kind: model.LiveEndpointJob, AgentID: ag.ID, IssueID: ticketRef})
 	defer done()
 	return d.s.promptAgent(ctx, ag.Type, string(ag.Runtime), ag.ID, prompt)
+}
+
+// PromptResult drives the agent and returns text or a pending question
+// (dispatch.QuestionDriver).
+func (d dispatchDriver) PromptResult(ctx context.Context, agentID, ticketRef, prompt string) (*dispatch.Result, error) {
+	ag, err := d.s.Agents.Get(ctx, agentID)
+	if err != nil {
+		return nil, err
+	}
+	ev := *d.s.pipelineEvaluator()
+	ev.WorkActor, ev.WorkIssue = "dispatcher", ticketRef
+	adm := ev.Admit(ctx, ag.ID)
+	adm.Agent = ag.Name
+	if !adm.Allowed {
+		return nil, &dispatch.BlockedError{Admission: adm}
+	}
+	done := d.s.live.begin(model.LiveWork{Kind: model.LiveEndpointJob, AgentID: ag.ID, IssueID: ticketRef})
+	defer done()
+	r, err := d.s.promptAgentResult(ctx, ag.Type, string(ag.Runtime), ag.ID, prompt)
+	if err != nil {
+		return nil, err
+	}
+	return toDispatchResult(r), nil
+}
+
+// Answer feeds a human answer back to a pending agent question
+// (dispatch.Answerer).
+func (d dispatchDriver) Answer(ctx context.Context, agentID, resume, answer string) (*dispatch.Result, error) {
+	ag, err := d.s.Agents.Get(ctx, agentID)
+	if err != nil {
+		return nil, err
+	}
+	if d.s.Native == nil {
+		return nil, errors.New("native agent driver is not configured")
+	}
+	done := d.s.live.begin(model.LiveWork{Kind: model.LiveEndpointJob, AgentID: ag.ID})
+	defer done()
+	r, err := d.s.Native.Answer(ctx, ag.Type, string(ag.Runtime), ag.ID, resume, answer)
+	if err != nil {
+		return nil, err
+	}
+	return toDispatchResult(r), nil
+}
+
+// toDispatchResult maps the native agent result onto the dispatch port type
+// (anti-corruption: the api package translates, dispatch stays provider-free).
+func toDispatchResult(r *nativeagent.Result) *dispatch.Result {
+	if r.Question != nil {
+		return &dispatch.Result{Question: &dispatch.Question{
+			Text: r.Question.Text, Options: r.Question.Options, Resume: r.Question.Resume,
+		}}
+	}
+	return &dispatch.Result{Text: r.Text}
 }
 
 type dispatchReviews struct{ s *Server }

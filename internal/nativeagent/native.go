@@ -20,6 +20,28 @@ var ErrUnsupported = errors.New("native backend not supported for this agent typ
 // otherwise the prompt would be submitted twice.
 var ErrAlreadySubmitted = errors.New("prompt already submitted to the agent")
 
+// ErrInvalidResume means a pending-question resume token cannot be used (it
+// is malformed, or the harness session behind it no longer exists).
+var ErrInvalidResume = errors.New("invalid pending-question resume token")
+
+// Question is a pending question an agent asked during a turn. Instead of a
+// text answer, the turn paused on a question (e.g. the OpenCode question
+// tool); a human must answer it before the agent can continue.
+type Question struct {
+	Text    string   `json:"text"`
+	Options []string `json:"options,omitempty"` // answer choices ("" = free text)
+	// Resume is an opaque token that Answer needs to feed the answer back and
+	// resume the turn. Its format is harness-specific.
+	Resume string `json:"resume"`
+}
+
+// Result is the outcome of driving an agent for one turn: either text, or a
+// pending question that requires a human answer.
+type Result struct {
+	Text     string    `json:"text,omitempty"`
+	Question *Question `json:"question,omitempty"`
+}
+
 // Manager routes prompts to native harness backends.
 type Manager struct {
 	Docker        *dockerclient.Client
@@ -60,22 +82,62 @@ func (m *Manager) Prompt(ctx context.Context, agentType, runtime, idOrName, prom
 // for "named" mode, the session name. Sessionful harnesses (opencode, codex,
 // claude) always resume their own pinned session/thread and ignore cont.
 func (m *Manager) PromptContinuity(ctx context.Context, agentType, runtime, idOrName, prompt string, cont model.Continuity, sessionName string) (string, error) {
+	r, err := m.PromptResultContinuity(ctx, agentType, runtime, idOrName, prompt, cont, sessionName)
+	if err != nil {
+		return "", err
+	}
+	return r.Text, nil
+}
+
+// PromptResultContinuity is PromptContinuity returning a structured Result:
+// text, or a pending question that a human must answer. Only OpenCode exposes
+// questions today; other harnesses always return text (their ask mechanisms
+// differ and are not yet mapped).
+func (m *Manager) PromptResultContinuity(ctx context.Context, agentType, runtime, idOrName, prompt string, cont model.Continuity, sessionName string) (*Result, error) {
 	// herdr owns the terminal; codex answers through herdr's agent API. OpenCode
 	// under herdr runs against the pinned session of its service (see the herdr
 	// entrypoint), so the same HTTP path drives it and the pane shows the turn.
 	if runtime == "herdr" && agentType != "opencode" {
-		return m.promptHerdr(ctx, idOrName, prompt)
+		out, err := m.promptHerdr(ctx, idOrName, prompt)
+		if err != nil {
+			return nil, err
+		}
+		return &Result{Text: out}, nil
 	}
 	switch agentType {
 	case "opencode":
-		return m.promptOpenCode(ctx, idOrName, prompt)
+		return m.promptOpenCodeResult(ctx, idOrName, prompt)
 	case "codex":
-		return m.promptCodex(ctx, idOrName, prompt)
+		out, err := m.promptCodex(ctx, idOrName, prompt)
+		if err != nil {
+			return nil, err
+		}
+		return &Result{Text: out}, nil
 	case "claude":
-		return m.promptClaude(ctx, idOrName, prompt)
+		out, err := m.promptClaude(ctx, idOrName, prompt)
+		if err != nil {
+			return nil, err
+		}
+		return &Result{Text: out}, nil
 	case "hermes":
-		return m.promptHermes(ctx, idOrName, prompt, cont, sessionName)
+		out, err := m.promptHermes(ctx, idOrName, prompt, cont, sessionName)
+		if err != nil {
+			return nil, err
+		}
+		return &Result{Text: out}, nil
 	default:
-		return "", ErrUnsupported
+		return nil, ErrUnsupported
+	}
+}
+
+// Answer feeds a human answer back to a pending question (resume token from
+// Result.Question.Resume) and resumes the turn, returning the resumed text or
+// the next pending question. Only OpenCode supports answering today.
+func (m *Manager) Answer(ctx context.Context, agentType, runtime, idOrName, resume, answer string) (*Result, error) {
+	switch agentType {
+	case "opencode":
+		return m.answerOpenCode(ctx, idOrName, resume, answer)
+	default:
+		return nil, ErrUnsupported
 	}
 }

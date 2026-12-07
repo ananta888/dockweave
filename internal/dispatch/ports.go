@@ -52,6 +52,33 @@ type Driver interface {
 	Prompt(ctx context.Context, agentID, ticketRef, prompt string) (string, error)
 }
 
+// Question is a pending agent question surfaced to a human on the ticket.
+type Question struct {
+	Text    string   `json:"text"`
+	Options []string `json:"options,omitempty"` // answer choices ("" = free text)
+	Resume  string   `json:"resume"`            // opaque, passed back to Answer
+}
+
+// Result is the outcome of driving an agent for one turn: text, or a pending
+// question that requires a human answer.
+type Result struct {
+	Text     string    `json:"text,omitempty"`
+	Question *Question `json:"question,omitempty"`
+}
+
+// QuestionDriver is an optional Driver capability returning a structured
+// result; drivers that only implement Prompt keep the text-only path.
+type QuestionDriver interface {
+	Driver
+	PromptResult(ctx context.Context, agentID, ticketRef, prompt string) (*Result, error)
+}
+
+// Answerer feeds a human answer back to a pending agent question and resumes
+// the turn (the resume token comes from Question.Resume).
+type Answerer interface {
+	Answer(ctx context.Context, agentID, resume, answer string) (*Result, error)
+}
+
 // Waker wakes an agent so it looks for work now (provider wake or the
 // native scheduler).
 type Waker interface {

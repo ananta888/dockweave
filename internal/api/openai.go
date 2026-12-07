@@ -264,6 +264,29 @@ func (s *Server) promptAgentContinuity(ctx context.Context, agentType, agentRunt
 	return s.Sessions.Prompt(ctx, agentID, prompt)
 }
 
+// promptAgentResult is promptAgent returning a structured Result: text, or a
+// pending question. It mirrors promptAgentContinuity's fallback logic.
+func (s *Server) promptAgentResult(ctx context.Context, agentType, agentRuntime, agentID, prompt string) (*nativeagent.Result, error) {
+	if s.Native != nil {
+		out, err := s.Native.PromptResultContinuity(ctx, agentType, agentRuntime, agentID, prompt, "", "")
+		if err == nil {
+			return out, nil
+		}
+		if errors.Is(err, nativeagent.ErrAlreadySubmitted) {
+			return nil, err
+		}
+		// Unsupported or pre-submit failures fall back to the TUI driver.
+	}
+	if s.Sessions == nil {
+		return nil, errAgentSessionsUnavailable
+	}
+	txt, err := s.Sessions.Prompt(ctx, agentID, prompt)
+	if err != nil {
+		return nil, err
+	}
+	return &nativeagent.Result{Text: txt}, nil
+}
+
 // openAIFail maps agent-session failures to OpenAI-style HTTP errors.
 func (s *Server) openAIFail(w http.ResponseWriter, err error) {
 	switch {

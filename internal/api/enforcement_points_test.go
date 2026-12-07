@@ -16,6 +16,7 @@ import (
 //     reached only through those two handlers.
 //   - Start/stop/restart and the terminal are documented exceptions and do
 //     not call the admission.
+//
 // A new prompt path or a new admission call site makes this test fail, so
 // the decision is revisited instead of drifting silently.
 func TestPipelineEnforcementPoints(t *testing.T) {
@@ -45,6 +46,13 @@ func TestPipelineEnforcementPoints(t *testing.T) {
 	}
 	handlers := []string{}
 	for fn := range prompting {
+		if dispatchDriverMethods[fn] {
+			// The dispatch driver's Prompt/PromptResult/Answer are the port the
+			// dispatcher drives agents through (called from internal/dispatch,
+			// not HTTP). Each performs the same admission check before driving,
+			// so they are gated, not unguarded HTTP entry points.
+			continue
+		}
 		if len(callersOf(calls, fn)) == 0 { // entry points (HTTP handlers)
 			handlers = append(handlers, fn)
 		}
@@ -59,6 +67,11 @@ func TestPipelineEnforcementPoints(t *testing.T) {
 		}
 	}
 }
+
+// dispatchDriverMethods are the dispatcher's agent-drive entry points; they are
+// admitted inside dispatchDriver (pipelineEvaluator().Admit) and reached from
+// the dispatch package, not from an HTTP handler.
+var dispatchDriverMethods = map[string]bool{"Prompt": true, "PromptResult": true, "Answer": true}
 
 // callGraph maps each function/method name in package api (non-test files)
 // to the names it calls; method calls on fields are recorded as Field.Method.
