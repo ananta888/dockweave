@@ -18,10 +18,20 @@ if [ "${2:-}" = "--log" ] && [ -n "${3:-}" ]; then
   LOG="$3"
 fi
 
-# Resolve the agent's container id.
-CID=""
+# Resolve the agent's container id. Use an explicit dockweave path so the scan
+# also works from a minimal environment (e.g. an automation job without the
+# login shell's PATH).
+DW_CLI=""
 if command -v dockweave >/dev/null 2>&1; then
-  CID=$(dockweave agent inspect "$AGENT" --json 2>/dev/null \
+  DW_CLI=dockweave
+elif [ -x /usr/local/bin/dockweave ]; then
+  DW_CLI=/usr/local/bin/dockweave
+elif [ -x "$HOME/.local/bin/dockweave" ]; then
+  DW_CLI="$HOME/.local/bin/dockweave"
+fi
+CID=""
+if [ -n "$DW_CLI" ]; then
+  CID=$("$DW_CLI" agent inspect "$AGENT" --json 2>/dev/null \
     | python3 -c 'import json,sys; print(json.load(sys.stdin).get("container_id") or "")' 2>/dev/null)
 fi
 if [ -z "$CID" ]; then
