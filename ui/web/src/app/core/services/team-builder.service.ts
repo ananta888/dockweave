@@ -229,7 +229,7 @@ export class TeamBuilderService {
     const opencode = preset.type === 'opencode';
     if (opencode && role.provider === 'deepseek') {
       await step('Modell: DeepSeek über den Broker', async () => {
-        const r = await firstValueFrom(this.api.enableDeepSeek(a.id, { credential: plan.deepseekCredential, model: 'deepseek-flash', ttl: plan.ttl }));
+        const r = await firstValueFrom(this.api.enableDeepSeek(a.id, { credential: plan.deepseekCredential, model: role.deepseekModel ?? 'deepseek-flash', ttl: plan.ttl }));
         return `Sitzung bis ${new Date(r.expires_at).toLocaleString()}`;
       });
     } else if ((opencode || preset.type === 'hermes') && role.provider === 'inkling') {

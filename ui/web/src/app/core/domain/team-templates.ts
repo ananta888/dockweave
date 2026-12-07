@@ -26,6 +26,8 @@ export interface TeamRole {
   lead?: boolean;
   harness: HarnessKind;
   provider: ProviderKind;
+  /** DeepSeek model id for provider 'deepseek' (e.g. 'deepseek-flash', 'deepseek-v4-pro'). */
+  deepseekModel?: string;
   workspace: WorkspaceAccess;
   /** Keys of MCP_CATALOG. */
   mcp: string[];
@@ -207,6 +209,11 @@ export function roleInstructions(role: TeamRole, team: { name: string; roles: Te
 const ds = (r: Omit<TeamRole, 'harness' | 'provider'>): TeamRole => ({ ...r, harness: 'opencode-herdr', provider: 'deepseek' });
 const local = (r: Omit<TeamRole, 'harness' | 'provider'>): TeamRole => ({ ...r, harness: 'opencode-herdr', provider: 'inkling' });
 const herdr = (r: Omit<TeamRole, 'harness' | 'provider'>): TeamRole => ({ ...r, harness: 'codex-herdr', provider: 'none' });
+// DeepSeek on the native Docker harness (the proven local-team path); the model
+// differs per role: flash for fast workers, pro for the reviewer.
+const dsNative = (model: 'deepseek-flash' | 'deepseek-v4-pro') =>
+  (r: Omit<TeamRole, 'harness' | 'provider' | 'deepseekModel'>): TeamRole =>
+    ({ ...r, harness: 'opencode', provider: 'deepseek', deepseekModel: model });
 
 const LEAD_MCP = ['sequential-thinking', 'memory'];
 const DEV_MCP = ['context7'];
@@ -246,6 +253,17 @@ export const TEAM_TEMPLATES: TeamTemplate[] = [
       local({ key: 'lead', name: 'Lead', title: 'Lead', paperclipRole: 'ceo', lead: true, workspace: 'rw', mcp: ['decision', 'sequential-thinking'], timeoutSec: 900, capabilities: 'Plant und verteilt Aufgaben, priorisiert per Decision-Tool.' }),
       local({ key: 'developer', name: 'Developer', title: 'Developer', paperclipRole: 'engineer', workspace: 'rw', mcp: ['decision'], timeoutSec: 900, capabilities: 'Setzt um und testet.' }),
       local({ key: 'reviewer', name: 'Reviewer', title: 'Reviewer / QA', paperclipRole: 'qa', workspace: 'ro', mcp: ['decision'], timeoutSec: 900, capabilities: 'Prüft und bewertet Ergebnisse mit Konfidenz.' }),
+    ],
+  },
+  {
+    id: 'deepseek-flash-pro',
+    name: 'DeepSeek Team (Flash + Pro)',
+    description: 'Cloud-basiert: Lead und Developer auf DeepSeek Flash (schnell), Reviewer auf DeepSeek V4 Pro (fähig).',
+    orgUnit: 'Engineering',
+    roles: [
+      dsNative('deepseek-flash')({ key: 'lead', name: 'Lead', title: 'Lead', paperclipRole: 'ceo', lead: true, workspace: 'rw', mcp: LEAD_MCP, timeoutSec: 600, capabilities: 'Plant und verteilt Aufgaben, priorisiert, entscheidet bei Blockaden.' }),
+      dsNative('deepseek-flash')({ key: 'developer', name: 'Developer', title: 'Developer', paperclipRole: 'engineer', workspace: 'rw', mcp: DEV_MCP, timeoutSec: 900, capabilities: 'Setzt um, schreibt Tests, prüft selbst.' }),
+      dsNative('deepseek-v4-pro')({ key: 'reviewer', name: 'Reviewer', title: 'Reviewer / QA', paperclipRole: 'qa', workspace: 'ro', mcp: ['context7'], timeoutSec: 900, capabilities: 'Prüft Build, Tests und Code; Review mit VERDICT und REASON.' }),
     ],
   },
   {
