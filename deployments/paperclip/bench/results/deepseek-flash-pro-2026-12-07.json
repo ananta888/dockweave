@@ -1,0 +1,183 @@
+{
+  "minutes": 70,
+  "elapsed_min": 38.4,
+  "tasks": [
+    {
+      "task": "slugify",
+      "kind": "code",
+      "role": "developer",
+      "issue": "DEE-2",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 27
+    },
+    {
+      "task": "review-slugify",
+      "kind": "review",
+      "role": "reviewer",
+      "issue": "DEE-3",
+      "attempts": 1,
+      "status": "done",
+      "seconds": 126
+    },
+    {
+      "task": "triage",
+      "kind": "triage",
+      "role": "reviewer",
+      "issue": "DEE-4",
+      "attempts": 2,
+      "status": "in_progress",
+      "seconds": 450
+    },
+    {
+      "task": "roman",
+      "kind": "code",
+      "role": "developer",
+      "issue": "DEE-5",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 27
+    },
+    {
+      "task": "duration",
+      "kind": "code",
+      "role": "developer",
+      "issue": "DEE-6",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 27
+    },
+    {
+      "task": "lead-goal",
+      "kind": "goal",
+      "role": "lead",
+      "issue": "DEE-7",
+      "attempts": 0,
+      "lead_run": "succeeded",
+      "children": [],
+      "status": "blocked",
+      "seconds": 1206
+    },
+    {
+      "task": "shapes",
+      "kind": "shapes",
+      "role": "reviewer",
+      "issue": "DEE-8",
+      "attempts": 2,
+      "status": "in_progress",
+      "seconds": 284
+    },
+    {
+      "task": "semver",
+      "kind": "code",
+      "role": "developer",
+      "issue": "DEE-9",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 26
+    },
+    {
+      "task": "isbn",
+      "kind": "code",
+      "role": "developer",
+      "issue": "DEE-10",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 26
+    },
+    {
+      "task": "calc",
+      "kind": "code",
+      "role": "developer",
+      "issue": "DEE-11",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 26
+    },
+    {
+      "task": "csvline",
+      "kind": "code",
+      "role": "developer",
+      "issue": "DEE-12",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 37
+    },
+    {
+      "task": "wordfreq",
+      "kind": "code",
+      "role": "developer",
+      "issue": "DEE-13",
+      "attempts": 1,
+      "status": "done",
+      "tests_pass": true,
+      "seconds": 37
+    }
+  ],
+  "score": {
+    "code": {
+      "slugify": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "roman": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "duration": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "intervals": {
+        "started": false,
+        "pass": false
+      },
+      "lru": {
+        "started": false,
+        "pass": false
+      },
+      "semver": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "isbn": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "calc": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "csvline": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      },
+      "wordfreq": {
+        "started": true,
+        "pass": true,
+        "last_line": "OK"
+      }
+    },
+    "triage": null,
+    "shapes": null,
+    "summary": {
+      "code_passed": 8,
+      "code_started": 8,
+      "code_total": 10
+    }
+  }
+}
