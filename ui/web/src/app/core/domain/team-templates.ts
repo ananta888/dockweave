@@ -13,6 +13,13 @@ export type HarnessKind = 'opencode-herdr' | 'codex-herdr' | 'opencode' | 'claud
 /** Model provider of an opencode role (codex-herdr always uses the ChatGPT broker credential). */
 export type ProviderKind = 'deepseek' | 'inkling' | 'none';
 
+/** A local OpenAI-compatible model (e.g. Inkling 2 Mini, Qwen4-35B-A3B). */
+export interface LocalModel {
+  baseUrl: string;
+  model: string;
+  name: string;
+}
+
 export type WorkspaceAccess = 'rw' | 'ro' | 'none';
 
 export interface TeamRole {
@@ -28,6 +35,8 @@ export interface TeamRole {
   provider: ProviderKind;
   /** DeepSeek model id for provider 'deepseek' (e.g. 'deepseek-flash', 'deepseek-v4-pro'). */
   deepseekModel?: string;
+  /** Local model override for provider 'inkling' (defaults to the team's LOCAL_MODEL). */
+  localModel?: LocalModel;
   workspace: WorkspaceAccess;
   /** Keys of MCP_CATALOG. */
   mcp: string[];
@@ -110,6 +119,9 @@ export interface MCPCatalogEntry {
 
 /** Inkling server of deployments/llama-decision (Docker bridge, not the LAN). */
 export const LOCAL_MODEL = { baseUrl: 'http://172.17.0.1:8085/v1', model: 'inkling-2-mini-agent', name: 'Inkling 2 Mini (lokal)' };
+
+/** Local Qwen4 reasoning model (reviewer), served on port 8086. */
+export const QWEN4 = { baseUrl: 'http://172.17.0.1:8086/v1', model: 'qwen4-35b-a3b', name: 'Qwen4-35B-A3B (lokal)' };
 
 export const MCP_CATALOG: Record<string, MCPCatalogEntry> = {
   'decision': {
@@ -214,6 +226,10 @@ const herdr = (r: Omit<TeamRole, 'harness' | 'provider'>): TeamRole => ({ ...r, 
 const dsNative = (model: 'deepseek-flash' | 'deepseek-v4-pro') =>
   (r: Omit<TeamRole, 'harness' | 'provider' | 'deepseekModel'>): TeamRole =>
     ({ ...r, harness: 'opencode', provider: 'deepseek', deepseekModel: model });
+// A local OpenAI-compatible model (Inkling or Qwen4) on the native Docker harness.
+const localNative = (m: LocalModel) =>
+  (r: Omit<TeamRole, 'harness' | 'provider' | 'localModel'>): TeamRole =>
+    ({ ...r, harness: 'opencode', provider: 'inkling', localModel: m });
 
 const LEAD_MCP = ['sequential-thinking', 'memory'];
 const DEV_MCP = ['context7'];
@@ -264,6 +280,19 @@ export const TEAM_TEMPLATES: TeamTemplate[] = [
       dsNative('deepseek-flash')({ key: 'lead', name: 'Lead', title: 'Lead', paperclipRole: 'ceo', lead: true, workspace: 'rw', mcp: LEAD_MCP, timeoutSec: 600, capabilities: 'Plant und verteilt Aufgaben, priorisiert, entscheidet bei Blockaden.' }),
       dsNative('deepseek-flash')({ key: 'developer', name: 'Developer', title: 'Developer', paperclipRole: 'engineer', workspace: 'rw', mcp: DEV_MCP, timeoutSec: 900, capabilities: 'Setzt um, schreibt Tests, prüft selbst.' }),
       dsNative('deepseek-v4-pro')({ key: 'reviewer', name: 'Reviewer', title: 'Reviewer / QA', paperclipRole: 'qa', workspace: 'ro', mcp: ['context7'], timeoutSec: 900, capabilities: 'Prüft Build, Tests und Code; Review mit VERDICT und REASON.' }),
+    ],
+  },
+  {
+    id: 'hybrid',
+    name: 'Hybrid-Team (Best of both)',
+    description: 'Kombiniert lokale und DeepSeek-Modelle: schnelle Cloud-Codierung (Flash), präzise Planung (Pro), gründliche Prüfung (Qwen4), Decision/Vision (Inkling).',
+    orgUnit: 'Engineering',
+    roles: [
+      dsNative('deepseek-v4-pro')({ key: 'lead', name: 'Lead', title: 'Lead / Architect', paperclipRole: 'ceo', lead: true, workspace: 'rw', mcp: LEAD_MCP, timeoutSec: 600, capabilities: 'Zerlegt Goals präzise, plant Architektur, koordiniert die Rollen.' }),
+      dsNative('deepseek-flash')({ key: 'backend', name: 'Backend', title: 'Backend Developer', paperclipRole: 'engineer', workspace: 'rw', mcp: DEV_MCP, capabilities: 'Server-Code, APIs, Persistenz, Tests.' }),
+      dsNative('deepseek-flash')({ key: 'frontend', name: 'Frontend', title: 'Frontend Developer', paperclipRole: 'engineer', workspace: 'rw', mcp: DEV_MCP, capabilities: 'UI, Komponenten, E2E-Tests.' }),
+      localNative(QWEN4)({ key: 'reviewer', name: 'Reviewer', title: 'Reviewer / QA', paperclipRole: 'qa', workspace: 'ro', mcp: ['context7'], timeoutSec: 900, capabilities: 'Gründliche Code-/Build-Prüfung; Review mit VERDICT und REASON.' }),
+      localNative(LOCAL_MODEL)({ key: 'decision', name: 'Decision', title: 'Decision / Vision', paperclipRole: 'security', workspace: 'ro', mcp: ['decision'], timeoutSec: 900, capabilities: 'Klassifiziert und bewertet mit Konfidenz; Bildinhalte.' }),
     ],
   },
   {

@@ -233,8 +233,8 @@ export class TeamBuilderService {
         return `Sitzung bis ${new Date(r.expires_at).toLocaleString()}`;
       });
     } else if ((opencode || preset.type === 'hermes') && role.provider === 'inkling') {
-      await step(`Modell: ${plan.localModel.name} (lokal)`, async () => {
-        const m = plan.localModel;
+      const m = role.localModel ?? plan.localModel;
+      await step(`Modell: ${m.name} (lokal)`, async () => {
         await firstValueFrom(this.api.enableLocalProvider(a.id, { base_url: m.baseUrl, model: m.model, name: m.name }));
         return `${m.model} @ ${m.baseUrl}`;
       });
