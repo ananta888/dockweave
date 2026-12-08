@@ -297,6 +297,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("DELETE /api/v1/credentials/sessions/{id}", s.credentialRevokeSession)
 	s.mux.HandleFunc("GET /api/v1/credentials/requests", s.credentialRequests)
 	s.mux.HandleFunc("GET /api/v1/credentials/usage", s.credentialUsage)
+	s.mux.HandleFunc("GET /api/v1/oauth/{provider}/start", s.oauthStart)
+	s.mux.HandleFunc("GET /api/v1/oauth/{provider}/callback", s.oauthCallback)
 	s.mux.HandleFunc("GET /api/v1/broker/status", s.brokerStatus)
 	s.mux.HandleFunc("GET /api/v1/broker/grants", s.brokerGrants)
 	s.mux.HandleFunc("GET /api/v1/broker/sessions", s.brokerSessions)

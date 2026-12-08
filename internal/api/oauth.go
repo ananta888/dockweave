@@ -1,0 +1,228 @@
+package api
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/ananta888/dockweave/internal/credentialbroker"
+)
+
+// OAuth subscription login (authorization-code + PKCE). The browser authorizes
+// the provider (ChatGPT / Claude) and the resulting OAuth bundle is stored in
+// the broker vault, exactly like `dockweave secret import-codex`, but without
+// the manual CLI step. In-flight logins live only in memory (short-lived), so a
+// daemon restart invalidates an unfinished login, never a stored credential.
+
+// oauthLoginState is one in-flight OAuth login.
+type oauthLoginState struct {
+	Provider   string
+	Credential string
+	Verifier   string
+	Redirect   string
+	Expires    time.Time
+}
+
+var oauthLogins = struct {
+	sync.Mutex
+	m map[string]oauthLoginState
+}{m: map[string]oauthLoginState{}}
+
+const oauthLoginTTL = 10 * time.Minute
+
+func oauthRandomHex(n int) (string, error) {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
+}
+
+func oauthVerifier() (string, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(b), nil
+}
+
+func oauthChallenge(verifier string) string {
+	sum := sha256.Sum256([]byte(verifier))
+	return base64.RawURLEncoding.EncodeToString(sum[:])
+}
+
+// oauthProvider returns the OAuth-enabled provider, or nil.
+func oauthProvider(name string) *credentialbroker.Provider {
+	p, ok := credentialbroker.DefaultProviders()[name]
+	if !ok || p.OAuth == nil || p.OAuth.AuthorizeURL == "" {
+		return nil
+	}
+	return &p
+}
+
+// oauthRedirectURL builds the callback URL the browser returns to. The request
+// arrives through the web gateway, which preserves the Host header.
+func oauthRedirectURL(r *http.Request, provider string) string {
+	scheme := "http"
+	if r.Header.Get("X-Forwarded-Proto") != "" {
+		scheme = r.Header.Get("X-Forwarded-Proto")
+	} else if r.TLS != nil {
+		scheme = "https"
+	}
+	return scheme + "://" + r.Host + "/api/v1/oauth/" + provider + "/callback"
+}
+
+// oauthStart begins a browser login and returns the authorize URL.
+func (s *Server) oauthStart(w http.ResponseWriter, r *http.Request) {
+	provider := r.PathValue("provider")
+	prov := oauthProvider(provider)
+	if prov == nil {
+		writeErr(w, http.StatusBadRequest, "invalid", errors.New("provider has no OAuth login"))
+		return
+	}
+	credential := strings.TrimSpace(r.URL.Query().Get("credential"))
+	if credential == "" {
+		writeErr(w, http.StatusBadRequest, "invalid", errors.New("credential is required"))
+		return
+	}
+	state, err := oauthRandomHex(16)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal", err)
+		return
+	}
+	verifier, err := oauthVerifier()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal", err)
+		return
+	}
+	redirect := oauthRedirectURL(r, provider)
+	oauthLogins.Lock()
+	oauthLogins.m[state] = oauthLoginState{
+		Provider: provider, Credential: credential, Verifier: verifier,
+		Redirect: redirect, Expires: time.Now().Add(oauthLoginTTL),
+	}
+	oauthLogins.Unlock()
+
+	q := url.Values{}
+	q.Set("response_type", "code")
+	q.Set("client_id", prov.OAuth.ClientID)
+	q.Set("redirect_uri", redirect)
+	q.Set("scope", prov.OAuth.Scope)
+	q.Set("code_challenge", oauthChallenge(verifier))
+	q.Set("code_challenge_method", "S256")
+	q.Set("state", state)
+	writeJSON(w, http.StatusOK, map[string]string{
+		"authorize_url": prov.OAuth.AuthorizeURL + "?" + q.Encode(),
+		"state":         state,
+	})
+}
+
+// oauthCallback exchanges the authorization code and stores the OAuth bundle.
+func (s *Server) oauthCallback(w http.ResponseWriter, r *http.Request) {
+	provider := r.PathValue("provider")
+	prov := oauthProvider(provider)
+	if prov == nil {
+		http.Error(w, "unknown provider", http.StatusBadRequest)
+		return
+	}
+	state := r.URL.Query().Get("state")
+	code := r.URL.Query().Get("code")
+
+	oauthLogins.Lock()
+	entry, ok := oauthLogins.m[state]
+	delete(oauthLogins.m, state)
+	oauthLogins.Unlock()
+	if !ok || entry.Expires.Before(time.Now()) || code == "" {
+		http.Error(w, "invalid or expired login state", http.StatusBadRequest)
+		return
+	}
+
+	bundle, err := exchangeOAuthCode(r.Context(), prov.OAuth, code, entry.Redirect, entry.Verifier)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
+	}
+	if s.Broker == nil {
+		http.Error(w, "credential broker unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if err := s.Broker.PutSecret(r.Context(), entry.Credential, provider, bundle); err != nil {
+		http.Error(w, "store credential: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/credentials", http.StatusSeeOther)
+}
+
+// oauthTokenResponse is the token-endpoint answer of the authorization-code grant.
+type oauthTokenResponse struct {
+	AccessToken  string `json:"access_token"`
+	RefreshToken string `json:"refresh_token"`
+	IDToken      string `json:"id_token"`
+	ExpiresIn    int64  `json:"expires_in"`
+	TokenType    string `json:"token_type"`
+}
+
+// exchangeOAuthCode swaps the authorization code for an OAuth bundle (JSON).
+func exchangeOAuthCode(ctx context.Context, o *credentialbroker.OAuthConfig, code, redirect, verifier string) (string, error) {
+	form := url.Values{}
+	form.Set("grant_type", "authorization_code")
+	form.Set("code", code)
+	form.Set("redirect_uri", redirect)
+	form.Set("client_id", o.ClientID)
+	form.Set("code_verifier", verifier)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, o.TokenURL, strings.NewReader(form.Encode()))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Accept", "application/json")
+
+	client := &http.Client{Timeout: 60 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("token endpoint: %w", err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		msg := string(body)
+		if len(msg) > 300 {
+			msg = msg[:300]
+		}
+		return "", fmt.Errorf("token endpoint returned HTTP %d: %s", resp.StatusCode, msg)
+	}
+	var tr oauthTokenResponse
+	if err := json.Unmarshal(body, &tr); err != nil {
+		return "", errors.New("token endpoint returned invalid JSON")
+	}
+	if tr.AccessToken == "" {
+		return "", errors.New("token endpoint returned no access token")
+	}
+	bundle := map[string]any{
+		"type":          "oauth",
+		"access_token":  tr.AccessToken,
+		"refresh_token": tr.RefreshToken,
+	}
+	if tr.IDToken != "" {
+		bundle["id_token"] = tr.IDToken
+	}
+	if tr.ExpiresIn > 0 {
+		bundle["expires_at"] = time.Now().Add(time.Duration(tr.ExpiresIn) * time.Second).UTC().Format(time.RFC3339)
+	}
+	raw, err := json.Marshal(bundle)
+	if err != nil {
+		return "", err
+	}
+	return string(raw), nil
+}

@@ -23,10 +23,13 @@ type Provider struct {
 	OAuth *OAuthConfig `json:"oauth,omitempty"`
 }
 
-// OAuthConfig describes how to refresh an OAuth credential bundle.
+// OAuthConfig describes how to authorize and refresh an OAuth credential bundle.
 type OAuthConfig struct {
 	// TokenURL is the fixed token endpoint (https only).
 	TokenURL string `json:"token_url"`
+	// AuthorizeURL is the browser authorization endpoint used by the login
+	// flow (authorization-code + PKCE). Empty means no interactive login.
+	AuthorizeURL string `json:"authorize_url,omitempty"`
 	// ClientID is the OAuth client id used for the refresh grant.
 	ClientID string `json:"client_id"`
 	// Scope is optional and sent on refresh when non-empty.
@@ -50,6 +53,10 @@ func (o *OAuthConfig) skew() int {
 // and injected into the fixed ChatGPT Codex Responses backend.
 const codexChatGPTClientID = "app_EMoamEEZ73f0CkXaXp7hrann"
 
+// Claude Code OAuth (Anthropic subscription). The access token is refreshed at
+// console.anthropic.com and injected into the Claude Code API backend.
+const claudeCodeClientID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"
+
 // DefaultProviders are the built-in adapters. All are fixed-destination
 // OpenAI-compatible or provider-native HTTP APIs; adding a provider is a
 // code/config change, never an agent-controlled value.
@@ -71,9 +78,20 @@ func DefaultProviders() map[string]Provider {
 			},
 			OAuth: &OAuthConfig{
 				TokenURL:        "https://auth.openai.com/oauth/token",
+				AuthorizeURL:    "https://auth.openai.com/oauth/authorize",
 				ClientID:        codexChatGPTClientID,
 				Scope:           "openid profile email offline_access",
 				AccountIDHeader: "chatgpt-account-id",
+			},
+		},
+		{
+			Name: "claude-code", BaseURL: "https://claude.ai/api",
+			AuthHeader: "Authorization", AuthPrefix: "Bearer ",
+			OAuth: &OAuthConfig{
+				TokenURL:     "https://console.anthropic.com/v1/oauth/token",
+				AuthorizeURL: "https://claude.ai/oauth/authorize",
+				ClientID:     claudeCodeClientID,
+				Scope:        "user:inference user:profile user:sessions:claude_code user:mcp_servers",
 			},
 		},
 	}
