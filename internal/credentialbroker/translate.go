@@ -16,44 +16,102 @@ import (
 // OpenAI-compatible frontend for Anthropic's Messages API. A provider with
 // OpenAICompat=true accepts /v1/chat/completions (OpenAI format) and the broker
 // translates it to /v1/messages (Anthropic) and back, so OpenAI-compatible
-// harnesses (OpenCode) can drive an Anthropic subscription. Text-only for now:
-// tool calls and multimodal content are not translated.
+// harnesses (OpenCode) can drive an Anthropic subscription. Supports text,
+// function calling (tool_use) and images (base64 data URLs); audio/video and
+// arbitrary URLs are not translated.
+
+// ---- request types ----
 
 // openAIChatRequest is the OpenAI /v1/chat/completions request.
 type openAIChatRequest struct {
 	Model       string          `json:"model"`
 	Messages    []openAIMessage `json:"messages"`
+	Tools       []openAITool    `json:"tools,omitempty"`
 	Temperature *float64        `json:"temperature,omitempty"`
 	MaxTokens   int             `json:"max_tokens,omitempty"`
 	Stream      bool            `json:"stream,omitempty"`
 }
 
+// openAIMessage mirrors the OpenAI message. Content is string or an array of
+// parts; assistant messages may carry tool_calls, tool messages a tool_call_id.
 type openAIMessage struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
+	Role       string           `json:"role"`
+	Content    json.RawMessage  `json:"content"`
+	ToolCalls  []openAIToolCall `json:"tool_calls,omitempty"`
+	ToolCallID string           `json:"tool_call_id,omitempty"`
 }
+
+type openAITool struct {
+	Type     string         `json:"type"` // "function"
+	Function openAIFunction `json:"function"`
+}
+
+type openAIFunction struct {
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
+	Parameters  map[string]any `json:"parameters"`
+}
+
+type openAIToolCall struct {
+	ID       string `json:"id"`
+	Type     string `json:"type"` // "function"
+	Function struct {
+		Name      string `json:"name"`
+		Arguments string `json:"arguments"` // JSON string
+	} `json:"function"`
+}
+
+// openAIContentPart is one part of an array-valued OpenAI content.
+type openAIContentPart struct {
+	Type     string `json:"type"`
+	Text     string `json:"text"`
+	ImageURL struct {
+		URL string `json:"url"`
+	} `json:"image_url"`
+}
+
+// ---- anthropic types ----
 
 // anthropicRequest is the Anthropic /v1/messages request.
 type anthropicRequest struct {
 	Model       string             `json:"model"`
 	Messages    []anthropicMessage `json:"messages"`
 	System      string             `json:"system,omitempty"`
+	Tools       []anthropicTool    `json:"tools,omitempty"`
 	MaxTokens   int                `json:"max_tokens"`
 	Temperature *float64           `json:"temperature,omitempty"`
 	Stream      bool               `json:"stream,omitempty"`
 }
 
 type anthropicMessage struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
+	Role    string          `json:"role"`
+	Content json.RawMessage `json:"content"` // string | array of blocks
+}
+
+type anthropicTool struct {
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
+	InputSchema map[string]any `json:"input_schema"`
+}
+
+// anthropicBlock is one block of an array-valued Anthropic content.
+type anthropicBlock struct {
+	Type   string          `json:"type"`
+	Text   string          `json:"text"`
+	ID     string          `json:"id"`
+	Name   string          `json:"name"`
+	Input  json.RawMessage `json:"input"`
+	Source *struct {
+		Type      string `json:"type"`
+		MediaType string `json:"media_type"`
+		Data      string `json:"data"`
+	} `json:"source"`
 }
 
 const defaultMaxTokens = 4096
 
 // toAnthropic translates an OpenAI chat request to an Anthropic messages
-// request. System messages become the top-level system prompt; other roles
-// pass through. Anthropic requires max_tokens, so a missing value gets a
-// default.
+// request, including tools and multimodal content.
 func toAnthropic(req *openAIChatRequest) (*anthropicRequest, error) {
 	if req.Model == "" {
 		return nil, errors.New("model is required")
@@ -67,29 +125,160 @@ func toAnthropic(req *openAIChatRequest) (*anthropicRequest, error) {
 	if out.MaxTokens <= 0 {
 		out.MaxTokens = defaultMaxTokens
 	}
+	for _, t := range req.Tools {
+		if t.Type != "" && t.Type != "function" {
+			continue
+		}
+		out.Tools = append(out.Tools, anthropicTool{
+			Name:        t.Function.Name,
+			Description: t.Function.Description,
+			InputSchema: t.Function.Parameters,
+		})
+	}
 	var system []string
 	for _, m := range req.Messages {
 		switch m.Role {
 		case "system":
-			system = append(system, m.Content)
-		case "user", "assistant":
-			out.Messages = append(out.Messages, anthropicMessage(m))
+			if s := contentText(m.Content); s != "" {
+				system = append(system, s)
+			}
+		case "user":
+			c, err := userContentToAnthropic(m.Content)
+			if err != nil {
+				return nil, err
+			}
+			out.Messages = append(out.Messages, anthropicMessage{Role: "user", Content: c})
+		case "assistant":
+			out.Messages = append(out.Messages, anthropicMessage{Role: "assistant", Content: assistantToAnthropic(m)})
+		case "tool":
+			out.Messages = append(out.Messages, anthropicMessage{Role: "user", Content: toolResultToAnthropic(m)})
 		}
 	}
 	out.System = strings.Join(system, "\n\n")
 	return out, nil
 }
 
-// anthropicResponse is the Anthropic /v1/messages response.
-type anthropicResponse struct {
-	Content    []anthropicContent `json:"content"`
-	StopReason string             `json:"stop_reason"`
-	Usage      anthropicUsage     `json:"usage"`
+// contentText extracts the plain text of a string-valued (or text-only
+// array-valued) content.
+func contentText(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		return s
+	}
+	var parts []openAIContentPart
+	if json.Unmarshal(raw, &parts) != nil {
+		return ""
+	}
+	var b strings.Builder
+	for _, p := range parts {
+		if p.Type == "text" || p.Type == "input_text" || p.Text != "" {
+			b.WriteString(p.Text)
+		}
+	}
+	return b.String()
 }
 
-type anthropicContent struct {
-	Type string `json:"type"`
-	Text string `json:"text"`
+// imageSource parses a base64 data URL into its media type and payload.
+func imageSource(url string) (mediaType, data string, ok bool) {
+	const prefix = "data:"
+	if !strings.HasPrefix(url, prefix) {
+		return "", "", false
+	}
+	rest := url[len(prefix):]
+	comma := strings.IndexByte(rest, ',')
+	if comma < 0 {
+		return "", "", false
+	}
+	mt := rest[:comma]
+	if i := strings.IndexByte(mt, ';'); i >= 0 {
+		mt = mt[:i]
+	}
+	payload := rest[comma+1:]
+	if mt == "" || payload == "" {
+		return "", "", false
+	}
+	return mt, payload, true
+}
+
+// userContentToAnthropic converts OpenAI user content (string or parts with
+// text/images) to Anthropic content (string or blocks).
+func userContentToAnthropic(raw json.RawMessage) (json.RawMessage, error) {
+	if len(raw) == 0 {
+		return json.RawMessage(`""`), nil
+	}
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		return raw, nil // string content passes through
+	}
+	var parts []openAIContentPart
+	if json.Unmarshal(raw, &parts) != nil {
+		return nil, errors.New("invalid message content")
+	}
+	blocks := make([]map[string]any, 0, len(parts))
+	for _, p := range parts {
+		switch {
+		case p.Text != "" || p.Type == "text" || p.Type == "input_text":
+			blocks = append(blocks, map[string]any{"type": "text", "text": p.Text})
+		case p.ImageURL.URL != "" || p.Type == "image_url" || p.Type == "input_image":
+			mt, data, ok := imageSource(p.ImageURL.URL)
+			if !ok {
+				continue // skip non-base64 images (not supported)
+			}
+			blocks = append(blocks, map[string]any{"type": "image", "source": map[string]any{
+				"type": "base64", "media_type": mt, "data": data,
+			}})
+		}
+	}
+	b, err := json.Marshal(blocks)
+	if err != nil {
+		return nil, err
+	}
+	return json.RawMessage(b), nil
+}
+
+// assistantToAnthropic converts an OpenAI assistant message (text + tool_calls)
+// to Anthropic content blocks (text + tool_use).
+func assistantToAnthropic(m openAIMessage) json.RawMessage {
+	text := contentText(m.Content)
+	if len(m.ToolCalls) == 0 {
+		b, _ := json.Marshal(text)
+		return json.RawMessage(b)
+	}
+	var blocks []map[string]any
+	if text != "" {
+		blocks = append(blocks, map[string]any{"type": "text", "text": text})
+	}
+	for _, tc := range m.ToolCalls {
+		var input any
+		_ = json.Unmarshal([]byte(tc.Function.Arguments), &input)
+		blocks = append(blocks, map[string]any{
+			"type": "tool_use", "id": tc.ID, "name": tc.Function.Name, "input": input,
+		})
+	}
+	b, _ := json.Marshal(blocks)
+	return json.RawMessage(b)
+}
+
+// toolResultToAnthropic converts an OpenAI tool message to an Anthropic
+// tool_result block (inside a user message).
+func toolResultToAnthropic(m openAIMessage) json.RawMessage {
+	block := map[string]any{
+		"type": "tool_result", "tool_use_id": m.ToolCallID, "content": contentText(m.Content),
+	}
+	b, _ := json.Marshal([]map[string]any{block})
+	return json.RawMessage(b)
+}
+
+// ---- response types ----
+
+// anthropicResponse is the Anthropic /v1/messages response.
+type anthropicResponse struct {
+	Content    []anthropicBlock `json:"content"`
+	StopReason string           `json:"stop_reason"`
+	Usage      anthropicUsage   `json:"usage"`
 }
 
 type anthropicUsage struct {
@@ -131,21 +320,34 @@ func mapStopReason(s string) string {
 	}
 }
 
-// fromAnthropic translates an Anthropic response back to an OpenAI response.
+// fromAnthropic translates an Anthropic response back to an OpenAI response,
+// including tool_use blocks.
 func fromAnthropic(model string, resp *anthropicResponse) *openAIChatResponse {
-	var b strings.Builder
-	for _, c := range resp.Content {
-		if c.Type == "text" {
-			b.WriteString(c.Text)
+	var text strings.Builder
+	var toolCalls []openAIToolCall
+	for _, b := range resp.Content {
+		switch b.Type {
+		case "text":
+			text.WriteString(b.Text)
+		case "tool_use":
+			args := string(b.Input)
+			if len(b.Input) > 0 && args == "" {
+				args = "{}"
+			}
+			tc := openAIToolCall{ID: b.ID, Type: "function"}
+			tc.Function.Name = b.Name
+			tc.Function.Arguments = args
+			toolCalls = append(toolCalls, tc)
 		}
 	}
+	msg := openAIMessage{Role: "assistant", Content: json.RawMessage(mustJSONString(text.String())), ToolCalls: toolCalls}
 	out := &openAIChatResponse{
 		ID:     "chatcmpl-" + model,
 		Object: "chat.completion",
 		Model:  model,
 		Choices: []openAIChoice{{
 			Index:        0,
-			Message:      openAIMessage{Role: "assistant", Content: b.String()},
+			Message:      msg,
 			FinishReason: mapStopReason(resp.StopReason),
 		}},
 		Usage: openAIUsage{
@@ -157,24 +359,28 @@ func fromAnthropic(model string, resp *anthropicResponse) *openAIChatResponse {
 	return out
 }
 
+func mustJSONString(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b)
+}
+
 // ---- streaming ----
 
 // anthropicStreamEvent is one SSE event from Anthropic's stream.
 type anthropicStreamEvent struct {
 	Type  string `json:"type"`
+	Index int    `json:"index"`
 	Delta struct {
-		Type       string `json:"type"`
-		Text       string `json:"text"`
-		StopReason string `json:"stop_reason"`
+		Type        string `json:"type"`
+		Text        string `json:"text"`
+		PartialJSON string `json:"partial_json"`
+		StopReason  string `json:"stop_reason"`
 	} `json:"delta"`
 	ContentBlock struct {
 		Type string `json:"type"`
+		ID   string `json:"id"`
+		Name string `json:"name"`
 	} `json:"content_block"`
-}
-
-// writeOpenAIStreamStart writes the first OpenAI SSE chunk (role).
-func writeOpenAIStreamStart(w http.ResponseWriter, model string) {
-	writeOpenAIChunk(w, model, openAIMessage{Role: "assistant"}, "")
 }
 
 // writeOpenAIChunk writes one OpenAI SSE chunk.
@@ -196,19 +402,32 @@ func finishOrNil(finish string) any {
 	return finish
 }
 
+// writeOpenAIToolChunk writes an OpenAI chunk carrying a tool_calls delta.
+func writeOpenAIToolChunk(w http.ResponseWriter, model string, index int, tc map[string]any, finish string) {
+	chunk := map[string]any{
+		"id": "chatcmpl-" + model, "object": "chat.completion.chunk", "model": model,
+		"choices": []map[string]any{{
+			"index": 0, "delta": map[string]any{"tool_calls": []map[string]any{tc}},
+			"finish_reason": finishOrNil(finish),
+		}},
+	}
+	b, _ := json.Marshal(chunk)
+	_, _ = w.Write([]byte("data: " + string(b) + "\n\n"))
+}
+
 // translateAnthropicStream reads an Anthropic SSE stream and writes the
-// equivalent OpenAI SSE stream to w. It returns the final stop reason.
+// equivalent OpenAI SSE stream (text and tool_use deltas) to w.
 func translateAnthropicStream(w http.ResponseWriter, body io.Reader, model string) (string, error) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
-	writeOpenAIStreamStart(w, model)
+	writeOpenAIChunk(w, model, openAIMessage{Role: "assistant"}, "")
 	if f, ok := w.(http.Flusher); ok {
 		f.Flush()
 	}
 
 	stop := "stop"
 	sc := bufio.NewScanner(body)
-	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
 	for sc.Scan() {
 		line := sc.Text()
 		if !strings.HasPrefix(line, "data:") {
@@ -223,17 +442,34 @@ func translateAnthropicStream(w http.ResponseWriter, body io.Reader, model strin
 			continue
 		}
 		switch ev.Type {
+		case "content_block_start":
+			if ev.ContentBlock.Type == "tool_use" {
+				writeOpenAIToolChunk(w, model, ev.Index, map[string]any{
+					"index": ev.Index, "id": ev.ContentBlock.ID, "type": "function",
+					"function": map[string]any{"name": ev.ContentBlock.Name, "arguments": ""},
+				}, "")
+			}
 		case "content_block_delta":
-			if ev.Delta.Type == "text_delta" && ev.Delta.Text != "" {
-				writeOpenAIChunk(w, model, openAIMessage{Content: ev.Delta.Text}, "")
-				if f, ok := w.(http.Flusher); ok {
-					f.Flush()
+			switch ev.Delta.Type {
+			case "text_delta":
+				if ev.Delta.Text != "" {
+					writeOpenAIChunk(w, model, openAIMessage{Content: json.RawMessage(mustJSONString(ev.Delta.Text))}, "")
+				}
+			case "input_json_delta":
+				if ev.Delta.PartialJSON != "" {
+					writeOpenAIToolChunk(w, model, ev.Index, map[string]any{
+						"index": ev.Index, "type": "function",
+						"function": map[string]any{"arguments": ev.Delta.PartialJSON},
+					}, "")
 				}
 			}
 		case "message_delta":
 			if ev.Delta.StopReason != "" {
 				stop = mapStopReason(ev.Delta.StopReason)
 			}
+		}
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
 		}
 	}
 	writeOpenAIChunk(w, model, openAIMessage{}, stop)
@@ -298,7 +534,7 @@ func (s *Server) serveOpenAICompat(w http.ResponseWriter, r *http.Request, provi
 		_, _ = translateAnthropicStream(w, resp.Body, req.Model)
 		prompt, completion = estimateTokens(anthropicBody)
 	} else {
-		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
 		if resp.StatusCode >= 300 {
 			entry.Status = resp.StatusCode
 			s.record(*entry)
