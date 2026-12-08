@@ -30,6 +30,10 @@ type OAuthConfig struct {
 	// AuthorizeURL is the browser authorization endpoint used by the login
 	// flow (authorization-code + PKCE). Empty means no interactive login.
 	AuthorizeURL string `json:"authorize_url,omitempty"`
+	// TokenJSON makes the token endpoint use a JSON body (and echo `state`)
+	// instead of the standard OAuth form-urlencoded body. Claude Code requires
+	// this; most other providers use form encoding.
+	TokenJSON bool `json:"token_json,omitempty"`
 	// ClientID is the OAuth client id used for the refresh grant.
 	ClientID string `json:"client_id"`
 	// Scope is optional and sent on refresh when non-empty.
@@ -88,8 +92,9 @@ func DefaultProviders() map[string]Provider {
 			Name: "claude-code", BaseURL: "https://claude.ai/api",
 			AuthHeader: "Authorization", AuthPrefix: "Bearer ",
 			OAuth: &OAuthConfig{
-				TokenURL:     "https://console.anthropic.com/v1/oauth/token",
+				TokenURL:     "https://platform.claude.com/v1/oauth/token",
 				AuthorizeURL: "https://claude.ai/oauth/authorize",
+				TokenJSON:    true,
 				ClientID:     claudeCodeClientID,
 				Scope:        "user:inference user:profile user:sessions:claude_code user:mcp_servers",
 			},

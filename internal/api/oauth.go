@@ -145,7 +145,7 @@ func (s *Server) serveOAuthLoopback(ln net.Listener, state string, ttl time.Dura
 			return
 		}
 		prov := oauthProvider(entry.Provider)
-		bundle, err := exchangeOAuthCode(r.Context(), prov.OAuth, code, entry.Redirect, entry.Verifier)
+		bundle, err := exchangeOAuthCode(r.Context(), prov.OAuth, code, entry.Redirect, entry.Verifier, state)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusUnauthorized)
 			return
@@ -176,19 +176,44 @@ type oauthTokenResponse struct {
 }
 
 // exchangeOAuthCode swaps the authorization code for an OAuth bundle (JSON).
-func exchangeOAuthCode(ctx context.Context, o *credentialbroker.OAuthConfig, code, redirect, verifier string) (string, error) {
-	form := url.Values{}
-	form.Set("grant_type", "authorization_code")
-	form.Set("code", code)
-	form.Set("redirect_uri", redirect)
-	form.Set("client_id", o.ClientID)
-	form.Set("code_verifier", verifier)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, o.TokenURL, strings.NewReader(form.Encode()))
+func exchangeOAuthCode(ctx context.Context, o *credentialbroker.OAuthConfig, code, redirect, verifier, state string) (string, error) {
+	var req *http.Request
+	var err error
+	if o.TokenJSON {
+		// Claude Code: the token endpoint expects a JSON body and requires the
+		// state echoed back (it ties the PKCE verifier to that state).
+		body := map[string]string{
+			"grant_type":    "authorization_code",
+			"code":          code,
+			"redirect_uri":  redirect,
+			"client_id":     o.ClientID,
+			"code_verifier": verifier,
+			"state":         state,
+		}
+		raw, _ := json.Marshal(body)
+		req, err = http.NewRequestWithContext(ctx, http.MethodPost, o.TokenURL, strings.NewReader(string(raw)))
+		if err == nil {
+			req.Header.Set("Content-Type", "application/json")
+		}
+	} else {
+		form := url.Values{}
+		form.Set("grant_type", "authorization_code")
+		form.Set("code", code)
+		form.Set("redirect_uri", redirect)
+		form.Set("client_id", o.ClientID)
+		form.Set("code_verifier", verifier)
+		req, err = http.NewRequestWithContext(ctx, http.MethodPost, o.TokenURL, strings.NewReader(form.Encode()))
+		if err == nil {
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+	}
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
+	// A recognisable User-Agent avoids Cloudflare bot-management 429s on
+	// platform.claude.com (Go's default UA is often rate-limited).
+	req.Header.Set("User-Agent", "dockweave-oauth/1.0")
 
 	client := &http.Client{Timeout: 60 * time.Second}
 	resp, err := client.Do(req)

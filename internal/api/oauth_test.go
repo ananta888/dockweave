@@ -71,7 +71,7 @@ func TestExchangeOAuthCode(t *testing.T) {
 	defer srv.Close()
 
 	o := oauthProviderConfigFixture(srv.URL)
-	bundle, err := exchangeOAuthCode(t.Context(), o, "the-code", "http://cb", "v")
+	bundle, err := exchangeOAuthCode(t.Context(), o, "the-code", "http://cb", "v", "the-state")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,42 @@ func TestExchangeOAuthCodeRejectsError(t *testing.T) {
 	}))
 	defer srv.Close()
 	o := oauthProviderConfigFixture(srv.URL)
-	if _, err := exchangeOAuthCode(t.Context(), o, "bad", "cb", "v"); err == nil {
+	if _, err := exchangeOAuthCode(t.Context(), o, "bad", "cb", "v", "the-state"); err == nil {
 		t.Fatal("expected error for HTTP 400")
+	}
+}
+
+// Claude Code's token endpoint expects a JSON body (not form-urlencoded) and
+// requires the state echoed back.
+func TestExchangeOAuthCodeJSON(t *testing.T) {
+	var gotCT, gotBody string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotCT = r.Header.Get("Content-Type")
+		b := make([]byte, 1024)
+		n, _ := r.Body.Read(b)
+		gotBody = string(b[:n])
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"access_token":"at","refresh_token":"rt","expires_in":3600}`))
+	}))
+	defer srv.Close()
+
+	o := oauthProviderConfigFixture(srv.URL)
+	o.TokenJSON = true
+	bundle, err := exchangeOAuthCode(t.Context(), o, "the-code", "http://cb", "v", "the-state")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(gotCT, "application/json") {
+		t.Fatalf("content-type = %q, want JSON", gotCT)
+	}
+	var m map[string]string
+	if err := json.Unmarshal([]byte(gotBody), &m); err != nil {
+		t.Fatalf("body is not JSON: %s", gotBody)
+	}
+	if m["grant_type"] != "authorization_code" || m["code"] != "the-code" || m["state"] != "the-state" || m["code_verifier"] != "v" {
+		t.Fatalf("json body = %v", m)
+	}
+	if bundle == "" {
+		t.Fatal("empty bundle")
 	}
 }
