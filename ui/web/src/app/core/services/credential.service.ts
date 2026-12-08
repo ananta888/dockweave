@@ -35,6 +35,12 @@ export class CredentialService {
     return this.api.enableDeepSeek(agentId, body);
   }
 
+  // Enable the translated Claude frontend (Anthropic subscription behind an
+  // OpenAI-compatible endpoint) on an opencode agent.
+  enableClaudeOpenAI(agentId: string, body: { credential: string; model: string; ttl: string }) {
+    return this.api.enableClaudeOpenAI(agentId, body);
+  }
+
   // Start a browser OAuth login (ChatGPT / Claude subscription); the caller
   // opens the returned authorize_url in a new tab. The callback stores the
   // OAuth bundle in the vault and redirects back to /credentials.

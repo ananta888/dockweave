@@ -142,6 +142,9 @@ export class ApiService {
   enableDeepSeek(id: string, body: { credential: string; model: string; ttl: string }): Observable<{ ok: boolean; provider: string; model: string; session_id: string; expires_at: string; config: string }> {
     return this.req(this.http.post<{ ok: boolean; provider: string; model: string; session_id: string; expires_at: string; config: string }>(`${this.base}/agents/${id}/provider/deepseek`, body));
   }
+  enableClaudeOpenAI(id: string, body: { credential: string; model: string; ttl: string }): Observable<{ ok: boolean; provider: string; model: string; session_id: string; expires_at: string; config: string }> {
+    return this.req(this.http.post<{ ok: boolean; provider: string; model: string; session_id: string; expires_at: string; config: string }>(`${this.base}/agents/${id}/provider/claude`, body));
+  }
   enableLocalProvider(id: string, body: { base_url: string; model: string; name?: string }): Observable<{ ok: boolean; provider: string; model: string; config: string }> {
     return this.req(this.http.post<{ ok: boolean; provider: string; model: string; config: string }>(`${this.base}/agents/${id}/provider/local`, body));
   }

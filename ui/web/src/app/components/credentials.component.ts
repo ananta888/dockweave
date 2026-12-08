@@ -101,27 +101,39 @@ import { BrokerRequestEntry } from '../core/models';
 
       <section>
         <h3>Provider aktivieren (opencode)</h3>
-        <p class="hint">Schreibt eine OpenAI-kompatible Provider-Config mit einem kurzlebigen <code>dws_</code>-Token ins Agenten-Memory. Der echte DeepSeek-Key bleibt im Vault.</p>
+        <p class="hint">Schreibt eine OpenAI-kompatible Provider-Config mit einem kurzlebigen <code>dws_</code>-Token ins Agenten-Memory. DeepSeek = API-Key; Claude = Abo hinter dem Übersetzer (Function Calling + Bilder).</p>
         <div class="form-grid">
           <label>Agent
             <select [(ngModel)]="providerAgent" name="pvAgent">
               @for (a of opencodeAgents(); track a.id) { <option [value]="a.name">{{ a.name }}</option> }
             </select>
           </label>
+          <label>Anbieter
+            <select [(ngModel)]="providerKind" name="pvKind" (ngModelChange)="onProviderKindChange()">
+              <option value="deepseek">DeepSeek (API-Key)</option>
+              <option value="claude">Claude (Abo)</option>
+            </select>
+          </label>
           <label>Credential
             <select [(ngModel)]="providerCredential" name="pvCred">
-              @for (s of secrets(); track s.name) { @if (s.provider === 'deepseek') { <option [value]="s.name">{{ s.name }}</option> } }
+              @for (s of secrets(); track s.name) { @if (s.provider === (providerKind === 'deepseek' ? 'deepseek' : 'claude-openai') || s.provider === 'claude-code') { <option [value]="s.name">{{ s.name }}</option> } }
             </select>
           </label>
           <label>Modell
             <select [(ngModel)]="providerModel" name="pvModel">
-              <option value="deepseek-flash">DeepSeek Flash</option>
-              <option value="deepseek-v4-pro">DeepSeek V4 Pro</option>
+              @if (providerKind === 'deepseek') {
+                <option value="deepseek-flash">DeepSeek Flash</option>
+                <option value="deepseek-v4-pro">DeepSeek V4 Pro</option>
+              } @else {
+                <option value="claude-sonnet-4-5">Claude Sonnet 4.5</option>
+                <option value="claude-opus-4-1">Claude Opus 4.1</option>
+                <option value="claude-haiku-4-5">Claude Haiku 4.5</option>
+              }
             </select>
           </label>
           <label>TTL <input [(ngModel)]="providerTTL" name="pvTTL" /></label>
         </div>
-        <button class="primary" (click)="enableDeepSeek()" [disabled]="busy() || !providerAgent || !providerCredential">DeepSeek in opencode aktivieren</button>
+        <button class="primary" (click)="enableProvider()" [disabled]="busy() || !providerAgent || !providerCredential">{{ providerKind === 'deepseek' ? 'DeepSeek' : 'Claude (Abo)' }} in opencode aktivieren</button>
         @if (providerResult(); as pr) {
           <div class="notice">Aktiviert: {{ pr.provider }}/{{ pr.model }} · Session {{ pr.session_id }} · gültig bis {{ pr.expires_at }}. Agent neu starten (oder Reload), damit OpenCode die Config lädt.</div>
         }
@@ -268,6 +280,7 @@ export class CredentialsComponent implements OnInit {
   mintTTL = '8h';
 
   providerAgent = '';
+  providerKind = 'deepseek';
   providerCredential = 'deepseek-main';
   providerModel = 'deepseek-flash';
   providerTTL = '8h';
@@ -384,15 +397,28 @@ export class CredentialsComponent implements OnInit {
     });
   }
 
-  enableDeepSeek(): void {
+  onProviderKindChange(): void {
+    // Reset credential/model defaults for the selected provider.
+    if (this.providerKind === 'claude') {
+      this.providerModel = 'claude-sonnet-4-5';
+      this.providerCredential = 'claude-main';
+    } else {
+      this.providerModel = 'deepseek-flash';
+      this.providerCredential = 'deepseek-main';
+    }
+  }
+
+  enableProvider(): void {
     if (!this.providerAgent || !this.providerCredential) return;
     this.busy.set(true);
     this.error.set('');
     this.message.set('');
     this.providerResult.set(null);
-    this.svc.enableDeepSeek(this.providerAgent, {
-      credential: this.providerCredential, model: this.providerModel, ttl: this.providerTTL,
-    }).subscribe({
+    const body = { credential: this.providerCredential, model: this.providerModel, ttl: this.providerTTL };
+    const call = this.providerKind === 'claude'
+      ? this.svc.enableClaudeOpenAI(this.providerAgent, body)
+      : this.svc.enableDeepSeek(this.providerAgent, body);
+    call.subscribe({
       next: r => {
         this.busy.set(false);
         this.providerResult.set(r);

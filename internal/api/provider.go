@@ -13,17 +13,65 @@ import (
 	"github.com/ananta888/dockweave/internal/credentialbroker"
 )
 
+// openAICompatSpec describes one OpenAI-compatible provider that the broker
+// exposes (a passthrough API like DeepSeek, or the translated Claude frontend).
+type openAICompatSpec struct {
+	brokerProvider string            // broker provider name (path segment)
+	providerName   string            // opencode provider key
+	displayName    string            // provider display name
+	defaultCred    string            // default credential name
+	defaultModel   string            // default model
+	models         map[string]string // model id -> display name
+}
+
+var deepseekSpec = openAICompatSpec{
+	brokerProvider: "deepseek",
+	providerName:   "dockweave-deepseek",
+	displayName:    "DeepSeek via DockWeave",
+	defaultCred:    "deepseek-main",
+	defaultModel:   "deepseek-flash",
+	models: map[string]string{
+		"deepseek-flash":  "DeepSeek Flash",
+		"deepseek-v4-pro": "DeepSeek V4 Pro",
+	},
+}
+
+var claudeOpenAISpec = openAICompatSpec{
+	brokerProvider: "claude-openai",
+	providerName:   "dockweave-claude",
+	displayName:    "Claude (Abo) via DockWeave",
+	defaultCred:    "claude-main",
+	defaultModel:   "claude-sonnet-4-5",
+	models: map[string]string{
+		"claude-sonnet-4-5": "Claude Sonnet 4.5",
+		"claude-opus-4-1":   "Claude Opus 4.1",
+		"claude-haiku-4-5":  "Claude Haiku 4.5",
+	},
+}
+
 // enableDeepSeek writes an OpenAI-compatible provider block into an opencode
 // agent's config. The agent receives only a short-lived dws_ session token;
 // the real DeepSeek key stays in the vault.
 func (s *Server) enableDeepSeek(w http.ResponseWriter, r *http.Request) {
+	s.enableOpenAICompatProvider(w, r, deepseekSpec)
+}
+
+// enableClaudeOpenAI writes the translated Claude frontend into an opencode
+// agent's config (the broker translates chat completions to Anthropic).
+func (s *Server) enableClaudeOpenAI(w http.ResponseWriter, r *http.Request) {
+	s.enableOpenAICompatProvider(w, r, claudeOpenAISpec)
+}
+
+// enableOpenAICompatProvider is the shared implementation of enableDeepSeek and
+// enableClaudeOpenAI: grant + mint a session + write the opencode provider block.
+func (s *Server) enableOpenAICompatProvider(w http.ResponseWriter, r *http.Request, spec openAICompatSpec) {
 	a, err := s.Agents.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
 	if a.Type != "opencode" {
-		writeErr(w, http.StatusBadRequest, "invalid", errors.New("DeepSeek provider activation supports opencode agents"))
+		writeErr(w, http.StatusBadRequest, "invalid", errors.New("provider activation supports opencode agents"))
 		return
 	}
 	if s.Broker == nil {
@@ -38,10 +86,10 @@ func (s *Server) enableDeepSeek(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
 	if req.Credential == "" {
-		req.Credential = "deepseek-main"
+		req.Credential = spec.defaultCred
 	}
 	if req.Model == "" {
-		req.Model = "deepseek-flash"
+		req.Model = spec.defaultModel
 	}
 	if req.TTL == "" {
 		req.TTL = "8h"
@@ -55,14 +103,14 @@ func (s *Server) enableDeepSeek(w http.ResponseWriter, r *http.Request) {
 	}
 	var grant *credentialbroker.Grant
 	for i := range grants {
-		if grants[i].Credential == req.Credential {
+		if grants[i].Credential == req.Credential && grants[i].Provider == spec.brokerProvider {
 			grant = &grants[i]
 			break
 		}
 	}
 	if grant == nil {
 		grant, err = s.Broker.AddGrant(r.Context(), credentialbroker.Grant{
-			Agent: agent, Credential: req.Credential, Provider: "deepseek",
+			Agent: agent, Credential: req.Credential, Provider: spec.brokerProvider,
 			Models: []string{"*"}, Limits: credentialbroker.DefaultLimits(),
 		})
 		if err != nil {
@@ -85,8 +133,7 @@ func (s *Server) enableDeepSeek(w http.ResponseWriter, r *http.Request) {
 	if err != nil || gateway == "" {
 		gateway = "172.17.0.1"
 	}
-	baseURL := OpenCodeBaseURL(gateway)
-	providerName := "dockweave-deepseek"
+	baseURL := OpenCodeBaseURL(gateway, spec.brokerProvider)
 
 	configPath := filepath.Join(paths.MemoryDir, ".config", "opencode", "opencode.json")
 	if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
@@ -101,20 +148,21 @@ func (s *Server) enableDeepSeek(w http.ResponseWriter, r *http.Request) {
 	if providers == nil {
 		providers = map[string]any{}
 	}
-	providers[providerName] = map[string]any{
+	models := map[string]any{}
+	for id, name := range spec.models {
+		models[id] = map[string]any{"name": name}
+	}
+	providers[spec.providerName] = map[string]any{
 		"npm":  "@ai-sdk/openai-compatible",
-		"name": "DeepSeek via DockWeave",
+		"name": spec.displayName,
 		"options": map[string]any{
 			"baseURL": baseURL,
 			"apiKey":  mint.Token,
 		},
-		"models": map[string]any{
-			"deepseek-flash":  map[string]any{"name": "DeepSeek Flash"},
-			"deepseek-v4-pro": map[string]any{"name": "DeepSeek V4 Pro"},
-		},
+		"models": models,
 	}
 	cfg["provider"] = providers
-	cfg["model"] = providerName + "/" + req.Model
+	cfg["model"] = spec.providerName + "/" + req.Model
 	out, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		s.fail(w, err)
@@ -136,7 +184,7 @@ func (s *Server) enableDeepSeek(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":         true,
-		"provider":   providerName,
+		"provider":   spec.providerName,
 		"model":      req.Model,
 		"session_id": mint.Session.ID,
 		"expires_at": mint.Session.ExpiresAt.Format(time.RFC3339),
@@ -144,10 +192,11 @@ func (s *Server) enableDeepSeek(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// OpenCodeBaseURL is exported for tests/documentation.
-func OpenCodeBaseURL(gateway string) string {
+// OpenCodeBaseURL builds the broker gateway URL for an OpenAI-compatible
+// provider. It is exported for tests/documentation.
+func OpenCodeBaseURL(gateway, brokerProvider string) string {
 	if strings.TrimSpace(gateway) == "" {
 		gateway = "172.17.0.1"
 	}
-	return fmt.Sprintf("http://%s:8787/p/deepseek", gateway)
+	return fmt.Sprintf("http://%s:8787/p/%s", gateway, brokerProvider)
 }

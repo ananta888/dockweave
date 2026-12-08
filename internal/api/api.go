@@ -282,6 +282,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/v1/monitor/providers", s.providers)
 	s.mux.HandleFunc("POST /api/v1/monitor/reports", s.submitReport)
 	s.mux.HandleFunc("POST /api/v1/agents/{id}/provider/deepseek", s.enableDeepSeek)
+	s.mux.HandleFunc("POST /api/v1/agents/{id}/provider/claude", s.enableClaudeOpenAI)
 	s.mux.HandleFunc("POST /api/v1/agents/{id}/provider/local", s.enableLocalProvider)
 	s.mux.HandleFunc("GET /api/v1/agents/{id}/instructions", s.getInstructions)
 	s.mux.HandleFunc("PUT /api/v1/agents/{id}/instructions", s.putInstructions)
