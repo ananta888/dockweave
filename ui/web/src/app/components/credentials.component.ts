@@ -42,6 +42,7 @@ import { BrokerRequestEntry } from '../core/models';
               <div class="row">
                 <span class="mono">{{ s.name }}</span>
                 <span class="muted">{{ s.provider }}</span>
+                @if (isOAuth(s.provider)) { <span class="badge">OAuth</span> }
                 <span class="spacer"></span>
                 <span class="muted">{{ s.updated_at | date:'short' }}</span>
                 <button class="small danger" (click)="removeSecret(s)" [disabled]="busy()">delete</button>
@@ -127,6 +128,17 @@ import { BrokerRequestEntry } from '../core/models';
       </section>
 
       <section>
+        <h3>Abo / Subscription (OAuth)</h3>
+        <p class="hint">ChatGPT- und Claude-Abos direkt per Browser-Login verbinden. Das OAuth-Bundle landet write-only im Vault; der Broker refresht den Access-Token automatisch.</p>
+        <div class="form-grid">
+          <label class="wide">Credential-Name <input [(ngModel)]="oauthCredential" name="oauthCred" placeholder="z. B. claude-main / chatgpt-main" /></label>
+        </div>
+        <button class="primary" (click)="startOAuth('claude-code')" [disabled]="busy() || !oauthCredential.trim()">Mit Claude anmelden</button>
+        <button class="primary" style="margin-left:.5rem" (click)="startOAuth('codex-chatgpt')" [disabled]="busy() || !oauthCredential.trim()">Mit ChatGPT anmelden</button>
+        @if (oauthResult()) { <div class="notice">{{ oauthResult() }}</div> }
+      </section>
+
+      <section>
         <h3>Sessions</h3>
         <div class="list">
           @for (s of sessions(); track s.id) {
@@ -207,6 +219,7 @@ import { BrokerRequestEntry } from '../core/models';
     .row { display:flex; align-items:center; gap:.5rem; padding:.35rem 0; border-bottom:1px solid #21262d; font-size:.78rem; }
     .mono { font-family:ui-monospace, monospace; }
     .muted { color:#8b949e; font-size:.72rem; }
+    .badge { background:#1f2a3a; border:1px solid #316dca; color:#79c0ff; border-radius:10px; padding:0 .4rem; font-size:.64rem; }
     .spacer { flex:1; }
     .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.5rem; margin:.7rem 0; }
     .form-grid label { display:flex; flex-direction:column; gap:.2rem; font-size:.7rem; color:#8b949e; }
@@ -259,6 +272,9 @@ export class CredentialsComponent implements OnInit {
   providerModel = 'deepseek-flash';
   providerTTL = '8h';
   providerResult = signal<{ provider: string; model: string; session_id: string; expires_at: string } | null>(null);
+
+  oauthCredential = '';
+  oauthResult = signal('');
 
   readonly agents = computed(() => this.store.agents());
   readonly opencodeAgents = computed(() => this.store.agents().filter(a => a.type === 'opencode'));
@@ -391,6 +407,27 @@ export class CredentialsComponent implements OnInit {
     this.busy.set(true);
     this.svc.revokeSession(s.id).subscribe({
       next: () => { this.busy.set(false); this.message.set(`Session ${s.id} widerrufen.`); this.loadAll(); },
+      error: e => { this.busy.set(false); this.error.set(e.message ?? String(e)); },
+    });
+  }
+
+  // OAuth subscription providers (bundle stored in the vault, broker-refreshed).
+  isOAuth(provider: string): boolean {
+    return provider === 'codex-chatgpt' || provider === 'claude-code';
+  }
+
+  startOAuth(provider: string): void {
+    const name = this.oauthCredential.trim();
+    if (!name) return;
+    this.busy.set(true);
+    this.error.set('');
+    this.oauthResult.set('');
+    this.svc.oauthStart(provider, name).subscribe({
+      next: r => {
+        this.busy.set(false);
+        this.oauthResult.set(`Login für ${name} gestartet — Browser-Fenster geöffnet. Nach der Anmeldung wird das OAuth-Bundle im Vault abgelegt.`);
+        window.open(r.authorize_url, '_blank', 'noopener');
+      },
       error: e => { this.busy.set(false); this.error.set(e.message ?? String(e)); },
     });
   }

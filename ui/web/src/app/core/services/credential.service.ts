@@ -34,4 +34,11 @@ export class CredentialService {
   enableDeepSeek(agentId: string, body: { credential: string; model: string; ttl: string }) {
     return this.api.enableDeepSeek(agentId, body);
   }
+
+  // Start a browser OAuth login (ChatGPT / Claude subscription); the caller
+  // opens the returned authorize_url in a new tab. The callback stores the
+  // OAuth bundle in the vault and redirects back to /credentials.
+  oauthStart(provider: string, credential: string): Observable<{ authorize_url: string; state: string }> {
+    return this.api.oauthStart(provider, credential);
+  }
 }

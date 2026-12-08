@@ -153,6 +153,9 @@ export class ApiService {
   }
   usage(): Observable<AgentUsage[]> { return this.req(this.http.get<AgentUsage[]>(`${this.base}/usage`)); }
   credentialStatus(): Observable<CredentialStatus> { return this.req(this.http.get<CredentialStatus>(`${this.base}/credentials/status`)); }
+  oauthStart(provider: string, credential: string): Observable<{ authorize_url: string; state: string }> {
+    return this.req(this.http.get<{ authorize_url: string; state: string }>(`${this.base}/oauth/${provider}/start?credential=${encodeURIComponent(credential)}`));
+  }
   credentialSecrets(): Observable<CredentialSecret[]> { return this.req(this.http.get<CredentialSecret[]>(`${this.base}/credentials/secrets`)); }
   putCredentialSecret(name: string, provider: string, value: string): Observable<unknown> {
     return this.req(this.http.put(`${this.base}/credentials/secrets/${encodeURIComponent(name)}`, { provider, value }));
