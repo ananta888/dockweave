@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -19,11 +20,13 @@ import (
 	"github.com/ananta888/dockweave/internal/credentialbroker"
 )
 
-// OAuth subscription login (authorization-code + PKCE). The browser authorizes
-// the provider (ChatGPT / Claude) and the resulting OAuth bundle is stored in
-// the broker vault, exactly like `dockweave secret import-codex`, but without
-// the manual CLI step. In-flight logins live only in memory (short-lived), so a
-// daemon restart invalidates an unfinished login, never a stored credential.
+// OAuth subscription login (authorization-code + PKCE). The public OAuth
+// clients of ChatGPT Codex and Claude Code register only a loopback redirect
+// (http://localhost:{port}/callback), exactly like their own CLIs. We therefore
+// spin up a short-lived loopback listener on a random port, use it as the
+// redirect, and store the resulting OAuth bundle in the broker vault. In-flight
+// logins live only in memory; a daemon restart invalidates an unfinished login,
+// never a stored credential.
 
 // oauthLoginState is one in-flight OAuth login.
 type oauthLoginState struct {
@@ -71,19 +74,8 @@ func oauthProvider(name string) *credentialbroker.Provider {
 	return &p
 }
 
-// oauthRedirectURL builds the callback URL the browser returns to. The request
-// arrives through the web gateway, which preserves the Host header.
-func oauthRedirectURL(r *http.Request, provider string) string {
-	scheme := "http"
-	if r.Header.Get("X-Forwarded-Proto") != "" {
-		scheme = r.Header.Get("X-Forwarded-Proto")
-	} else if r.TLS != nil {
-		scheme = "https"
-	}
-	return scheme + "://" + r.Host + "/api/v1/oauth/" + provider + "/callback"
-}
-
-// oauthStart begins a browser login and returns the authorize URL.
+// oauthStart begins a browser login. It opens a loopback listener and returns
+// the authorize URL (the frontend opens it in a new tab).
 func (s *Server) oauthStart(w http.ResponseWriter, r *http.Request) {
 	provider := r.PathValue("provider")
 	prov := oauthProvider(provider)
@@ -106,13 +98,22 @@ func (s *Server) oauthStart(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "internal", err)
 		return
 	}
-	redirect := oauthRedirectURL(r, provider)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal", err)
+		return
+	}
+	port := ln.Addr().(*net.TCPAddr).Port
+	redirect := fmt.Sprintf("http://localhost:%d/callback", port)
+
 	oauthLogins.Lock()
 	oauthLogins.m[state] = oauthLoginState{
 		Provider: provider, Credential: credential, Verifier: verifier,
 		Redirect: redirect, Expires: time.Now().Add(oauthLoginTTL),
 	}
 	oauthLogins.Unlock()
+	go s.serveOAuthLoopback(ln, state, oauthLoginTTL)
 
 	q := url.Values{}
 	q.Set("response_type", "code")
@@ -128,40 +129,41 @@ func (s *Server) oauthStart(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// oauthCallback exchanges the authorization code and stores the OAuth bundle.
-func (s *Server) oauthCallback(w http.ResponseWriter, r *http.Request) {
-	provider := r.PathValue("provider")
-	prov := oauthProvider(provider)
-	if prov == nil {
-		http.Error(w, "unknown provider", http.StatusBadRequest)
-		return
-	}
-	state := r.URL.Query().Get("state")
-	code := r.URL.Query().Get("code")
-
-	oauthLogins.Lock()
-	entry, ok := oauthLogins.m[state]
-	delete(oauthLogins.m, state)
-	oauthLogins.Unlock()
-	if !ok || entry.Expires.Before(time.Now()) || code == "" {
-		http.Error(w, "invalid or expired login state", http.StatusBadRequest)
-		return
-	}
-
-	bundle, err := exchangeOAuthCode(r.Context(), prov.OAuth, code, entry.Redirect, entry.Verifier)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusUnauthorized)
-		return
-	}
-	if s.Broker == nil {
-		http.Error(w, "credential broker unavailable", http.StatusServiceUnavailable)
-		return
-	}
-	if err := s.Broker.PutSecret(r.Context(), entry.Credential, provider, bundle); err != nil {
-		http.Error(w, "store credential: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-	http.Redirect(w, r, "/credentials", http.StatusSeeOther)
+// serveOAuthLoopback serves the /callback endpoint of one login on a random
+// loopback port, then shuts down. The browser hits it directly (no gateway).
+func (s *Server) serveOAuthLoopback(ln net.Listener, state string, ttl time.Duration) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/callback", func(w http.ResponseWriter, r *http.Request) {
+		code := r.URL.Query().Get("code")
+		gotState := r.URL.Query().Get("state")
+		oauthLogins.Lock()
+		entry, ok := oauthLogins.m[gotState]
+		delete(oauthLogins.m, gotState)
+		oauthLogins.Unlock()
+		if !ok || entry.Expires.Before(time.Now()) || code == "" || gotState != state {
+			http.Error(w, "invalid or expired login state", http.StatusBadRequest)
+			return
+		}
+		prov := oauthProvider(entry.Provider)
+		bundle, err := exchangeOAuthCode(r.Context(), prov.OAuth, code, entry.Redirect, entry.Verifier)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusUnauthorized)
+			return
+		}
+		if s.Broker == nil {
+			http.Error(w, "credential broker unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		if err := s.Broker.PutSecret(r.Context(), entry.Credential, entry.Provider, bundle); err != nil {
+			http.Error(w, "store credential: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = fmt.Fprint(w, "<html><body style=\"font-family:sans-serif;padding:2rem\"><h3>Anmeldung erfolgreich</h3><p>Das OAuth-Bundle für <code>"+entry.Credential+"</code> wurde im Vault abgelegt. Du kannst dieses Fenster schließen.</p></body></html>")
+		go func() { _ = ln.Close() }()
+	})
+	srv := &http.Server{Handler: mux}
+	_ = srv.Serve(ln)
 }
 
 // oauthTokenResponse is the token-endpoint answer of the authorization-code grant.

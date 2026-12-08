@@ -51,17 +51,6 @@ func TestOAuthVerifierAndState(t *testing.T) {
 	}
 }
 
-func TestOAuthRedirectURL(t *testing.T) {
-	r := httptest.NewRequest(http.MethodGet, "http://localhost:8787/api/v1/oauth/claude-code/start", nil)
-	if got := oauthRedirectURL(r, "claude-code"); got != "http://localhost:8787/api/v1/oauth/claude-code/callback" {
-		t.Fatalf("redirect = %q", got)
-	}
-	r.Header.Set("X-Forwarded-Proto", "https")
-	if got := oauthRedirectURL(r, "claude-code"); !strings.HasPrefix(got, "https://") {
-		t.Fatalf("redirect = %q", got)
-	}
-}
-
 func TestExchangeOAuthCode(t *testing.T) {
 	var gotBody string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
