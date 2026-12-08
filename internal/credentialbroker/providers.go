@@ -21,6 +21,10 @@ type Provider struct {
 	// before injecting the access token. The secret value is a JSON bundle, not
 	// a bare key.
 	OAuth *OAuthConfig `json:"oauth,omitempty"`
+	// OpenAICompat exposes the provider behind an OpenAI-compatible frontend:
+	// the broker accepts /v1/chat/completions and translates it to the
+	// provider's native API (Anthropic Messages) and back.
+	OpenAICompat bool `json:"openai_compat,omitempty"`
 }
 
 // OAuthConfig describes how to authorize and refresh an OAuth credential bundle.
@@ -89,8 +93,24 @@ func DefaultProviders() map[string]Provider {
 			},
 		},
 		{
-			Name: "claude-code", BaseURL: "https://claude.ai/api",
+			Name: "claude-code", BaseURL: "https://api.anthropic.com",
 			AuthHeader: "Authorization", AuthPrefix: "Bearer ",
+			OAuth: &OAuthConfig{
+				TokenURL:     "https://platform.claude.com/v1/oauth/token",
+				AuthorizeURL: "https://claude.ai/oauth/authorize",
+				TokenJSON:    true,
+				ClientID:     claudeCodeClientID,
+				Scope:        "user:inference user:profile user:sessions:claude_code user:mcp_servers",
+			},
+		},
+		{
+			// Anthropic subscription behind an OpenAI-compatible frontend, for
+			// OpenAI-speaking harnesses (OpenCode). Same OAuth bundle as
+			// claude-code, but the broker translates chat completions to the
+			// Messages API and back.
+			Name: "claude-openai", BaseURL: "https://api.anthropic.com",
+			AuthHeader: "Authorization", AuthPrefix: "Bearer ",
+			OpenAICompat: true,
 			OAuth: &OAuthConfig{
 				TokenURL:     "https://platform.claude.com/v1/oauth/token",
 				AuthorizeURL: "https://claude.ai/oauth/authorize",

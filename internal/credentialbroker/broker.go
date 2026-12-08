@@ -237,6 +237,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
+	if provider.OpenAICompat {
+		s.serveOpenAICompat(w, r, provider, secret, body, grant, res, &committed, start, model, &entry)
+		return
+	}
+
 	target, err := buildTargetURL(provider, upstreamPath, r.URL.RawQuery)
 	if err != nil {
 		entry.Status = http.StatusBadRequest
