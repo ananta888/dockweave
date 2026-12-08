@@ -24,3 +24,6 @@ __pycache__/
 
 # Local agent evidence/scratch (oh-my-opencode)
 .omo/
+
+# bench.py run logs
+/deployments/paperclip/bench/results/*.log
