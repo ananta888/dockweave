@@ -97,9 +97,10 @@ docker compose exec dockweave dockweave agent create pod-01 \
 | `DOCKWEAVE_EGRESS_NFTABLES` | `false` | enforce broker-only egress with nftables |
 
 State lives in the volumes `/var/lib/dockweave` (registry, memories,
-workspaces), `/var/lib/docker` (inner images/containers) and `/run/dockweave`
-(sockets). Paperclip state is persisted under `/root/.config/paperclip`,
-`/root/.local/share/paperclip` and `/root/.paperclip`.
+workspaces, Paperclip data under `/var/lib/dockweave/paperclip`),
+`/var/lib/docker` (inner images/containers) and `/run/dockweave` (sockets).
+Paperclip runs as the unprivileged `paperclip` user (uid 1001) because its
+embedded PostgreSQL refuses root.
 
 ## Paperclip
 

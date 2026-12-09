@@ -98,9 +98,10 @@ docker compose exec dockweave dockweave agent create pod-01 \
 | `DOCKWEAVE_EGRESS_NFTABLES` | `false` | broker-only-Egress mit nftables erzwingen |
 
 Zustand liegt in den Volumes `/var/lib/dockweave` (Registry, Memories,
-Workspaces), `/var/lib/docker` (innere Images/Container) und `/run/dockweave`
-(Sockets). Paperclip-Zustand unter `/root/.config/paperclip`,
-`/root/.local/share/paperclip` und `/root/.paperclip`.
+Workspaces, Paperclip-Daten unter `/var/lib/dockweave/paperclip`),
+`/var/lib/docker` (innere Images/Container) und `/run/dockweave` (Sockets).
+Paperclip läuft als unprivilegierter Benutzer `paperclip` (UID 1001), weil
+sein eingebettetes PostgreSQL als root nicht startet.
 
 ## Paperclip
 

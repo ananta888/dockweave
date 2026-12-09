@@ -160,14 +160,37 @@ if [ "${DOCKWEAVE_WEB:-1}" = "1" ]; then
 fi
 
 if [ "${DOCKWEAVE_PAPERCLIP:-0}" = "1" ]; then
+  PC_UID="${DOCKWEAVE_PAPERCLIP_UID:-1001}"
+  PC_DIR="${DOCKWEAVE_PAPERCLIP_DATA_DIR:-$DATA_DIR/paperclip}"
   export PAPERCLIPAI_BIN="${PAPERCLIPAI_BIN:-$(command -v paperclipai || true)}"
   export DOCKWEAVE_CLI="${DOCKWEAVE_CLI:-$(command -v dockweave)}"
   export DOCKWEAVE_SOCKET="$RUN_DIR/dockweaved.sock"
   export DOCKWEAVE_HOST_WORKSPACE="${DOCKWEAVE_HOST_WORKSPACE:-/workspace}"
   export DOCKWEAVE_PAPERCLIP_HELPER_DIR="${DOCKWEAVE_PAPERCLIP_HELPER_DIR:-/opt/dockweave/deployments/paperclip}"
-  log "starting Paperclip (paperclipai run)"
-  # Best effort: a not-yet-onboarded Paperclip must not stop the control plane.
-  ( paperclipai run >>/var/log/paperclip.log 2>&1 || log "Paperclip exited; see /var/log/paperclip.log" ) &
+
+  if ! id -u paperclip >/dev/null 2>&1; then
+    useradd -u "$PC_UID" -m -s /bin/bash paperclip || true
+  fi
+  usermod -aG dockweave paperclip 2>/dev/null || true
+  mkdir -p "$PC_DIR" /var/log
+  chown -R "$PC_UID:$PC_UID" "$PC_DIR"
+
+  # Paperclip's embedded PostgreSQL refuses to run as root. Onboard and run
+  # as the unprivileged paperclip user; state stays in the data volume.
+  if [ ! -f "$PC_DIR/instances/default/config.json" ]; then
+    log "onboarding Paperclip as uid $PC_UID (timeout ${DOCKWEAVE_PAPERCLIP_ONBOARD_TIMEOUT:-120}s)"
+    timeout "${DOCKWEAVE_PAPERCLIP_ONBOARD_TIMEOUT:-120}" \
+      setpriv --reuid="$PC_UID" --regid="$PC_UID" --init-groups \
+      env HOME="$PC_DIR" "$PAPERCLIPAI_BIN" onboard --yes --data-dir "$PC_DIR" \
+        --bind lan --no-install-service \
+      >>/var/log/paperclip.log 2>&1 \
+      || log "Paperclip onboarding stopped; see /var/log/paperclip.log"
+  fi
+  log "starting Paperclip as uid $PC_UID"
+  ( setpriv --reuid="$PC_UID" --regid="$PC_UID" --init-groups \
+      env HOME="$PC_DIR" "$PAPERCLIPAI_BIN" run --data-dir "$PC_DIR" \
+      >>/var/log/paperclip.log 2>&1 \
+      || log "Paperclip exited; see /var/log/paperclip.log" ) &
 fi
 
 log "DockWeave is up (data=$DATA_DIR, web=${DOCKWEAVE_WEB_LISTEN:-0.0.0.0:8788})"

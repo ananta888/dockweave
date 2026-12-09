@@ -23,6 +23,7 @@ services:
       DOCKWEAVE_WEB: "1"
       DOCKWEAVE_WEB_LISTEN: "0.0.0.0:8788"
       DOCKWEAVE_PAPERCLIP: "${DOCKWEAVE_PAPERCLIP:-1}"
+      DOCKWEAVE_PAPERCLIP_ONBOARD_TIMEOUT: "30"
       DOCKWEAVE_AGENT_IMAGE: "dockweave/agent-runtime:local"
       DOCKWEAVE_BUILD_AGENT_IMAGE: "auto"
       # DOCKWEAVE_EGRESS_NFTABLES: "true"
@@ -33,9 +34,6 @@ services:
       - dockweave-state:/var/lib/dockweave
       - dockweave-docker:/var/lib/docker
       - dockweave-run:/run/dockweave
-      - paperclip-config:/root/.config/paperclip
-      - paperclip-data:/root/.local/share/paperclip
-      - paperclip-home:/root/.paperclip
       # Project directories the agents may use. The daemon registers paths
       # below /srv; inner agents bind them from this container's filesystem.
       # - /srv/projects:/srv/projects:rshared
@@ -50,6 +48,3 @@ volumes:
   dockweave-state:
   dockweave-docker:
   dockweave-run:
-  paperclip-config:
-  paperclip-data:
-  paperclip-home:

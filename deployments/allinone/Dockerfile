@@ -87,7 +87,9 @@ COPY deployments/allinone/entrypoint.sh /usr/local/bin/dockweave-entrypoint
 RUN chmod 0755 /usr/local/bin/dockweave-entrypoint \
  && chmod 0755 /opt/dockweave/deployments/paperclip/dockweave-run.sh \
  && groupadd -f dockweave \
- && mkdir -p /var/lib/dockweave /run/dockweave /etc/dockweave
+ && (id -u paperclip >/dev/null 2>&1 || useradd -u 1001 -m -s /bin/bash paperclip) \
+ && usermod -aG dockweave paperclip \
+ && mkdir -p /var/lib/dockweave /run/dockweave /etc/dockweave /var/log
 
 # Published ports: web UI (token) and Paperclip.
 EXPOSE 8788 3100
