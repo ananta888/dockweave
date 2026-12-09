@@ -513,3 +513,65 @@ a shared IdP. The UI MCP listener (`--mcp-listen 0.0.0.0:8791`) stays
 reachable from agent containers by design and is protected by its bearer
 token, which agents hold in their own MCP configuration.
 
+
+## SD-024 — Multi-harness members share one container (2026-12-09)
+
+**Context:** Operators want several harnesses (Claude Code, OpenCode, Codex)
+in one Docker container with separate install and memory directories. The
+normal model is one agent identity per container; grouping members shares the
+container, network namespace, PID namespace and `/workspace`.
+
+**Decision:**
+
+1. Members are **additional harness instances of one agent identity**, not new
+   identities. They get separate host directories
+   (`agents/<id>/members/<name>/{agent,memory}`) and separate container paths
+   (`/members/<name>/...`); `/workspace` stays shared on purpose.
+2. The container runs all members as the agent's configured UID/GID. Member
+   directories are chowned to that identity at start.
+3. Member commands run through a generated, read-only-mounted POSIX launcher
+   (`/run/dockweave/pod-init.sh`). It sets `HOME` per member and `exec`s the
+   exact argv; no shell interpolation of member arguments.
+4. Members share the agent's egress profile, grants and resource limits.
+   Credential grants remain per agent; a member does not get its own grant.
+5. Member grouping is **not** a security boundary between members: same UID
+   and PID namespace allow reading each other's mounts. Strict separation
+   requires one agent/container. The docs state this explicitly.
+6. `--runtime herdr` is not combined with members until a pane adapter exists.
+
+**Residual risk:** A compromised member can read another member's Git keys in
+its home and inspect its process memory. Operators who need hard separation
+must use separate agents. GitHub REST tokens stay outside all members via the
+broker (`github-api`); per-grant methods/paths/repos narrow the proxy.
+
+## SD-025 — All-in-one container runs a nested Docker daemon (2026-12-09)
+
+**Context:** Operators want the complete DockWeave stack (daemon, mount
+helper, broker, web UI, Paperclip, agents) from a single container. The
+container therefore needs its own Docker Engine; agents are containers of
+that nested daemon.
+
+**Decision:**
+
+1. `deployments/allinone/` ships one privileged container with Docker-in-
+   Docker. Agents stay inner containers, so the per-agent mount namespace,
+   grant, egress and broker model is unchanged.
+2. Agents never receive `/var/run/docker.sock`; only the control plane talks
+   to the nested daemon.
+3. The web gateway is published on loopback by default and stays token-
+   protected; the broker (`8787`) and Paperclip (`3100`) are not exposed to
+   untrusted networks.
+4. State lives in explicit volumes (`/var/lib/dockweave`, `/var/lib/docker`,
+   `/run/dockweave`). The nested daemon falls back from `overlay2` to `vfs`
+   and fails closed if neither works.
+5. Agent images (`dockweave/agent-runtime`) are non-root (UID 1000) and carry
+   Python 3.13, Node 24 and the harnesses; no credentials are baked in.
+6. A true "agents as processes" mode (no nested daemon) is explicitly not
+   part of this increment: it would drop the container isolation boundary.
+
+**Residual risk:** `privileged: true` gives the outer container host-root
+capabilities, including kernel-level escape surface. Treat it like a Docker
+host, restrict who can start it, and prefer the native install where a host
+is available. Nested storage and networking add another failure layer; the
+startup script logs dockerd failures and refuses to continue without a
+working daemon.
