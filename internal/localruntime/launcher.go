@@ -1,6 +1,8 @@
 package localruntime
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -21,6 +23,11 @@ type ProcessSpec struct {
 	UID      int
 	GID      int
 	Log      io.Writer
+	// HelperPath, when set, is executed instead of Command; HelperSpec is
+	// written to its stdin. The helper sets up mounts/confinement and starts
+	// the harness. In helper mode UID/GID are applied by the helper.
+	HelperPath string
+	HelperSpec *InitSpec
 }
 
 // Process is a started local harness.
@@ -36,12 +43,26 @@ type Process struct {
 // process is PID 1 in its PID namespace; callers that need reaping must wrap
 // it (a later milestone adds a supervisor/init).
 func Start(spec ProcessSpec) (*Process, error) {
-	if len(spec.Command) == 0 {
+	if len(spec.Command) == 0 && spec.HelperPath == "" {
 		return nil, errors.New("localruntime: command is required")
 	}
-	cmd := exec.Command(spec.Command[0], spec.Command[1:]...)
-	cmd.Dir = spec.Dir
-	cmd.Env = spec.Env
+	var cmd *exec.Cmd
+	if spec.HelperPath != "" {
+		if spec.HelperSpec == nil {
+			return nil, errors.New("localruntime: helper spec is required with a helper")
+		}
+		data, err := json.Marshal(spec.HelperSpec)
+		if err != nil {
+			return nil, fmt.Errorf("marshal helper spec: %w", err)
+		}
+		cmd = exec.Command(spec.HelperPath)
+		cmd.Stdin = bytes.NewReader(data)
+		cmd.Dir = spec.Dir
+	} else {
+		cmd = exec.Command(spec.Command[0], spec.Command[1:]...)
+		cmd.Dir = spec.Dir
+		cmd.Env = spec.Env
+	}
 	if spec.Log != nil {
 		cmd.Stdout = spec.Log
 		cmd.Stderr = spec.Log
@@ -62,10 +83,12 @@ func Start(spec ProcessSpec) (*Process, error) {
 		attr.GidMappings = []syscall.SysProcIDMap{{ContainerID: 0, HostID: os.Getgid(), Size: 1}}
 		attr.GidMappingsEnableSetgroups = false
 	} else {
-		if spec.UID <= 0 || spec.GID <= 0 {
-			return nil, errors.New("localruntime: rootful start requires a per-agent uid/gid")
+		if !spec.Rootless && spec.HelperPath == "" {
+			if spec.UID <= 0 || spec.GID <= 0 {
+				return nil, errors.New("localruntime: rootful start requires a per-agent uid/gid")
+			}
+			attr.Credential = &syscall.Credential{Uid: uint32(spec.UID), Gid: uint32(spec.GID)}
 		}
-		attr.Credential = &syscall.Credential{Uid: uint32(spec.UID), Gid: uint32(spec.GID)}
 	}
 	cmd.SysProcAttr = attr
 
