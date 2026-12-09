@@ -101,6 +101,7 @@ Programme (`cmd/`):
 - `dockweave` — CLI (cobra), inkl. `dockweave web` (Web-Gateway)
 - `dockweaved` — Daemon (unprivilegiert)
 - `dockweave-mountd` — privilegierter Mount-Helfer (nur `CAP_SYS_ADMIN`)
+- `dockweave-local-init` — Init/Confinement für lokale Agenten (Namespaces, Landlock, seccomp, Cap-Drop)
 - `dockweave-broker` — unprivilegierter Credential-Broker
 - `dockweave-ssh` — SSH-Wrapper für kurzlebige Broker-Zertifikate
 - `dockweave-aimonitor` — optionaler KI-Monitor-Agent
