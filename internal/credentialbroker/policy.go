@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -52,6 +53,19 @@ type Grant struct {
 	CreatedAt  time.Time  `json:"created_at"`
 	UpdatedAt  time.Time  `json:"updated_at"`
 	ExpiresAt  *time.Time `json:"expires_at,omitempty"`
+
+	// Methods restricts the HTTP methods a grant may use. Empty means no
+	// method restriction; "*" allows every method. Intended for non-LLM
+	// providers such as github-api, where "read-only" means GET/HEAD.
+	Methods []string `json:"methods,omitempty"`
+	// Paths restricts the upstream paths a grant may reach (prefix match on
+	// segment boundaries). Empty means no path restriction.
+	Paths []string `json:"paths,omitempty"`
+	// Repos restricts a grant to the GitHub REST repository endpoints
+	// /repos/{owner}/{repo}. When set, every request must be under one of
+	// the listed repositories; other paths (e.g. /graphql, /search) are
+	// denied so the repository scope cannot be bypassed.
+	Repos []string `json:"repos,omitempty"`
 }
 
 // Expired reports whether the grant is past its expiry.
@@ -74,6 +88,85 @@ func AllowsModel(model string) func([]string) bool {
 		}
 		return false
 	}
+}
+
+// normalizeGrantScope validates and canonicalizes the method/path/repo scope
+// so a malformed grant is rejected at creation instead of failing open later.
+func normalizeGrantScope(g *Grant) error {
+	for i, m := range g.Methods {
+		m = strings.ToUpper(strings.TrimSpace(m))
+		if m == "" || (m != "*" && strings.ContainsAny(m, " \t/\\")) {
+			return fmt.Errorf("invalid method %q", g.Methods[i])
+		}
+		g.Methods[i] = m
+	}
+	for _, p := range g.Paths {
+		if !strings.HasPrefix(p, "/") || strings.Contains(p, "\\") {
+			return fmt.Errorf("invalid path prefix %q (must start with /)", p)
+		}
+	}
+	for _, r := range g.Repos {
+		parts := strings.Split(r, "/")
+		if len(parts) != 2 || parts[0] == "" || parts[1] == "" ||
+			strings.ContainsAny(r, " \t\\") || parts[0] == "*" || parts[1] == "*" {
+			return fmt.Errorf("invalid repo %q (want owner/repo)", r)
+		}
+	}
+	return nil
+}
+
+// allowsRequest applies the grant's method/path/repo scope. An unset scope is
+// unrestricted (backwards compatible for LLM grants).
+func (g Grant) allowsRequest(method, upstream string) bool {
+	// Defense in depth: the gateway already cleans the path, but a scoped
+	// grant must never match a traversal form.
+	for _, seg := range strings.Split(upstream, "/") {
+		if seg == ".." || seg == "." {
+			return false
+		}
+	}
+	if len(g.Methods) > 0 {
+		m := strings.ToUpper(method)
+		ok := false
+		for _, allowed := range g.Methods {
+			if allowed == "*" || strings.EqualFold(allowed, m) {
+				ok = true
+				break
+			}
+		}
+		if !ok {
+			return false
+		}
+	}
+	if len(g.Repos) > 0 {
+		ok := false
+		for _, repo := range g.Repos {
+			if pathUnderRepo(upstream, repo) {
+				ok = true
+				break
+			}
+		}
+		if !ok {
+			return false
+		}
+	}
+	if len(g.Paths) > 0 && !isAllowedPath(upstream, g.Paths) {
+		return false
+	}
+	return true
+}
+
+// pathUnderRepo reports whether upstream is exactly "/repos/{owner}/{repo}" or
+// below it. GitHub owner/repo names are case-insensitive.
+func pathUnderRepo(upstream, repo string) bool {
+	prefix := "/repos/" + repo
+	if len(upstream) < len(prefix) {
+		return false
+	}
+	if !strings.EqualFold(upstream[:len(prefix)], prefix) {
+		return false
+	}
+	return len(upstream) == len(prefix) || upstream[len(prefix)] == '/'
 }
 
 type policyFile struct {
@@ -132,6 +225,9 @@ func (p *Policy) saveLocked() error {
 func (p *Policy) Add(g Grant) (Grant, error) {
 	if g.Agent == "" || g.Credential == "" || g.Provider == "" {
 		return Grant{}, errors.New("agent, credential and provider are required")
+	}
+	if err := normalizeGrantScope(&g); err != nil {
+		return Grant{}, err
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -210,8 +306,20 @@ func (p *Policy) Get(id string) (Grant, bool) {
 }
 
 // Match authorizes an agent to use provider/model. It returns the first
-// matching, unexpired grant or ErrDenied. There is no implicit allow.
+// matching, unexpired grant or ErrDenied. There is no implicit allow. Path and
+// method scope is not applied here; the gateway uses MatchRequest.
 func (p *Policy) Match(agent, provider, model string, now time.Time) (Grant, error) {
+	return p.match(agent, provider, "", "", model, now, false)
+}
+
+// MatchRequest authorizes an agent for one concrete request: provider, HTTP
+// method, upstream path and model. Method/path/repo scope is enforced here so
+// a grant cannot be used outside the window the operator allowed.
+func (p *Policy) MatchRequest(agent, provider, method, upstream, model string, now time.Time) (Grant, error) {
+	return p.match(agent, provider, method, upstream, model, now, true)
+}
+
+func (p *Policy) match(agent, provider, method, upstream, model string, now time.Time, applyScope bool) (Grant, error) {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
 	for _, g := range p.grants {
@@ -222,6 +330,9 @@ func (p *Policy) Match(agent, provider, model string, now time.Time) (Grant, err
 			continue
 		}
 		if !AllowsModel(model)(g.Models) {
+			continue
+		}
+		if applyScope && !g.allowsRequest(method, upstream) {
 			continue
 		}
 		return g, nil

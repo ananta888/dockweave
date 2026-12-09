@@ -84,7 +84,7 @@ func secretCmd() *cobra.Command {
 			fmt.Printf("stored %s (provider %s)\n", args[0], provider)
 		},
 	}
-	put.Flags().StringVar(&provider, "provider", "", "provider adapter (openrouter|openai|anthropic|deepseek|gemini|opencode|codex-chatgpt)")
+	put.Flags().StringVar(&provider, "provider", "", "provider adapter (openrouter|openai|anthropic|deepseek|gemini|opencode|github-api|codex-chatgpt)")
 	_ = put.MarkFlagRequired("provider")
 
 	list := &cobra.Command{
@@ -331,6 +331,10 @@ func credentialCmd() *cobra.Command {
 		promptUSD   float64
 		complUSD    float64
 		ttl         string
+		methods     string
+		paths       string
+		repos       string
+		readOnly    bool
 	)
 	grant := &cobra.Command{
 		Use:   "grant AGENT CREDENTIAL",
@@ -347,8 +351,13 @@ func credentialCmd() *cobra.Command {
 				expires = &t
 			}
 			modelList := splitCSV(models)
+			methodList := splitCSV(methods)
+			if readOnly {
+				methodList = []string{"GET", "HEAD"}
+			}
 			g, err := brokerAdminClient(adminSocket).AddGrant(ctx(), credentialbroker.Grant{
 				Agent: args[0], Credential: args[1], Models: modelList,
+				Methods: methodList, Paths: splitCSV(paths), Repos: splitCSV(repos),
 				ExpiresAt: expires,
 				Limits: credentialbroker.Limits{
 					MaxRequestsPerMinute: rpm, MaxConcurrent: concurrent,
@@ -364,6 +373,10 @@ func credentialCmd() *cobra.Command {
 			out(g, func(w *tabwriter.Writer) {
 				fmt.Fprintf(w, "GRANT\t%s\nAGENT\t%s\nCREDENTIAL\t%s\nPROVIDER\t%s\nMODELS\t%s\n",
 					g.ID, g.Agent, g.Credential, g.Provider, strings.Join(g.Models, ","))
+				if len(g.Methods) > 0 || len(g.Paths) > 0 || len(g.Repos) > 0 {
+					fmt.Fprintf(w, "METHODS\t%s\nPATHS\t%s\nREPOS\t%s\n",
+						strings.Join(g.Methods, ","), strings.Join(g.Paths, ","), strings.Join(g.Repos, ","))
+				}
 			})
 		},
 	}
@@ -380,6 +393,10 @@ func credentialCmd() *cobra.Command {
 	gf.Float64Var(&promptUSD, "prompt-usd-per-1k", 0, "prompt price per 1K tokens for cost estimates")
 	gf.Float64Var(&complUSD, "completion-usd-per-1k", 0, "completion price per 1K tokens for cost estimates")
 	gf.StringVar(&ttl, "ttl", "", "grant expiry (e.g. 24h)")
+	gf.StringVar(&methods, "methods", "", "comma-separated HTTP method allowlist (e.g. GET,POST; empty = any)")
+	gf.StringVar(&paths, "paths", "", "comma-separated upstream path prefixes (e.g. /repos/org/repo)")
+	gf.StringVar(&repos, "repos", "", "comma-separated owner/repo scopes; implies /repos/... only")
+	gf.BoolVar(&readOnly, "read-only", false, "allow only GET/HEAD requests")
 
 	var listAgent string
 	list := &cobra.Command{

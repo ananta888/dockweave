@@ -180,7 +180,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "unknown provider")
 		return
 	}
-	if !isAllowedPath(upstreamPath, s.cfg.AllowedPaths) {
+	allowedPaths := s.cfg.AllowedPaths
+	if len(provider.AllowedPaths) > 0 {
+		allowedPaths = provider.AllowedPaths
+	}
+	if !isAllowedPath(upstreamPath, allowedPaths) {
 		entry.Status, entry.Denied = http.StatusForbidden, true
 		s.record(entry)
 		writeError(w, http.StatusForbidden, "upstream path not allowed")
@@ -203,7 +207,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	grant, err := s.cfg.Policy.Match(sess.Agent, providerName, model, start)
+	grant, err := s.cfg.Policy.MatchRequest(sess.Agent, providerName, r.Method, upstreamPath, model, start)
 	if err != nil {
 		entry.Status, entry.Denied = http.StatusForbidden, true
 		s.record(entry)

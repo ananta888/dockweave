@@ -212,6 +212,29 @@ Broker am Docker-Bridge-Gateway, stündlicher Timer mit
 `/memory/.config/dockweave/codex-token`, Codex liest es über
 `model_providers.*.auth.command`.
 
+## GitHub-API (`github-api`)
+
+Ein GitHub-Token zentral im Vault, pro Agent eng zugeschnitten; der Agent hält
+nur ein `dws_…`-Session-Token.
+
+```bash
+printf '%s' "$GITHUB_TOKEN" | dockweave secret put github-main --provider github-api
+dockweave credential grant claude-01 github-main \
+  --methods GET --repos acme/widgets --rpm 30 --ttl 2h
+dockweave broker session create claude-01 github-main --ttl 1h
+```
+
+- Upstream ist `https://api.github.com`; der Provider erlaubt `/repos`,
+  `/user`, `/rate_limit`, `/orgs`, `/search`.
+- `--methods GET,POST` bzw. `--read-only` beschränken die HTTP-Methoden.
+- `--repos owner/repo` begrenzt den Grant auf `/repos/{owner}/{repo}`. Andere
+  Pfade (`/graphql`, `/search`, …) werden abgelehnt, damit die Repo-Grenze
+  nicht umgangen werden kann.
+- `--paths` verengt zusätzlich (Präfix auf Segmentgrenzen).
+- Der echte Token bleibt im Vault; Agent-Requests tragen das `dws_…`-Token.
+- SSH-Deploy-Keys bleiben der Git-Transport; dieser Grant deckt die GitHub-
+  REST-API ab (PRs, Issues, Checks, `gh`).
+
 ## Operator-CLI
 
 ```bash

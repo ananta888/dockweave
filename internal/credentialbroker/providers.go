@@ -25,6 +25,11 @@ type Provider struct {
 	// the broker accepts /v1/chat/completions and translates it to the
 	// provider's native API (Anthropic Messages) and back.
 	OpenAICompat bool `json:"openai_compat,omitempty"`
+	// AllowedPaths overrides the global gateway path allowlist for this
+	// provider (prefix match). Nil keeps the global list; an entry "/"
+	// allows every path. Providers whose surface is not an LLM API (e.g.
+	// github-api) use this instead of widening the global default.
+	AllowedPaths []string `json:"allowed_paths,omitempty"`
 }
 
 // OAuthConfig describes how to authorize and refresh an OAuth credential bundle.
@@ -76,6 +81,14 @@ func DefaultProviders() map[string]Provider {
 		{Name: "anthropic", BaseURL: "https://api.anthropic.com/v1", AuthHeader: "x-api-key"},
 		{Name: "gemini", BaseURL: "https://generativelanguage.googleapis.com/v1beta", AuthHeader: "x-goog-api-key"},
 		{Name: "github", BaseURL: "https://api.githubcopilot.com", AuthHeader: "Authorization", AuthPrefix: "Bearer "},
+		{
+			// GitHub REST API (api.github.com), not the Copilot backend above.
+			// The provider allowlist is deliberately narrow; per-grant
+			// Methods/Paths/Repos narrow it further.
+			Name: "github-api", BaseURL: "https://api.github.com",
+			AuthHeader: "Authorization", AuthPrefix: "Bearer ",
+			AllowedPaths: []string{"/repos", "/user", "/rate_limit", "/orgs", "/search"},
+		},
 		{Name: "opencode", BaseURL: "https://opencode.ai/zen/v1", AuthHeader: "Authorization", AuthPrefix: "Bearer "},
 		{
 			Name: "codex-chatgpt", BaseURL: "https://chatgpt.com/backend-api/codex",
@@ -144,6 +157,11 @@ func validateProvider(p Provider) error {
 	for k := range p.Headers {
 		if err := validateHeaderName(k); err != nil {
 			return fmt.Errorf("provider %q: %w", p.Name, err)
+		}
+	}
+	for _, path := range p.AllowedPaths {
+		if !strings.HasPrefix(path, "/") {
+			return fmt.Errorf("provider %q: allowed_paths entry %q must start with /", p.Name, path)
 		}
 	}
 	if p.OAuth != nil {

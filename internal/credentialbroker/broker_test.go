@@ -357,3 +357,84 @@ func TestBrokerRequiresModelForCompletion(t *testing.T) {
 		t.Fatalf("status = %d, want 400 (model required)", got)
 	}
 }
+
+func TestBrokerGithubScopeEnforced(t *testing.T) {
+	var calls int
+	var gotAuth string
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		gotAuth = r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	}))
+	defer fake.Close()
+
+	dir := t.TempDir()
+	v, err := credentialvault.Create(filepath.Join(dir, "vault.json"), "test passphrase 123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = v.Close() })
+	if err := v.Put("github-main", "github-api", "real-github-token"); err != nil {
+		t.Fatal(err)
+	}
+	pol, err := OpenPolicy(filepath.Join(dir, "policy.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := pol.Add(Grant{
+		Agent: "agent-a", Credential: "github-main", Provider: "github-api",
+		Models: []string{"*"}, Methods: []string{"GET"}, Repos: []string{"acme/widgets"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sess, err := OpenSessions(filepath.Join(dir, "sessions.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, _, err := sess.Mint("agent-a", g.ID, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bud, err := OpenBudget(filepath.Join(dir, "budget.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv, err := NewServer(Config{
+		Vault: v, Policy: pol, Sessions: sess, Budget: bud, AllowInsecureHTTP: true,
+		Providers: map[string]Provider{"github-api": {
+			Name: "github-api", BaseURL: fake.URL,
+			AuthHeader: "Authorization", AuthPrefix: "Bearer ",
+			AllowedPaths: []string{"/repos", "/user"},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &fixture{broker: srv, policy: pol, sessions: sess, budget: bud, token: token, grant: g, vault: v}
+
+	if got := f.do(t, http.MethodGet, "/p/github-api/repos/acme/widgets/pulls", "", nil).StatusCode; got != 200 {
+		t.Fatalf("in-scope GET status = %d, want 200", got)
+	}
+	if gotAuth != "Bearer real-github-token" {
+		t.Fatalf("upstream auth = %q, want injected token", gotAuth)
+	}
+	denied := []struct{ method, path string }{
+		{http.MethodPost, "/p/github-api/repos/acme/widgets/issues"},
+		{http.MethodGet, "/p/github-api/repos/acme/other"},
+		{http.MethodGet, "/p/github-api/user"},
+		{http.MethodGet, "/p/github-api/graphql"},
+	}
+	for _, c := range denied {
+		if got := f.do(t, c.method, c.path, "", nil).StatusCode; got != http.StatusForbidden {
+			t.Errorf("%s %s status = %d, want 403", c.method, c.path, got)
+		}
+	}
+	if calls != 1 {
+		t.Fatalf("upstream called %d times, want 1", calls)
+	}
+	if strings.Contains(fmt.Sprint(srv.RecentRequests()), "real-github-token") {
+		t.Fatal("github token leaked into request log")
+	}
+}
