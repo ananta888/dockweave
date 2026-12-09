@@ -25,5 +25,8 @@ __pycache__/
 # Local agent evidence/scratch (oh-my-opencode)
 .omo/
 
+# Local deployment secrets (never commit)
+deployments/**/*.env
+
 # bench.py run logs
 /deployments/paperclip/bench/results/*.log

@@ -26,6 +26,11 @@ Jeder Agent erhält drei Bereiche:
 | `/memory` | Persistentes Langzeitgedächtnis (rw) | `/var/lib/dockweave/agents/<id>/memory` |
 | `/workspace` | Dynamische Projektfreigaben (`rslave`) | `/var/lib/dockweave/agents/<id>/workspace` |
 
+Optional können mehrere Harnesses als **Members** in *einem* Container laufen;
+jeder Member erhält eigene `/members/<name>/{agent,memory}`-Verzeichnisse,
+`/workspace` bleibt geteilt. Siehe
+[docs/multi-agent-container.de.md](docs/multi-agent-container.de.md).
+
 ## Schnellstart
 
 ### Automatische Installation (empfohlen)
@@ -92,6 +97,20 @@ Die Web-UI ist eine Angular-App, die `dockweave web` auf Loopback mit einem
 Zufallstoken ausliefert: Agentenliste links, volles Terminal/Chat,
 Konfiguration pro Agent, Projektzugriff, Memory und Analyse-Dashboard. Siehe
 [docs/web-ui.de.md](docs/web-ui.de.md).
+
+### Alles in einem Container
+
+Für Demos, CI oder ein Ein-Artefakt-Deployment betreibt
+`deployments/allinone/` den kompletten Stack (verschachteltes Docker, Daemon,
+Mount-Helfer, Broker, Web-UI, Paperclip, Python 3.13/Node 24, Harnesses) in
+einem privilegierten Container:
+
+```bash
+cd deployments/allinone && cp dockweave.env.example dockweave.env
+docker compose up -d --build
+```
+
+Siehe [deployments/allinone/README.de.md](deployments/allinone/README.de.md).
 
 ## Credential Vault & API-Broker (MVP)
 

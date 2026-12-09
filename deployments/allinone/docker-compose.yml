@@ -1,0 +1,55 @@
+# One-container DockWeave: control plane, Paperclip and agents in one place.
+#
+#   cd deployments/allinone
+#   cp dockweave.env.example dockweave.env   # chmod 600, set the vault passphrase
+#   docker compose up -d --build
+#
+# The container is privileged because it runs a nested Docker daemon (agents
+# are inner containers, so mounts/grants/egress keep working). See README.md.
+services:
+  dockweave:
+    build:
+      context: ../..
+      dockerfile: deployments/allinone/Dockerfile
+    image: dockweave/allinone:local
+    privileged: true
+    init: true
+    stop_grace_period: 45s
+    ports:
+      - "127.0.0.1:8788:8788"   # web UI (token-protected)
+      - "127.0.0.1:3100:3100"   # Paperclip
+    environment:
+      DOCKWEAVE_DIND: "1"
+      DOCKWEAVE_WEB: "1"
+      DOCKWEAVE_WEB_LISTEN: "0.0.0.0:8788"
+      DOCKWEAVE_PAPERCLIP: "${DOCKWEAVE_PAPERCLIP:-1}"
+      DOCKWEAVE_AGENT_IMAGE: "dockweave/agent-runtime:local"
+      DOCKWEAVE_BUILD_AGENT_IMAGE: "auto"
+      # DOCKWEAVE_EGRESS_NFTABLES: "true"
+    env_file:
+      - path: dockweave.env
+        required: false
+    volumes:
+      - dockweave-state:/var/lib/dockweave
+      - dockweave-docker:/var/lib/docker
+      - dockweave-run:/run/dockweave
+      - paperclip-config:/root/.config/paperclip
+      - paperclip-data:/root/.local/share/paperclip
+      - paperclip-home:/root/.paperclip
+      # Project directories the agents may use. The daemon registers paths
+      # below /srv; inner agents bind them from this container's filesystem.
+      # - /srv/projects:/srv/projects:rshared
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /run/dockweave/dockweaved.sock || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+volumes:
+  dockweave-state:
+  dockweave-docker:
+  dockweave-run:
+  paperclip-config:
+  paperclip-data:
+  paperclip-home:

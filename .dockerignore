@@ -1,0 +1,15 @@
+.git
+.gitignore
+**/node_modules
+ui/web/dist
+ui/web/.angular
+bin
+dist
+*.db
+*.db-wal
+*.db-shm
+*.log
+.env
+*.env
+HANDOFF.md
+todo/todo.*.json

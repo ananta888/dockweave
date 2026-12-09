@@ -21,6 +21,9 @@ project directories at runtime — without restarting containers.
 ## Why DockWeave?
 
 - Run Codex CLI, OpenCode, Claude Code, Gemini CLI, or custom agents side by side
+- Optionally run several harnesses in one container as **members** with separate
+  `/members/<name>/{agent,memory}` dirs (see
+  [docs/multi-agent-container.md](docs/multi-agent-container.md))
 - Each agent gets its own `/agent`, `/memory`, and `/workspace` mount areas
 - Share project directories dynamically (read-only or read-write) per agent
 - Monitor which agents write which files, detect conflicts in real time
@@ -112,6 +115,19 @@ The web UI is an Angular app served by `dockweave web` on loopback with a
 random token; it shows the agent list on the left, a full terminal/chat, the
 per-agent configuration, project access, memory and an analysis dashboard.
 See [docs/web-ui.md](docs/web-ui.md).
+
+### Everything in one container
+
+For demos, CI or a single-artifact deployment, `deployments/allinone/` runs
+the whole stack (nested Docker, daemon, mount helper, broker, web UI,
+Paperclip, Python 3.13/Node 24, harnesses) in one privileged container:
+
+```bash
+cd deployments/allinone && cp dockweave.env.example dockweave.env
+docker compose up -d --build
+```
+
+See [deployments/allinone/README.md](deployments/allinone/README.md).
 
 ## Credential vault & API broker (MVP)
 
