@@ -35,7 +35,8 @@
         "LB-001",
         "LB-002",
         "LB-003",
-        "LB-004"
+        "LB-004",
+        "LB-005"
       ],
       "status": "todo"
     },
@@ -43,6 +44,8 @@
       "id": "M1",
       "title": "Fundament: Modell, Persistenz, Backend-Schnittstelle",
       "task_ids": [
+        "LB-006",
+        "LB-007",
         "LB-010",
         "LB-011",
         "LB-012",
@@ -54,6 +57,7 @@
       "id": "M2",
       "title": "Lokale Prozess-Runtime (Namespaces, Confinement, Supervisor)",
       "task_ids": [
+        "LB-008",
         "LB-020",
         "LB-021",
         "LB-022",
@@ -225,6 +229,113 @@
       "verification_commands": []
     },
     {
+      "id": "LB-005",
+      "milestone": "M0",
+      "type": "docs",
+      "title": "Basis-Rootfs und Toolchain für lokale Agenten entscheiden",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "critical",
+      "progress_percent": 0,
+      "description": "Ohne Container-Image fehlt die Agenten-Rootfs. Optionen bewerten: (a) Host-Systempfade read-only binden plus per-Agent-Writable, (b) minimales Rootfs pro Agent (OCI-Image entpacken, overlay/reflink), (c) chroot/pivot_root in ein gemeinsames Base-Rootfs. Python/Node/Harnesse müssen verfügbar sein.",
+      "components": [
+        "docs/adr",
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "Optionen sind nach Isolation, Update-/Supply-Chain-Risiko und Aufwand verglichen.",
+        "Eine Variante ist entschieden und begründet (Default + optionaler Modus).",
+        "Python/Node/Harness-Verfügbarkeit und Update-Pfad sind geklärt.",
+        "Fehlendes/integritätsverletztes Rootfs führt fail closed."
+      ],
+      "depends_on": [
+        "LB-001",
+        "LB-002"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-006",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "UID/GID- und subuid-Allocator pro Agent",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Pro Agent eine stabile Identität vergeben: rootful aus einem reservierten System-UID-Bereich, rootless aus subuid/subgid mit newuidmap/newgidmap. Kollisionen, Persistenz, Freigabe und Cleanup regeln.",
+      "components": [
+        "internal/localruntime",
+        "internal/persistence",
+        "internal/agents"
+      ],
+      "acceptance_criteria": [
+        "Allocator ist persistent, kollisionsfrei und idempotent.",
+        "Rootful- und Rootless-Pfad sind getestet (inkl. newuidmap/newgidmap).",
+        "Fehlende Mapping-Werkzeuge verhindern den Start (fail closed).",
+        "Freigabe/Cleanup gibt IDs zurück und wird auditiert."
+      ],
+      "depends_on": [
+        "LB-004"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-007",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "Host-Fähigkeiten erkennen und Fail-closed-Policy",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Detektor für unprivileged userns, Landlock-ABI, seccomp, cgroup-v2-Delegation, netns-Werkzeuge und Kernelversion. Ergebnis als strukturierter Status; Start verweigern, wenn die gewählte Isolationsstufe nicht erreichbar ist.",
+      "components": [
+        "internal/localruntime",
+        "internal/api",
+        "cmd/dockweave"
+      ],
+      "acceptance_criteria": [
+        "Detektor liefert strukturierte Fähigkeiten inkl. Begründung.",
+        "Start mit nicht erreichbarer Isolationsstufe scheitert mit klarer Meldung.",
+        "Status ist über API/CLI sichtbar.",
+        "Tests decken fehlende Features und Skip/Fail-Semantik ab."
+      ],
+      "depends_on": [
+        "LB-002"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-008",
+      "milestone": "M2",
+      "type": "feature",
+      "title": "Basis-Rootfs materialisieren und read-only binden",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "critical",
+      "progress_percent": 0,
+      "description": "Gewählte Rootfs-Variante aus LB-005 umsetzen: Base-Rootfs bereitstellen, Systempfade read-only, per-Agent-Writable-Roots, Python/Node/Harnesse verfügbar. Kein Docker erforderlich.",
+      "components": [
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "Agent startet mit definiertem Rootfs und findet python, node und Harnesse.",
+        "Systempfade sind read-only; per-Agent-Roots beschreibbar.",
+        "Rootfs-Integrität wird geprüft (Hash/Version).",
+        "Tests decken fehlendes, beschädigtes und aktualisiertes Rootfs ab."
+      ],
+      "depends_on": [
+        "LB-005",
+        "LB-020"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
       "id": "LB-010",
       "milestone": "M1",
       "type": "feature",
@@ -353,6 +464,9 @@
         "Tests decken Symlink-, Hardlink- und Race-Versuche ab."
       ],
       "depends_on": [
+        "LB-006",
+        "LB-007",
+        "LB-008",
         "LB-010",
         "LB-012"
       ],
@@ -1072,6 +1186,10 @@
     "LB-001",
     "LB-002",
     "LB-004",
+    "LB-005",
+    "LB-006",
+    "LB-007",
+    "LB-008",
     "LB-010",
     "LB-012",
     "LB-020",
@@ -1085,9 +1203,9 @@
     "LB-072"
   ],
   "tasks_status_summary": {
-    "total": 35,
+    "total": 39,
     "by_status": {
-      "todo": 35,
+      "todo": 39,
       "in_progress": 0,
       "partial": 0,
       "blocked": 0,
@@ -1095,7 +1213,7 @@
     },
     "progress_percent_done": 0,
     "by_priority": {
-      "P0": 12,
+      "P0": 16,
       "P1": 16,
       "P2": 6,
       "P3": 1
@@ -1103,13 +1221,13 @@
     "by_risk": {
       "low": 1,
       "medium": 13,
-      "high": 14,
-      "critical": 7
+      "high": 16,
+      "critical": 9
     },
     "critical_path": {
-      "total": 14,
+      "total": 18,
       "done": 0,
-      "remaining": 14
+      "remaining": 18
     },
     "milestones": {
       "total": 8,
@@ -1120,16 +1238,16 @@
     }
   },
   "tasks_type_summary": {
-    "total": 35,
+    "total": 39,
     "by_type": {
       "docs": {
-        "total": 4,
+        "total": 5,
         "done": 0,
         "partial": 0,
         "blocked": 0,
         "progress_percent": 0,
         "by_status": {
-          "todo": 4,
+          "todo": 5,
           "in_progress": 0,
           "partial": 0,
           "blocked": 0,
@@ -1137,13 +1255,13 @@
         }
       },
       "feature": {
-        "total": 19,
+        "total": 22,
         "done": 0,
         "partial": 0,
         "blocked": 0,
         "progress_percent": 0,
         "by_status": {
-          "todo": 19,
+          "todo": 22,
           "in_progress": 0,
           "partial": 0,
           "blocked": 0,
@@ -1210,7 +1328,7 @@
   },
   "progress_summary": {
     "state": "planned",
-    "todo_remaining": 35,
+    "todo_remaining": 39,
     "in_progress": 0,
     "partial": 0,
     "blocked": 0,
@@ -1226,6 +1344,7 @@
     "Docker-in-Docker bleibt der Standard; dieses Backend ist ein explizites Opt-in.",
     "Die Reihenfolge M0->M2 ist der kritische Pfad: ohne Namespace-/Confinement-Grundlage kein lokaler Start.",
     "Sicherheitsgrenzen werden so weit wie möglich über Linux-Namespaces, Landlock, seccomp, cgroups und nftables nachgebildet; ein vollständiges Container-Äquivalent ist nicht das Ziel.",
+    "LB-005 (Rootfs/Toolchain), LB-006 (UID-Allocator) und LB-007 (Fähigkeiten/Fail-closed) sind entschiedungsrelevante Blocker vor LB-020; LB-008 materialisiert das Rootfs.",
     "Paperclip, Web/TUI und Gates werden erst nach der stabilen Runtime angebunden."
   ]
 }
