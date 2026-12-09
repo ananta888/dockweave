@@ -33,6 +33,7 @@ RUN mkdir -p /out \
  && go build -trimpath -ldflags "-s -w" -o /out/dockweaved             ./cmd/dockweaved \
  && go build -trimpath -ldflags "-s -w" -o /out/dockweave-mountd       ./cmd/dockweave-mountd \
  && go build -trimpath -ldflags "-s -w" -o /out/dockweave-broker       ./cmd/dockweave-broker \
+ && go build -trimpath -ldflags "-s -w" -o /out/dockweave-local-init    ./cmd/dockweave-local-init \
  && go build -trimpath -ldflags "-s -w" -o /out/dockweave-ssh          ./cmd/dockweave-ssh \
  && go build -trimpath -ldflags "-s -w" -o /out/dockweave-tui          ./cmd/dockweave-tui \
  && go build -trimpath -ldflags "-s -w" -o /out/dockweave-aimonitor    ./cmd/dockweave-aimonitor

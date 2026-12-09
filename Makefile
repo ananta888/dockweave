@@ -15,6 +15,7 @@ build:
 	$(GO) build $(GOFLAGS) -ldflags "-X main.version=$(VERSION)" -o $(BIN_DIR)/dockweave-tui ./cmd/dockweave-tui
 	$(GO) build $(GOFLAGS) -ldflags "-X main.version=$(VERSION)" -o $(BIN_DIR)/dockweaved ./cmd/dockweaved
 	$(GO) build $(GOFLAGS) -ldflags "-X main.version=$(VERSION)" -o $(BIN_DIR)/dockweave-broker ./cmd/dockweave-broker
+	$(GO) build $(GOFLAGS) -ldflags "-X main.version=$(VERSION)" -o $(BIN_DIR)/dockweave-local-init ./cmd/dockweave-local-init
 
 web:
 	cd ui/web && npm ci && npm run build
@@ -28,6 +29,7 @@ install: build
 	install -Dm755 $(BIN_DIR)/dockweave-tui $(HOME)/.local/bin/dockweave-tui
 	install -Dm755 $(BIN_DIR)/dockweaved $(HOME)/.local/bin/dockweaved
 	install -Dm755 $(BIN_DIR)/dockweave-broker $(HOME)/.local/bin/dockweave-broker
+	install -Dm755 $(BIN_DIR)/dockweave-local-init $(HOME)/.local/bin/dockweave-local-init
 	@echo "installed to $(HOME)/.local/bin (make sure it is on your PATH)"
 
 test: test-wrapper
