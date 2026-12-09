@@ -66,7 +66,7 @@
         "LB-025",
         "LB-026"
       ],
-      "status": "todo"
+      "status": "in_progress"
     },
     {
       "id": "M3",
@@ -263,7 +263,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "high",
-      "progress_percent": 70,
+      "progress_percent": 85,
       "description": "Pro Agent eine stabile Identität vergeben: rootful aus einem reservierten System-UID-Bereich, rootless aus subuid/subgid mit newuidmap/newgidmap. Kollisionen, Persistenz, Freigabe und Cleanup regeln.",
       "components": [
         "internal/localruntime",
@@ -287,10 +287,10 @@
       "milestone": "M1",
       "type": "feature",
       "title": "Host-Fähigkeiten erkennen und Fail-closed-Policy",
-      "status": "partial",
+      "status": "done",
       "priority": "P0",
       "risk": "high",
-      "progress_percent": 75,
+      "progress_percent": 100,
       "description": "Detektor für unprivileged userns, Landlock-ABI, seccomp, cgroup-v2-Delegation, netns-Werkzeuge und Kernelversion. Ergebnis als strukturierter Status; Start verweigern, wenn die gewählte Isolationsstufe nicht erreichbar ist.",
       "components": [
         "internal/localruntime",
@@ -369,7 +369,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "medium",
-      "progress_percent": 80,
+      "progress_percent": 90,
       "description": "Neue Spalten/Tabelle für Backend und LocalSpec; Migration versioniert. Konfigurationsschlüssel für Local-Root, User-Namespace-Policy und Feature-Flag.",
       "components": [
         "internal/persistence",
@@ -448,10 +448,10 @@
       "milestone": "M2",
       "type": "security",
       "title": "Pro-Agent-Verzeichnislayout und Pfad-Härtung",
-      "status": "todo",
+      "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 0,
+      "progress_percent": 50,
       "description": "Lokale Agenten bekommen `/var/lib/dockweave/local/<id>/{agent,memory,workspace,notes,run}` mit restriktiven Rechten und Eigentümer pro Agent. Jeder Zugriff läuft über kanonisierte Pfade und openat2(RESOLVE_BENEATH|NO_MAGICLINKS).",
       "components": [
         "internal/localruntime",
@@ -478,10 +478,10 @@
       "milestone": "M2",
       "type": "feature",
       "title": "Namespace-Launcher (user, mount, pid, uts, ipc)",
-      "status": "todo",
+      "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 0,
+      "progress_percent": 70,
       "description": "Agent-Prozess in eigenen Namespaces starten. Rootless über unprivileged user namespaces (newuidmap/newgidmap), rootful als Alternative. PID 1 im PID-Namespace ist ein kleiner Init/Reaper.",
       "components": [
         "internal/localruntime",
@@ -529,10 +529,10 @@
       "milestone": "M2",
       "type": "feature",
       "title": "Prozess-Supervisor: Spawn, Reaping, Signale, Logs, Recovery",
-      "status": "todo",
+      "status": "partial",
       "priority": "P0",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 40,
       "description": "Supervisor startet Harness-Prozesse im Namespace, reapet Zombies, implementiert Graceful-Stop/Force, begrenzt Logs und erkennt Abstürze. Zustand wird persistiert (PID, Startzeit, Namespace-Handle).",
       "components": [
         "internal/localruntime",
@@ -583,10 +583,10 @@
       "milestone": "M2",
       "type": "feature",
       "title": "Ressourcenlimits über cgroup v2, Fallback rlimits",
-      "status": "todo",
+      "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 60,
       "description": "CPU-, Memory- und PIDs-Limits pro Agent über cgroup v2 (delegiert). Wenn cgroups nicht verfügbar sind: rlimits als Fallback, aber nur wenn der Operator das explizit erlaubt; sonst fail closed.",
       "components": [
         "internal/localruntime"
@@ -608,10 +608,10 @@
       "milestone": "M2",
       "type": "security",
       "title": "Mount-Namespace: Agent/Memory/Workspace/Notes und Grants",
-      "status": "todo",
+      "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 0,
+      "progress_percent": 25,
       "description": "Im Mount-Namespace des Agenten nur die vorgesehenen Roots binden; Workspace-Grants ro/rw abbilden; Propagation so, dass neue Grants sichtbar werden, aber nie zum Host zurück. Entspricht der RO-Staging-Regel semantisch.",
       "components": [
         "internal/localruntime",
@@ -1205,13 +1205,13 @@
   "tasks_status_summary": {
     "total": 39,
     "by_status": {
-      "todo": 28,
+      "todo": 23,
       "in_progress": 0,
-      "partial": 4,
+      "partial": 8,
       "blocked": 0,
-      "done": 7
+      "done": 8
     },
-    "progress_percent_done": 25.9,
+    "progress_percent_done": 33.5,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1226,13 +1226,13 @@
     },
     "critical_path": {
       "total": 18,
-      "done": 6,
-      "remaining": 12
+      "done": 7,
+      "remaining": 11
     },
     "milestones": {
       "total": 8,
-      "todo": 6,
-      "in_progress": 1,
+      "todo": 5,
+      "in_progress": 2,
       "blocked": 0,
       "done": 1
     }
@@ -1259,13 +1259,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 18.6,
+        "progress_percent": 28.6,
         "by_status": {
-          "todo": 17,
+          "todo": 14,
           "in_progress": 0,
-          "partial": 4,
+          "partial": 6,
           "blocked": 0,
-          "done": 1
+          "done": 2
         }
       },
       "migration": {
@@ -1301,11 +1301,11 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 14.3,
+        "progress_percent": 25.0,
         "by_status": {
-          "todo": 6,
+          "todo": 4,
           "in_progress": 0,
-          "partial": 0,
+          "partial": 2,
           "blocked": 0,
           "done": 1
         }
@@ -1328,23 +1328,23 @@
   },
   "progress_summary": {
     "state": "in_progress",
-    "todo_remaining": 28,
+    "todo_remaining": 23,
     "in_progress": 0,
-    "partial": 4,
+    "partial": 8,
     "blocked": 0,
-    "done": 7
+    "done": 8
   },
   "execution_stage_summary": {
-    "current_milestone": "M1",
-    "next_action": "LB-006/007/011/013 im Agent-Lifecycle verdrahten (Config, Audit, Start-Gate), dann M2: LB-008/020 (Rootfs, Namespaces).",
+    "current_milestone": "M2",
+    "next_action": "LB-022/024/008: Landlock+seccomp, PTY/Exec und Base-Rootfs; danach laufende lokale Harnesses.",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
-    "M0 abgeschlossen: ADR 0004, Machbarkeitsmatrix, SD-026, Backend-/LocalSpec-Schnittstelle.",
-    "M1 teilweise: Modell, Persistenz, execution.Backend und CLI/API/SDK stehen; UID-Allocator und Fähigkeitsdetektor sind implementiert, aber noch nicht in den Agent-Lifecycle verdrahtet.",
-    "Lokale Agenten können angelegt werden, Start ist bewusst fail-closed ('not implemented') bis M2.",
-    "Host-Erkenntnis: Landlock ABI 7, cgroup v2, userns und slirp4netns vorhanden; newuidmap/newgidmap fehlen (rootless).",
-    "Docker bleibt Default; lokales Backend ist Opt-in."
+    "M0 abgeschlossen (ADR 0004, Matrix, SD-026).",
+    "M1: Modell/Persistenz/Interface/Config, UID-Allocator und Fähigkeits-Detektor stehen; lokale Agenten werden angelegt, Start bleibt fail-closed.",
+    "M2-Teil: Layout, namespace-basierter Launcher (Rootless getestet: PID 1 im Namespace) und cgroup-Manager sind implementiert.",
+    "Nächste Sicherheitsstufe: Landlock+seccomp, Mount-Namespace-Binds, Base-Rootfs, PTY/Exec und Supervisor-Reaping.",
+    "Host: Landlock ABI 7, cgroup v2, userns, slirp4netns; newuidmap/newgidmap fehlen (rootless)."
   ]
 }
