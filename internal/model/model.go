@@ -92,6 +92,50 @@ func ValidRuntime(r RuntimeType) bool {
 	return false
 }
 
+// BackendType selects how an agent is executed: as a Docker container
+// (default) or as a local process with Linux namespaces (ADR 0004).
+type BackendType string
+
+const (
+	BackendDocker BackendType = "docker"
+	BackendLocal  BackendType = "local"
+)
+
+// ValidBackend reports whether b is a known backend. Empty means docker.
+func ValidBackend(b BackendType) bool {
+	switch b {
+	case "", BackendDocker, BackendLocal:
+		return true
+	}
+	return false
+}
+
+// LocalSpec configures the local execution backend. It is ignored for
+// Docker agents. The zero value means "rootful, daemon defaults".
+type LocalSpec struct {
+	// Isolation is "rootful" (default) or "rootless".
+	Isolation string `json:"isolation,omitempty"`
+	// UID/GID are the per-agent identity. Zero means "allocate".
+	UID int `json:"uid,omitempty"`
+	GID int `json:"gid,omitempty"`
+	// Rootfs names the base rootfs version/path. Empty means the daemon
+	// default base rootfs.
+	Rootfs string `json:"rootfs,omitempty"`
+}
+
+// Validate checks the local spec. It is a no-op for the zero value.
+func (l LocalSpec) Validate() error {
+	switch l.Isolation {
+	case "", "rootful", "rootless":
+	default:
+		return fmt.Errorf("unsupported local isolation %q (allowed: rootful, rootless)", l.Isolation)
+	}
+	if l.UID < 0 || l.GID < 0 {
+		return errors.New("local uid/gid must not be negative")
+	}
+	return nil
+}
+
 // Continuity selects how the daemon supplies conversational context to an
 // agent through the OpenAI-compatible chat endpoint (/v1/chat/completions).
 type Continuity string
@@ -173,6 +217,11 @@ type Agent struct {
 	// Runtime selects the in-container runtime adapter (docker|herdr|paperclip).
 	// Empty means docker. See RuntimeType.
 	Runtime RuntimeType `json:"runtime,omitempty"`
+	// Backend selects how the agent is executed: docker (default) or local.
+	// See BackendType and ADR 0004.
+	Backend BackendType `json:"backend,omitempty"`
+	// Local configures the local backend. Ignored for docker agents.
+	Local LocalSpec `json:"local,omitempty"`
 	// Members are additional harness instances that share this agent's
 	// container. Each member gets its own /member/<name>/{agent,memory}
 	// mounts; the project /workspace is shared. Empty means a normal
@@ -227,6 +276,14 @@ func (a *Agent) Validate() error {
 	}
 	if !ValidRuntime(a.Runtime) {
 		return fmt.Errorf("unsupported runtime %q (allowed: docker, herdr, paperclip)", a.Runtime)
+	}
+	if !ValidBackend(a.Backend) {
+		return fmt.Errorf("unsupported backend %q (allowed: docker, local)", a.Backend)
+	}
+	if a.Backend == BackendLocal {
+		if err := a.Local.Validate(); err != nil {
+			return err
+		}
 	}
 	if !ValidContinuity(a.Continuity) {
 		return fmt.Errorf("unsupported continuity %q (allowed: daemon, harness, named, passthrough)", a.Continuity)

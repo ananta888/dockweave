@@ -308,3 +308,34 @@ func TestAgentMembersRoundTrip(t *testing.T) {
 		t.Fatalf("list members not persisted: %+v", list)
 	}
 }
+
+func TestAgentBackendRoundTrip(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "backend.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	a := &model.Agent{
+		ID: model.NewID("ag"), Name: "local", Type: "custom", Image: "img",
+		Backend:   model.BackendLocal,
+		Local:     model.LocalSpec{Isolation: "rootless", UID: 200123, GID: 200123, Rootfs: "v1"},
+		CreatedAt: time.Now(), UpdatedAt: time.Now(),
+	}
+	if err := st.CreateAgent(context.Background(), a); err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.GetAgent(context.Background(), a.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Backend != model.BackendLocal || got.Local.UID != 200123 || got.Local.Isolation != "rootless" {
+		t.Fatalf("backend not persisted: %+v", got)
+	}
+	list, err := st.ListAgents(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0].Backend != model.BackendLocal {
+		t.Fatalf("list backend not persisted: %+v", list)
+	}
+}

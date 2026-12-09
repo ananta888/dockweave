@@ -135,6 +135,8 @@ type AgentSpec struct {
 	NetworkProfile string              `json:"network_profile,omitempty"`
 	Runtime        string              `json:"runtime,omitempty"`
 	Continuity     string              `json:"continuity,omitempty"`
+	Backend        string              `json:"backend,omitempty"`
+	Local          model.LocalSpec     `json:"local,omitempty"`
 	Members        []model.AgentMember `json:"members,omitempty"`
 }
 

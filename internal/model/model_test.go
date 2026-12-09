@@ -94,3 +94,33 @@ func TestAgentMembersValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestBackendAndLocalSpecValidation(t *testing.T) {
+	base := func() *Agent { return &Agent{Name: "a", Image: "img", Type: "custom"} }
+	for _, b := range []BackendType{"", BackendDocker, BackendLocal} {
+		a := base()
+		a.Backend = b
+		if err := a.Validate(); err != nil {
+			t.Errorf("backend %q rejected: %v", b, err)
+		}
+	}
+	a := base()
+	a.Backend = "k8s"
+	if err := a.Validate(); err == nil {
+		t.Fatal("unknown backend accepted")
+	}
+	a = base()
+	a.Backend = BackendLocal
+	a.Local = LocalSpec{Isolation: "rootfull"}
+	if err := a.Validate(); err == nil {
+		t.Fatal("invalid isolation accepted")
+	}
+	a.Local = LocalSpec{Isolation: "rootless", UID: -1}
+	if err := a.Validate(); err == nil {
+		t.Fatal("negative uid accepted")
+	}
+	a.Local = LocalSpec{Isolation: "rootful", UID: 200001, GID: 200001, Rootfs: "v1"}
+	if err := a.Validate(); err != nil {
+		t.Fatalf("valid local spec rejected: %v", err)
+	}
+}

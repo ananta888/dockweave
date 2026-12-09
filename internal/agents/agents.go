@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,6 +15,7 @@ import (
 	agentadapters "github.com/ananta888/dockweave/integrations/agents"
 	"github.com/ananta888/dockweave/internal/agentconfig"
 	"github.com/ananta888/dockweave/internal/dockerclient"
+	"github.com/ananta888/dockweave/internal/execution"
 	"github.com/ananta888/dockweave/internal/memory"
 	"github.com/ananta888/dockweave/internal/model"
 	"github.com/ananta888/dockweave/internal/persistence"
@@ -38,21 +38,10 @@ type MountOps interface {
 	ValidateSource(path string) (string, error)
 }
 
-// DockerOps abstracts the Docker engine client (enables unit tests).
-// *dockerclient.Client implements it.
-type DockerOps interface {
-	EnsureImage(ctx context.Context, ref string, out io.Writer) error
-	EnsureNetwork(ctx context.Context, name string, internal bool) (string, error)
-	NetworkGateway(ctx context.Context, name string) (string, error)
-	NetworkInterface(ctx context.Context, name string) (string, error)
-	Create(ctx context.Context, spec dockerclient.ContainerSpec) (string, error)
-	Start(ctx context.Context, containerID string) error
-	Stop(ctx context.Context, containerID string, timeoutSec int) error
-	Remove(ctx context.Context, containerID string, force bool) error
-	FindByAgent(ctx context.Context, agentID string) (string, error)
-	State(ctx context.Context, containerID string) (string, error)
-	ExecOutput(ctx context.Context, containerID string, cmd []string) (string, error)
-}
+// DockerOps is the execution backend used by the service. Docker implements
+// it today; the local process backend (ADR 0004) will implement the same
+// contract. The name is kept for compatibility with existing fakes/tests.
+type DockerOps = execution.Backend
 
 // EgressOps enforces host-side egress for broker-only agents (optional). The
 // *egress.Manager implements it; nil disables nftables enforcement (the
@@ -1348,6 +1337,9 @@ func (s *Service) Start(ctx context.Context, idOrName, actor string) (*model.Age
 	a, err := s.Store.GetAgent(ctx, idOrName)
 	if err != nil {
 		return nil, err
+	}
+	if a.Backend == model.BackendLocal {
+		return nil, fmt.Errorf("local execution backend is not implemented yet (see docs/adr/0004-local-execution-backend.md)")
 	}
 	// Load env file secrets into the runtime spec (never persisted).
 	env, err := a.Env, error(nil)

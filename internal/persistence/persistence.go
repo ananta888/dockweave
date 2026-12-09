@@ -26,7 +26,7 @@ var ErrNotFound = errors.New("not found")
 // ErrConflict is returned on uniqueness violations (duplicate names, double grants).
 var ErrConflict = errors.New("conflict")
 
-const schemaVersion = 29
+const schemaVersion = 30
 
 var migrations = []string{
 	`CREATE TABLE IF NOT EXISTS agents (
@@ -471,6 +471,13 @@ var migrations = []string{
 		spec TEXT NOT NULL,
 		PRIMARY KEY(agent_id, name)
 	);`,
+	// 30: execution backend (docker|local) and local backend spec (JSON).
+	// A separate table keeps the migration idempotent for older-schema tests.
+	`CREATE TABLE IF NOT EXISTS agent_backend (
+		agent_id TEXT PRIMARY KEY,
+		backend TEXT NOT NULL DEFAULT 'docker',
+		local_spec TEXT NOT NULL DEFAULT '{}'
+	);`,
 }
 
 // Store is the DockWeave registry.
@@ -561,6 +568,9 @@ func (s *Store) CreateAgent(ctx context.Context, a *model.Agent) error {
 	if err == nil {
 		err = s.replaceMembers(ctx, a.ID, a.Members)
 	}
+	if err == nil {
+		err = s.replaceBackend(ctx, a.ID, a.Backend, a.Local)
+	}
 	if isUniqueErr(err) {
 		return fmt.Errorf("%w: agent name %q", ErrConflict, a.Name)
 	}
@@ -580,6 +590,9 @@ func (s *Store) GetAgent(ctx context.Context, idOrName string) (*model.Agent, er
 		return nil, err
 	}
 	if err := s.loadMembers(ctx, a); err != nil {
+		return nil, err
+	}
+	if err := s.loadBackend(ctx, a); err != nil {
 		return nil, err
 	}
 	return a, nil
@@ -651,6 +664,42 @@ func (s *Store) loadMembers(ctx context.Context, a *model.Agent) error {
 	return rows.Err()
 }
 
+func (s *Store) replaceBackend(ctx context.Context, agentID string, backend model.BackendType, local model.LocalSpec) error {
+	if backend == "" {
+		backend = model.BackendDocker
+	}
+	spec, err := json.Marshal(local)
+	if err != nil {
+		return fmt.Errorf("marshal local spec: %w", err)
+	}
+	_, err = s.db.ExecContext(ctx,
+		`INSERT INTO agent_backend(agent_id,backend,local_spec) VALUES(?,?,?)
+		 ON CONFLICT(agent_id) DO UPDATE SET backend=excluded.backend, local_spec=excluded.local_spec`,
+		agentID, string(backend), string(spec))
+	if err != nil {
+		return fmt.Errorf("store agent backend: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) loadBackend(ctx context.Context, a *model.Agent) error {
+	var backend, local string
+	err := s.db.QueryRowContext(ctx,
+		`SELECT backend, local_spec FROM agent_backend WHERE agent_id=?`, a.ID).Scan(&backend, &local)
+	if errors.Is(err, sql.ErrNoRows) {
+		a.Backend = model.BackendDocker
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("load agent backend: %w", err)
+	}
+	if backend == "" {
+		backend = string(model.BackendDocker)
+	}
+	a.Backend = model.BackendType(backend)
+	return json.Unmarshal([]byte(local), &a.Local)
+}
+
 // UpdateAgentConfig updates the mutable agent configuration (type, image,
 // command, uid/gid, runtime). Applied to the container at the next start.
 func (s *Store) UpdateAgentConfig(ctx context.Context, a *model.Agent) error {
@@ -664,7 +713,10 @@ func (s *Store) UpdateAgentConfig(ctx context.Context, a *model.Agent) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
-	return s.replaceMembers(ctx, a.ID, a.Members)
+	if err := s.replaceMembers(ctx, a.ID, a.Members); err != nil {
+		return err
+	}
+	return s.replaceBackend(ctx, a.ID, a.Backend, a.Local)
 }
 
 // UpdateAgentDir sets (or with an empty dir clears) the custom /agent
@@ -796,6 +848,9 @@ func (s *Store) ListAgents(ctx context.Context) ([]*model.Agent, error) {
 		if err := s.loadMembers(ctx, a); err != nil {
 			return nil, err
 		}
+		if err := s.loadBackend(ctx, a); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }
@@ -817,6 +872,9 @@ func (s *Store) UpdateAgentState(ctx context.Context, id string, state model.Age
 func (s *Store) DeleteAgent(ctx context.Context, id string) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM agent_members WHERE agent_id=?`, id); err != nil {
 		return fmt.Errorf("delete agent members: %w", err)
+	}
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM agent_backend WHERE agent_id=?`, id); err != nil {
+		return fmt.Errorf("delete agent backend: %w", err)
 	}
 	res, err := s.db.ExecContext(ctx, `DELETE FROM agents WHERE id=?`, id)
 	if err != nil {

@@ -19,6 +19,7 @@ import (
 	"github.com/ananta888/dockweave/internal/configio"
 	"github.com/ananta888/dockweave/internal/dispatch"
 	"github.com/ananta888/dockweave/internal/gateexec"
+	"github.com/ananta888/dockweave/internal/localruntime"
 	"github.com/ananta888/dockweave/internal/memory"
 	"github.com/ananta888/dockweave/internal/model"
 	"github.com/ananta888/dockweave/internal/monitor"
@@ -147,6 +148,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/v1/usage", s.usage)
 	s.mux.HandleFunc("GET /api/v1/agents", s.listAgents)
 	s.mux.HandleFunc("POST /api/v1/agents", s.createAgent)
+	s.mux.HandleFunc("GET /api/v1/local/capabilities", s.localCapabilities)
 	s.mux.HandleFunc("GET /api/v1/agents/{id}", s.getAgent)
 	s.mux.HandleFunc("DELETE /api/v1/agents/{id}", s.removeAgent)
 	s.mux.HandleFunc("POST /api/v1/agents/{id}/start", s.agentAction(s.Agents.Start))
@@ -355,10 +357,16 @@ type createAgentReq struct {
 	NetworkProfile string              `json:"network_profile"`
 	Runtime        string              `json:"runtime"`
 	Continuity     string              `json:"continuity"`
+	Backend        string              `json:"backend"`
+	Local          model.LocalSpec     `json:"local"`
 	Members        []model.AgentMember `json:"members"`
 	DisplayName    string              `json:"display_name"`
 	OrgUnit        string              `json:"org_unit"`
 	Role           string              `json:"role"`
+}
+
+func (s *Server) localCapabilities(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, localruntime.Detect())
 }
 
 func (s *Server) createAgent(w http.ResponseWriter, r *http.Request) {
@@ -378,6 +386,8 @@ func (s *Server) createAgent(w http.ResponseWriter, r *http.Request) {
 		NetworkProfile: model.NetworkProfile(req.NetworkProfile),
 		Runtime:        model.RuntimeType(req.Runtime),
 		Continuity:     model.Continuity(req.Continuity),
+		Backend:        model.BackendType(req.Backend),
+		Local:          req.Local,
 		Members:        req.Members,
 		DisplayName:    req.DisplayName, OrgUnit: req.OrgUnit, Role: req.Role,
 	}

@@ -47,7 +47,7 @@ func main() {
 	root.AddCommand(runCmd(), agentCmd(), workspaceCmd(), grantCmd(), mountCmd(), monitorCmd(), eventsCmd(), tuiCmd(), statusCmd(), memoryCmd(), mcpCmd(), configCmd(),
 		secretCmd(), credentialCmd(), brokerCmd(), egressCmd(), webCmd(),
 		objectiveCmd(), taskCmd(), focusCmd(), planCmd(), evidenceCmd(),
-		budgetCmd(), reviewCmd(), workEventCmd(), suggestCmd(), calendarCmd(), exportCmd(), pruneCmd(), gateCmd(), pipelineCmd(), ticketCmd())
+		budgetCmd(), reviewCmd(), workEventCmd(), suggestCmd(), calendarCmd(), exportCmd(), pruneCmd(), gateCmd(), pipelineCmd(), ticketCmd(), localCmd())
 	if err := root.Execute(); err != nil {
 		os.Exit(1)
 	}
@@ -121,6 +121,9 @@ func agentCmd() *cobra.Command {
 	f.StringVar(&spec.Type, "type", "custom", "agent type (codex|opencode|claude|hermes|antigravity|gemini|custom)")
 	f.StringVar(&spec.Image, "image", "", "container image (required)")
 	f.StringVar(&spec.Runtime, "runtime", "docker", "runtime adapter (docker|herdr|paperclip)")
+	f.StringVar(&spec.Backend, "backend", "docker", "execution backend (docker|local)")
+	f.StringVar(&spec.Local.Isolation, "local-isolation", "", "local backend isolation (rootful|rootless; empty = rootful)")
+	f.StringVar(&spec.Local.Rootfs, "local-rootfs", "", "local base rootfs name (empty = daemon default)")
 	f.StringVar(&spec.EnvFile, "env-file", "", "file with KEY=VALUE env (secrets)")
 	f.StringVar(&spec.NetworkMode, "network", "bridge", "network mode (bridge|none)")
 	f.StringVar(&spec.NetworkProfile, "profile", "", "egress profile (offline|broker-only|restricted-development|unrestricted-legacy)")
