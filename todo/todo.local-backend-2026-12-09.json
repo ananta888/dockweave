@@ -1,0 +1,1231 @@
+{
+  "$schema": "./todo.track.schema.json",
+  "version": "1.0",
+  "owner": "dockweave",
+  "track": "local-backend",
+  "created": "2026-12-09",
+  "updated": "2026-12-09",
+  "language": "de",
+  "purpose": "Ein zweites Execution-Backend, das Agenten als lokale Prozesse mit direkten Linux-Namespaces statt als Docker-Container betreibt (ohne Docker-in-Docker), und dabei die Sicherheitsgrenzen so weit wie möglich nachbildet.",
+  "goal": "Opt-in-Backend `local`: eigene Mount-/PID-/Netz-/User-Namespaces, Landlock+seccomp+Capability-Drop, cgroup-Limits, Egress-Profile und Broker-Anbindung, ohne einen inneren Docker-Daemon. Docker bleibt Default und unverändert.",
+  "status_scale": [
+    "todo",
+    "in_progress",
+    "partial",
+    "blocked",
+    "done"
+  ],
+  "priority_scale": [
+    "P0",
+    "P1",
+    "P2",
+    "P3"
+  ],
+  "risk_scale": [
+    "low",
+    "medium",
+    "high",
+    "critical"
+  ],
+  "milestones": [
+    {
+      "id": "M0",
+      "title": "Entscheidung und Design",
+      "task_ids": [
+        "LB-001",
+        "LB-002",
+        "LB-003",
+        "LB-004"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "M1",
+      "title": "Fundament: Modell, Persistenz, Backend-Schnittstelle",
+      "task_ids": [
+        "LB-010",
+        "LB-011",
+        "LB-012",
+        "LB-013"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "M2",
+      "title": "Lokale Prozess-Runtime (Namespaces, Confinement, Supervisor)",
+      "task_ids": [
+        "LB-020",
+        "LB-021",
+        "LB-022",
+        "LB-023",
+        "LB-024",
+        "LB-025",
+        "LB-026"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "M3",
+      "title": "Sessions, Harnesses, Members",
+      "task_ids": [
+        "LB-030",
+        "LB-031",
+        "LB-032",
+        "LB-033"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "M4",
+      "title": "Netz, Egress und Broker",
+      "task_ids": [
+        "LB-040",
+        "LB-041",
+        "LB-042",
+        "LB-043"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "M5",
+      "title": "Monitoring, Audit, Lifecycle",
+      "task_ids": [
+        "LB-050",
+        "LB-051",
+        "LB-052",
+        "LB-053"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "M6",
+      "title": "Paperclip, Web/TUI, Gates",
+      "task_ids": [
+        "LB-060",
+        "LB-061",
+        "LB-062"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "M7",
+      "title": "Sicherheitsvalidierung und Rollout",
+      "task_ids": [
+        "LB-070",
+        "LB-071",
+        "LB-072",
+        "LB-073",
+        "LB-074"
+      ],
+      "status": "todo"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "LB-001",
+      "milestone": "M0",
+      "type": "docs",
+      "title": "ADR: Local Execution Backend ohne Docker-in-Docker",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Entscheidung dokumentieren: Agenten laufen als Prozesse mit direkten Linux-Namespaces (user/mount/pid/uts/ipc/net) statt als Docker-Container. Enthält Bedrohungsmodell, was erreichbar ist, was nicht, Nicht-Ziele und die Wahl rootful vs. rootless.",
+      "components": [
+        "docs/adr",
+        "docs/security-decisions.md"
+      ],
+      "acceptance_criteria": [
+        "ADR (DE+EN) existiert mit Status accepted.",
+        "Bedrohungsmodell nennt Namespaces, Landlock, seccomp, cgroups und Egress als Grenzen.",
+        "Nicht-Ziele sind explizit (kein Kernel-Isolationsäquivalent, kein Schutz gegen Host-Root).",
+        "Entscheidung rootful/rootless und Fallback-Verhalten bei fehlenden Kernel-Features ist festgehalten."
+      ],
+      "depends_on": [],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-002",
+      "milestone": "M0",
+      "type": "docs",
+      "title": "Machbarkeitsmatrix Kernel/Userns/Landlock/cgroups",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Systematisch prüfen, welche Grenzen auf welchem Host reproduzierbar sind: unprivileged user namespaces, Landlock (>=5.13), seccomp, cgroup-v2-Delegation, netns/veth/nftables, pasta/slirp4netns, /proc-Sichtbarkeit.",
+      "components": [
+        "docs/adr",
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "Matrix je Feature: Mindest-Kernel, benötigte Sysctls/Capabilities, rootless möglich ja/nein.",
+        "Detektionsfunktion ist beschrieben, die zur Laufzeit fehlende Features fail-closed erkennt.",
+        "Nicht unterstützte Hosts werden mit klarer Meldung abgelehnt, nie still downgraded."
+      ],
+      "depends_on": [],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-003",
+      "milestone": "M0",
+      "type": "security",
+      "title": "Security-Entscheidung SD-026 und explizites Opt-in",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Der lokale Modus ist schwächer als Container. Er darf nie automatisch aktiv werden: explizites Opt-in pro Agent/Host, Audit-Event, Warnungen in CLI/UI/Doku.",
+      "components": [
+        "docs/security-decisions.md",
+        "internal/model",
+        "internal/agents"
+      ],
+      "acceptance_criteria": [
+        "SD-026 beschreibt Grenzen, Residualrisiken und Opt-in-Pflicht.",
+        "Agent-Start im lokalen Modus erzeugt ein Audit-Event mit Backend und Isolationsstufe.",
+        "Ohne explizites Opt-in bleibt Docker das Default-Backend.",
+        "CLI/UI zeigen bei lokalen Agenten eine sichtbare Warnung."
+      ],
+      "depends_on": [
+        "LB-001",
+        "LB-002"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-004",
+      "milestone": "M0",
+      "type": "docs",
+      "title": "Öffentliche Schnittstelle: Backend-Auswahl, LocalSpec, API/CLI",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "Design für `Agent.Backend` (docker|local), `LocalSpec` (Isolation, UID-Mapping, Netzwerk, Limits) und die CLI/API-Felder; Rückwärtskompatibilität und gemischter Betrieb.",
+      "components": [
+        "docs/adr",
+        "internal/model",
+        "pkg/sdk"
+      ],
+      "acceptance_criteria": [
+        "Feldnamen und JSON-Form sind dokumentiert und versioniert.",
+        "Default bleibt `docker`; bestehende Agenten ändern ihr Verhalten nicht.",
+        "Gemischter Betrieb (Docker- und lokale Agenten auf einem Daemon) ist als Ziel definiert.",
+        "CLI-Beispiele für `agent create --backend local` sind enthalten."
+      ],
+      "depends_on": [
+        "LB-001",
+        "LB-002"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-010",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "Modell: BackendType und LocalSpec inkl. Validierung",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "`model.BackendType` (docker|local) und `LocalSpec` ergänzen: Isolationsmodus (rootless|root), UID/GID-Mapping, Netzprofil, cgroup-Limits, Arbeitsverzeichnis. Struktur validieren, unbekannte Werte ablehnen.",
+      "components": [
+        "internal/model",
+        "pkg/sdk",
+        "internal/agents"
+      ],
+      "acceptance_criteria": [
+        "Modelle serialisieren stabil nach JSON und validieren unbekannte Backends/Modi.",
+        "LocalSpec hat sichere Defaults (kein Netz, keine Caps, eigenes Home).",
+        "Unit-Tests decken gültige/ungültige Kombinationen ab."
+      ],
+      "depends_on": [
+        "LB-004"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-011",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "Persistenz-Migration und Daemon-Konfiguration",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "Neue Spalten/Tabelle für Backend und LocalSpec; Migration versioniert. Konfigurationsschlüssel für Local-Root, User-Namespace-Policy und Feature-Flag.",
+      "components": [
+        "internal/persistence",
+        "internal/config"
+      ],
+      "acceptance_criteria": [
+        "Migration ist idempotent und auf bestehenden DBs getestet.",
+        "Create/Get/List/Update lesen und schreiben Backend+LocalSpec.",
+        "Konfiguration hat Defaults; unbekannte Werte verhindern den Start (fail closed).",
+        "Bestehende Agenten werden als `docker` migriert."
+      ],
+      "depends_on": [
+        "LB-010"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-012",
+      "milestone": "M1",
+      "type": "refactor",
+      "title": "ExecutionBackend-Schnittstelle extrahieren, Docker-Adapter",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Docker-spezifische Lifecycle-Aufrufe hinter ein Interface ziehen (`Create/Start/Stop/Remove/State/Exec/Logs/Stats`). Der bestehende Docker-Pfad wird zum ersten Adapter; Verhalten bleibt unverändert.",
+      "components": [
+        "internal/agents",
+        "internal/dockerclient",
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "Interface ist definiert und dokumentiert; Docker implementiert es vollständig.",
+        "`agents.Service` hängt nicht mehr direkt an `dockerclient.Client`.",
+        "Alle bestehenden Tests laufen unverändert grün.",
+        "Ein Fake-Backend kann für Unit-Tests eingesetzt werden."
+      ],
+      "depends_on": [
+        "LB-004"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-013",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "CLI/API/SDK: Backend wählen und anzeigen",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "`dockweave agent create --backend local`, Statusfelder `backend`, `isolation`, `pid`, `cgroup`; API/SDK entsprechend. Doku-Snippets.",
+      "components": [
+        "cmd/dockweave",
+        "internal/api",
+        "pkg/sdk",
+        "docs"
+      ],
+      "acceptance_criteria": [
+        "CLI kann Agenten mit beiden Backends anlegen; ungültige Werte werden abgelehnt.",
+        "`agent list/status` zeigt Backend und Isolationsstufe.",
+        "API/SDK-Felder sind rückwärtskompatibel (omitempty).",
+        "Ein Smoke-Test legt je einen Docker- und einen lokalen Agenten an."
+      ],
+      "depends_on": [
+        "LB-010",
+        "LB-012"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-020",
+      "milestone": "M2",
+      "type": "security",
+      "title": "Pro-Agent-Verzeichnislayout und Pfad-Härtung",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "critical",
+      "progress_percent": 0,
+      "description": "Lokale Agenten bekommen `/var/lib/dockweave/local/<id>/{agent,memory,workspace,notes,run}` mit restriktiven Rechten und Eigentümer pro Agent. Jeder Zugriff läuft über kanonisierte Pfade und openat2(RESOLVE_BENEATH|NO_MAGICLINKS).",
+      "components": [
+        "internal/localruntime",
+        "internal/mounts"
+      ],
+      "acceptance_criteria": [
+        "Layout wird atomar angelegt; Rechte 0700, Eigentümer korrekt.",
+        "Symlink-Planting im Projekt/Workspace kann nicht aus dem Agent-Root ausbrechen.",
+        "Pfadprüfung nutzt openat2 und lehnt `..`, Magic-Links und fremde Roots ab.",
+        "Tests decken Symlink-, Hardlink- und Race-Versuche ab."
+      ],
+      "depends_on": [
+        "LB-010",
+        "LB-012"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-021",
+      "milestone": "M2",
+      "type": "feature",
+      "title": "Namespace-Launcher (user, mount, pid, uts, ipc)",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "critical",
+      "progress_percent": 0,
+      "description": "Agent-Prozess in eigenen Namespaces starten. Rootless über unprivileged user namespaces (newuidmap/newgidmap), rootful als Alternative. PID 1 im PID-Namespace ist ein kleiner Init/Reaper.",
+      "components": [
+        "internal/localruntime",
+        "cmd/dockweaved"
+      ],
+      "acceptance_criteria": [
+        "Launcher erzeugt user/mount/pid/uts/ipc-Namespaces und mappt UID/GID korrekt.",
+        "Im PID-Namespace sieht der Agent keine Host-Prozesse.",
+        "Fehlende Userns-Unterstützung führt zu einem klaren Fehler (fail closed).",
+        "Kernel-/Sysctl-Anforderungen sind getestet und dokumentiert."
+      ],
+      "depends_on": [
+        "LB-020"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-022",
+      "milestone": "M2",
+      "type": "security",
+      "title": "Confinement: Landlock, seccomp, Capability-Drop, no-new-privs",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "critical",
+      "progress_percent": 0,
+      "description": "Dateisystemzugriff per Landlock auf die Agent-Roots und nötige Systempfade begrenzen; seccomp-Allowlist; alle Capabilities droppen; `no_new_privs`; Dumpable aus.",
+      "components": [
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "Schreibzugriff ist nur unter dem Agent-Root und explizit erlaubten Pfaden möglich.",
+        "Capability-Set ist leer; `no_new_privs` ist gesetzt.",
+        "seccomp blockiert mindestens Mount/Namespace-/Ptrace-Eskalationen im Agent.",
+        "Fehlendes Landlock/seccomp verhindert den Start im lokalen Modus."
+      ],
+      "depends_on": [
+        "LB-021"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-023",
+      "milestone": "M2",
+      "type": "feature",
+      "title": "Prozess-Supervisor: Spawn, Reaping, Signale, Logs, Recovery",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Supervisor startet Harness-Prozesse im Namespace, reapet Zombies, implementiert Graceful-Stop/Force, begrenzt Logs und erkennt Abstürze. Zustand wird persistiert (PID, Startzeit, Namespace-Handle).",
+      "components": [
+        "internal/localruntime",
+        "internal/agents"
+      ],
+      "acceptance_criteria": [
+        "Start/Stop/Restart sind idempotent und hinterlassen keine Zombies.",
+        "SIGTERM mit Grace, danach SIGKILL; Exit-Code und Signal werden berichtet.",
+        "Logs sind größenbegrenzt und über CLI/API abrufbar.",
+        "Daemon-Neustart erkennt laufende/verwaiste Prozesse ohne fremde Prozesse zu killen."
+      ],
+      "depends_on": [
+        "LB-021"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-024",
+      "milestone": "M2",
+      "type": "feature",
+      "title": "PTY, Attach und Exec ohne Docker",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Terminal-Socket und `exec` über den Supervisor: PTY erzeugen, Fenstergröße weiterreichen, stdin/stdout streamen, mehrere Sessions, sauberes Trennen. Ersetzt `docker exec`/Attach für lokale Agenten.",
+      "components": [
+        "internal/localruntime",
+        "internal/agentsession",
+        "internal/api",
+        "ui/tui"
+      ],
+      "acceptance_criteria": [
+        "`dockweave attach` und das Web-Terminal funktionieren mit lokalen Agenten.",
+        "Resize, Ctrl-C und Session-Trennung verhalten sich wie bei Docker.",
+        "Exec läuft im selben Namespace/UID-Kontext wie der Agent.",
+        "Ein abgebrochener Client blockiert den Agenten nicht."
+      ],
+      "depends_on": [
+        "LB-023"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-025",
+      "milestone": "M2",
+      "type": "feature",
+      "title": "Ressourcenlimits über cgroup v2, Fallback rlimits",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "CPU-, Memory- und PIDs-Limits pro Agent über cgroup v2 (delegiert). Wenn cgroups nicht verfügbar sind: rlimits als Fallback, aber nur wenn der Operator das explizit erlaubt; sonst fail closed.",
+      "components": [
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "cgroup v2 wird erkannt und Limits werden durchgesetzt (Test mit Speicher-/PID-Limit).",
+        "Fehlende Delegation führt zu klarer Fehlermeldung statt stillem Ignorieren.",
+        "rlimits-Fallback ist opt-in und dokumentiert.",
+        "Aufräumen entfernt die cgroup auch nach Absturz."
+      ],
+      "depends_on": [
+        "LB-023"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-026",
+      "milestone": "M2",
+      "type": "security",
+      "title": "Mount-Namespace: Agent/Memory/Workspace/Notes und Grants",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "critical",
+      "progress_percent": 0,
+      "description": "Im Mount-Namespace des Agenten nur die vorgesehenen Roots binden; Workspace-Grants ro/rw abbilden; Propagation so, dass neue Grants sichtbar werden, aber nie zum Host zurück. Entspricht der RO-Staging-Regel semantisch.",
+      "components": [
+        "internal/localruntime",
+        "internal/workspaces",
+        "internal/mounts"
+      ],
+      "acceptance_criteria": [
+        "Agent sieht nur /agent, /memory, /workspace, /notes und Systempfade.",
+        "rw/ro-Grants werden korrekt durchgesetzt; ro ist nicht durch Remount umgehbar.",
+        "Neue Grants erscheinen ohne Agent-Neustart (oder dokumentierter Reload).",
+        "Keine Mount-Propagation zum Host; Tests prüfen die Mount-Tabelle."
+      ],
+      "depends_on": [
+        "LB-020",
+        "LB-021"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-030",
+      "milestone": "M3",
+      "type": "feature",
+      "title": "Harness-Homes und Native-Session-Adapter",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "HOME pro Agent auf das lokale Memory-Root; nativeagent-Pfade (opencode service/session, codex thread/rollout, claude transcript) funktionieren gegen den lokalen Prozess statt `docker exec`.",
+      "components": [
+        "internal/nativeagent",
+        "internal/localruntime",
+        "internal/agents"
+      ],
+      "acceptance_criteria": [
+        "opencode, codex und claude starten und antworten über den lokalen Backend-Pfad.",
+        "Sessions überleben Supervisor-/Daemon-Neustarts.",
+        "Prompt-/Antwort-Extraktion ist für alle drei Harnesses getestet.",
+        "Kein Adapter greift auf Docker-spezifische Pfade oder Exec zurück."
+      ],
+      "depends_on": [
+        "LB-023",
+        "LB-026"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-031",
+      "milestone": "M3",
+      "type": "feature",
+      "title": "Members/Pods im lokalen Modus",
+      "status": "todo",
+      "priority": "P2",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "Mehrere Harnesses unter einem lokalen Agenten: eigener HOME pro Member, gemeinsamer Workspace, ein Supervisor mit mehreren Kindern. Nutzt die vorhandene Members- und Launcher-Struktur.",
+      "components": [
+        "internal/localruntime",
+        "internal/agents",
+        "internal/model"
+      ],
+      "acceptance_criteria": [
+        "Ein lokaler Agent mit Members startet alle Harnesses in eigenen Homes.",
+        "Workspace ist geteilt, Member-Memories sind getrennt.",
+        "Ein sterbender Member wird gemeldet, ohne die anderen zu killen.",
+        "Tests prüfen Mounts, Prozesse und Logs pro Member."
+      ],
+      "depends_on": [
+        "LB-030"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-032",
+      "milestone": "M3",
+      "type": "feature",
+      "title": "Runtime-Adapter entkoppeln (herdr/paperclip lokal)",
+      "status": "todo",
+      "priority": "P2",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "`applyRuntime` und Runtime-spezifische Annahmen vom Backend trennen. Lokaler Modus unterstützt plain und Members; nicht unterstützte Kombinationen werden klar abgelehnt.",
+      "components": [
+        "internal/agents",
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "Runtime-Auswahl ist unabhängig vom Backend modelliert.",
+        "Nicht unterstützte Kombinationen scheitern mit klarer Meldung.",
+        "Docker-Verhalten bleibt unverändert.",
+        "Doku nennt die Support-Matrix."
+      ],
+      "depends_on": [
+        "LB-031"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-033",
+      "milestone": "M3",
+      "type": "feature",
+      "title": "Agent-Konfiguration, Skills und MCP in lokale Roots materialisieren",
+      "status": "todo",
+      "priority": "P2",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "AGENTS.md/CLAUDE.md, Skills und MCP-Konfiguration werden in die lokalen Home-/Agent-Verzeichnisse geschrieben, identisch zum Docker-Pfad.",
+      "components": [
+        "internal/agentconfig",
+        "internal/skillcatalog",
+        "internal/mcp",
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "Skill-/MCP-Materialisierung erzeugt dieselben Dateien wie im Docker-Modus.",
+        "Read-only-Agent-Install wird respektiert.",
+        "Tests vergleichen Docker- und Local-Layout.",
+        "Fehler beim Schreiben verhindern den Start (fail closed)."
+      ],
+      "depends_on": [
+        "LB-020"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-040",
+      "milestone": "M4",
+      "type": "feature",
+      "title": "Netzwerk-Namespace pro Agent",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "critical",
+      "progress_percent": 0,
+      "description": "Rootful: veth-Paar + Bridge + nftables. Rootless: pasta/slirp4netns. Jeder Agent bekommt ein eigenes Netns ohne Sicht auf Host- oder Nachbar-Agent-Netze.",
+      "components": [
+        "internal/localruntime",
+        "internal/egress"
+      ],
+      "acceptance_criteria": [
+        "Jeder lokale Agent hat ein eigenes Netns mit eigenem Loopback.",
+        "Kein direkter Zugriff auf Host-Dienste oder andere Agenten.",
+        "Fehlende Werkzeuge (pasta/slirp4netns) führen zu fail closed.",
+        "Tests prüfen Netns-Trennung und Aufräumen."
+      ],
+      "depends_on": [
+        "LB-021"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-041",
+      "milestone": "M4",
+      "type": "security",
+      "title": "Egress-Profile offline/broker-only/restricted paritätisch",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "critical",
+      "progress_percent": 0,
+      "description": "Profile auf Netns abbilden: offline nur `lo`; broker-only nur Unix-Socket/Loopback zum Broker; restricted-development per Allowlist; unrestricted nur mit Warnung. Kein stiller Fallback.",
+      "components": [
+        "internal/localruntime",
+        "internal/egress",
+        "internal/model"
+      ],
+      "acceptance_criteria": [
+        "Profile werden durchgesetzt und im Status angezeigt.",
+        "Ein unbekanntes/fehlkonfiguriertes Profil verhindert den Start.",
+        "restricted-development ist entweder implementiert oder fail closed.",
+        "Tests decken alle Profile und den Wechsel per `egress profile` ab."
+      ],
+      "depends_on": [
+        "LB-040"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-042",
+      "milestone": "M4",
+      "type": "security",
+      "title": "Broker-Zugriff ohne Docker-Gateway",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Der lokale Agent erreicht den Broker über Unix-Socket oder ein sicheres FD; `DOCKWEAVE_BROKER_BASE_URL`/`..._SOCKET` wird entsprechend gesetzt. Keine Annahme eines Docker-Bridge-Gateways.",
+      "components": [
+        "internal/brokerclient",
+        "internal/localruntime",
+        "internal/egress"
+      ],
+      "acceptance_criteria": [
+        "Ein lokaler Agent kann Broker-Sessions nutzen, ohne den echten Key zu sehen.",
+        "Der Broker-Socket ist nur für den jeweiligen Agenten erreichbar.",
+        "Docker-Pfad bleibt unverändert.",
+        "Tests prüfen Deny ohne Session und Erfolg mit Grant."
+      ],
+      "depends_on": [
+        "LB-041"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-043",
+      "milestone": "M4",
+      "type": "security",
+      "title": "Egress-Bypass- und Parity-Tests",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Private Netze, Link-Local/IMDS, IPv6, DNS-Rebinding, direkte Sockets: direkter Weg muss scheitern, Broker-Weg funktionieren. Entspricht der Docker-Egress-Suite.",
+      "components": [
+        "tests/integration",
+        "internal/egress",
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "Direkte Verbindungen zu Providern/IMDS scheitern im broker-only-Modus.",
+        "Broker-Anfragen funktionieren weiterhin.",
+        "IPv6/DNS/Private-Range-Fälle sind abgedeckt.",
+        "Verstöße werden auditierbar gemeldet."
+      ],
+      "depends_on": [
+        "LB-041"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-050",
+      "milestone": "M5",
+      "type": "feature",
+      "title": "Monitoring über cgroups/Prozessbaum",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "CPU/Memory/PIDs pro lokalem Agenten aus cgroup v2 und dem PID-Namespace; keine Host-Prozesse zählen. API/TUI/Web zeigen dieselben Felder wie beim Docker-Backend.",
+      "components": [
+        "internal/monitor",
+        "internal/localruntime",
+        "internal/api"
+      ],
+      "acceptance_criteria": [
+        "Metriken sind pro Agent korrekt und stabil.",
+        "Beendete Agenten verschwinden aus dem Monitoring.",
+        "Keine Verwechslung mit anderen Agenten/Host-Prozessen.",
+        "Tests mit synthetischer Last prüfen CPU/Memory."
+      ],
+      "depends_on": [
+        "LB-023",
+        "LB-025"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-051",
+      "milestone": "M5",
+      "type": "feature",
+      "title": "Dateiaktivität und Konflikt-Erkennung ohne Mount-Tabelle",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "Schreibaktivität über fanotify/inotify auf den Agent-Roots beobachten; Konflikte (mehrere Schreiber derselben Datei) erkennen und melden, ohne Docker-Mount-Diffs.",
+      "components": [
+        "internal/monitor",
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "Schreibkonflikte zwischen lokalen Agenten werden erkannt.",
+        "Events enthalten Pfad, Agent und Zeitstempel, aber keine Dateiinhalte.",
+        "Overhead ist begrenzt und dokumentiert.",
+        "Docker-Pfad bleibt unverändert."
+      ],
+      "depends_on": [
+        "LB-026"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-052",
+      "milestone": "M5",
+      "type": "feature",
+      "title": "Supervisor-Reconcile und Crash-Recovery",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Nach Daemon-Neustart: laufende lokale Agenten erkennen (PID+Startzeit+cgroup), Zustand reparieren, verwaiste Prozesse nur melden, nie fremde Prozesse beenden. Entspricht der Supervisor-Regel für Mounts.",
+      "components": [
+        "internal/supervisor",
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "Daemon-Neustart lässt laufende Agenten unangetastet und meldet sie korrekt.",
+        "Verwaiste Prozesse werden gemeldet, nicht blind gekillt.",
+        "Doppelte PIDs/Startzeitwechsel werden erkannt.",
+        "Tests simulieren Crash und Neustart."
+      ],
+      "depends_on": [
+        "LB-023"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-053",
+      "milestone": "M5",
+      "type": "feature",
+      "title": "Event-/Audit-Parität",
+      "status": "todo",
+      "priority": "P2",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "Start/Stop/Restart/Deny/Conflict/Security-Events für lokale Agenten mit denselben Typen und Feldern wie im Docker-Backend; nichts Sensibles loggen.",
+      "components": [
+        "internal/model",
+        "internal/agents",
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "Event-Typen und Felder sind für beide Backends gleich.",
+        "Audit enthält Backend, Isolation und Ergebnis.",
+        "Keine Secrets/Dateiinhalte in Events oder Logs.",
+        "Tests prüfen Event-Sequenzen."
+      ],
+      "depends_on": [
+        "LB-023"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-060",
+      "milestone": "M6",
+      "type": "feature",
+      "title": "Paperclip-Prozessadapter ohne docker exec",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "`dockweave-run.sh` und der Prozess-Adapter nutzen im lokalen Modus Exec über den Supervisor/Endpoint statt `docker exec`. Der OpenAI-kompatible Daemon-Endpoint bleibt der bevorzugte Weg.",
+      "components": [
+        "deployments/paperclip",
+        "cmd/dockweave",
+        "internal/api"
+      ],
+      "acceptance_criteria": [
+        "Paperclip kann einen lokalen Agenten wecken und eine Antwort erhalten.",
+        "Kein `docker exec` im lokalen Pfad; Legacy-Pfad bleibt für Docker.",
+        "Wrapper-Tests mit Fake-CLI laufen grün.",
+        "Doku nennt die nötigen Env-Variablen."
+      ],
+      "depends_on": [
+        "LB-024",
+        "LB-030"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-061",
+      "milestone": "M6",
+      "type": "feature",
+      "title": "Web-UI/TUI: Backend-Anzeige und lokales Terminal",
+      "status": "todo",
+      "priority": "P2",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "Agentenliste/Detail zeigen Backend und Isolationsstufe; Terminal nutzt den PTY-Pfad; keine Docker-spezifischen Annahmen in Status/Attach.",
+      "components": [
+        "ui/web",
+        "ui/tui",
+        "internal/webui"
+      ],
+      "acceptance_criteria": [
+        "UI zeigt lokale Agenten mit Backend-Badge und Warnung.",
+        "Terminal und Chat funktionieren für lokale Agenten.",
+        "Keine fehlerhaften Docker-Aufrufe im lokalen Pfad.",
+        "E2E-/Unit-Tests decken die Anzeige ab."
+      ],
+      "depends_on": [
+        "LB-024",
+        "LB-050"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-062",
+      "milestone": "M6",
+      "type": "feature",
+      "title": "Gates/Pipelines: Ephemer-Sandbox ohne Docker",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Gate-Ausführung ist heute ein Docker-Sandbox-Container. Lokaler Modus braucht eine ephemere Namespace-Sandbox (eigene Roots, read-only Systempfade, kein Netz) oder muss explizit fail-closed ablehnen.",
+      "components": [
+        "internal/gateexec",
+        "internal/localruntime"
+      ],
+      "acceptance_criteria": [
+        "Gates laufen im lokalen Modus in einer isolierten ephemeren Umgebung.",
+        "Alternativ: klare fail-closed-Meldung, wenn Gates lokal nicht unterstützt sind.",
+        "Gate-Logs und Exit-Codes bleiben identisch.",
+        "Tests prüfen Isolation und Aufräumen."
+      ],
+      "depends_on": [
+        "LB-020",
+        "LB-022",
+        "LB-026",
+        "LB-040"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-070",
+      "milestone": "M7",
+      "type": "test",
+      "title": "Sicherheits-Testsuite für den lokalen Modus",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "critical",
+      "progress_percent": 0,
+      "description": "Angriffe gegen die neuen Grenzen: Symlink-Planting, `/proc`-Einsicht, Capability-/seccomp-Eskalation, Landlock-Ausbruch, Netns-Ausbruch, cgroup-Flucht, fremde Agent-Roots.",
+      "components": [
+        "tests/integration",
+        "internal/localruntime",
+        "internal/security"
+      ],
+      "acceptance_criteria": [
+        "Jeder Angriff scheitert fail-closed oder wird nachweislich blockiert.",
+        "Tests sind reproduzierbar und dokumentiert.",
+        "Ein nicht unterstützter Host wird übersprungen (skip), nicht als bestanden gewertet.",
+        "Ergebnisse fließen in SD-026 ein."
+      ],
+      "depends_on": [
+        "LB-022",
+        "LB-026",
+        "LB-041",
+        "LB-043"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-071",
+      "milestone": "M7",
+      "type": "test",
+      "title": "Privilegierte CI-Matrix rootful/rootless",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Integrationstests in privilegierter CI: Userns aktiviert/deaktiviert, rootful/rootless, Kernel-Mindestversion, verschiedene Distros. Skip-Semantik wie bei den Mount-Tests.",
+      "components": [
+        "tests/integration",
+        "Makefile",
+        ".github"
+      ],
+      "acceptance_criteria": [
+        "CI-Matrix läuft mindestens auf einem Userns-fähigen und einem -freien Host.",
+        "Fehlende Capabilities führen zu `t.Skip`, nicht zu Fehlschlägen.",
+        "Die Suite ist über `make test-integration` erreichbar.",
+        "Ergebnisse sind im Job-Log klar zuordenbar."
+      ],
+      "depends_on": [
+        "LB-070"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-072",
+      "milestone": "M7",
+      "type": "docs",
+      "title": "Operator-Doku und Vergleich Docker vs. lokal",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "Betriebsanleitung (DE/EN): Voraussetzungen, Opt-in, Isolation, Grenzen, Troubleshooting, Migration, gemischter Betrieb. Vergleichstabelle mit dem Container-Backend.",
+      "components": [
+        "docs",
+        "README.md",
+        "README.de.md",
+        "AGENTS.md"
+      ],
+      "acceptance_criteria": [
+        "Doku beschreibt Voraussetzungen und Fail-closed-Verhalten.",
+        "Vergleichstabelle nennt erreichbare und nicht erreichbare Grenzen.",
+        "Migrationspfad und Rollback sind beschrieben.",
+        "README/AGENTS verweisen auf die Doku."
+      ],
+      "depends_on": [
+        "LB-001",
+        "LB-070"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-073",
+      "milestone": "M7",
+      "type": "migration",
+      "title": "Rollout: Feature-Flag, gemischter Betrieb, Abbruchkriterien",
+      "status": "todo",
+      "priority": "P2",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "Lokales Backend bleibt standardmäßig aus; Opt-in pro Agent. Gemischter Betrieb mit Docker-Agenten. Telemetrie/Audit für Nutzung. Klare Kriterien, wann der Modus als stabil gilt.",
+      "components": [
+        "internal/config",
+        "internal/agents",
+        "docs"
+      ],
+      "acceptance_criteria": [
+        "Feature ist per Konfiguration/CLI aktivierbar, Default aus.",
+        "Docker- und lokale Agenten koexistieren ohne Regression.",
+        "Abbruch-/Rollback-Kriterien sind dokumentiert.",
+        "Nutzung und Fehlerraten sind auditierbar."
+      ],
+      "depends_on": [
+        "LB-012",
+        "LB-072"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    },
+    {
+      "id": "LB-074",
+      "milestone": "M7",
+      "type": "test",
+      "title": "Benchmark lokal vs. Docker",
+      "status": "todo",
+      "priority": "P3",
+      "risk": "low",
+      "progress_percent": 0,
+      "description": "Startzeit, Exec-Latenz, Speicher-Overhead, Datei-I/O und Konflikt-Erkennung messen; Ergebnisse dokumentieren, damit der Trade-off bewertbar ist.",
+      "components": [
+        "docs",
+        "tests/bench"
+      ],
+      "acceptance_criteria": [
+        "Messmethodik und Umgebung sind dokumentiert.",
+        "Zahlen für Start, Exec, Memory und I/O liegen vor.",
+        "Ausreißer/Overhead sind eingeordnet.",
+        "Ergebnisse fließen in die Operator-Doku ein."
+      ],
+      "depends_on": [
+        "LB-023",
+        "LB-026",
+        "LB-050"
+      ],
+      "verification_files": [],
+      "verification_commands": []
+    }
+  ],
+  "critical_path_tasks": [
+    "LB-001",
+    "LB-002",
+    "LB-004",
+    "LB-010",
+    "LB-012",
+    "LB-020",
+    "LB-021",
+    "LB-022",
+    "LB-023",
+    "LB-026",
+    "LB-040",
+    "LB-041",
+    "LB-070",
+    "LB-072"
+  ],
+  "tasks_status_summary": {
+    "total": 35,
+    "by_status": {
+      "todo": 35,
+      "in_progress": 0,
+      "partial": 0,
+      "blocked": 0,
+      "done": 0
+    },
+    "progress_percent_done": 0,
+    "by_priority": {
+      "P0": 12,
+      "P1": 16,
+      "P2": 6,
+      "P3": 1
+    },
+    "by_risk": {
+      "low": 1,
+      "medium": 13,
+      "high": 14,
+      "critical": 7
+    },
+    "critical_path": {
+      "total": 14,
+      "done": 0,
+      "remaining": 14
+    },
+    "milestones": {
+      "total": 8,
+      "todo": 8,
+      "in_progress": 0,
+      "blocked": 0,
+      "done": 0
+    }
+  },
+  "tasks_type_summary": {
+    "total": 35,
+    "by_type": {
+      "docs": {
+        "total": 4,
+        "done": 0,
+        "partial": 0,
+        "blocked": 0,
+        "progress_percent": 0,
+        "by_status": {
+          "todo": 4,
+          "in_progress": 0,
+          "partial": 0,
+          "blocked": 0,
+          "done": 0
+        }
+      },
+      "feature": {
+        "total": 19,
+        "done": 0,
+        "partial": 0,
+        "blocked": 0,
+        "progress_percent": 0,
+        "by_status": {
+          "todo": 19,
+          "in_progress": 0,
+          "partial": 0,
+          "blocked": 0,
+          "done": 0
+        }
+      },
+      "migration": {
+        "total": 1,
+        "done": 0,
+        "partial": 0,
+        "blocked": 0,
+        "progress_percent": 0,
+        "by_status": {
+          "todo": 1,
+          "in_progress": 0,
+          "partial": 0,
+          "blocked": 0,
+          "done": 0
+        }
+      },
+      "refactor": {
+        "total": 1,
+        "done": 0,
+        "partial": 0,
+        "blocked": 0,
+        "progress_percent": 0,
+        "by_status": {
+          "todo": 1,
+          "in_progress": 0,
+          "partial": 0,
+          "blocked": 0,
+          "done": 0
+        }
+      },
+      "security": {
+        "total": 7,
+        "done": 0,
+        "partial": 0,
+        "blocked": 0,
+        "progress_percent": 0,
+        "by_status": {
+          "todo": 7,
+          "in_progress": 0,
+          "partial": 0,
+          "blocked": 0,
+          "done": 0
+        }
+      },
+      "test": {
+        "total": 3,
+        "done": 0,
+        "partial": 0,
+        "blocked": 0,
+        "progress_percent": 0,
+        "by_status": {
+          "todo": 3,
+          "in_progress": 0,
+          "partial": 0,
+          "blocked": 0,
+          "done": 0
+        }
+      }
+    }
+  },
+  "progress_summary": {
+    "state": "planned",
+    "todo_remaining": 35,
+    "in_progress": 0,
+    "partial": 0,
+    "blocked": 0,
+    "done": 0
+  },
+  "execution_stage_summary": {
+    "current_milestone": "M0",
+    "next_action": "LB-001 (ADR) und LB-002 (Machbarkeitsmatrix) starten.",
+    "default_backend": "docker",
+    "local_backend_default": "off"
+  },
+  "summary_notes": [
+    "Docker-in-Docker bleibt der Standard; dieses Backend ist ein explizites Opt-in.",
+    "Die Reihenfolge M0->M2 ist der kritische Pfad: ohne Namespace-/Confinement-Grundlage kein lokaler Start.",
+    "Sicherheitsgrenzen werden so weit wie möglich über Linux-Namespaces, Landlock, seccomp, cgroups und nftables nachgebildet; ein vollständiges Container-Äquivalent ist nicht das Ziel.",
+    "Paperclip, Web/TUI und Gates werden erst nach der stabilen Runtime angebunden."
+  ]
+}
