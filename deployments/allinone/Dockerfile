@@ -45,7 +45,10 @@ ARG PYTHON_VERSION
 ARG PAPERCLIP_VERSION
 
 ENV DEBIAN_FRONTEND=noninteractive \
-    LANG=C.UTF-8
+    LANG=C.UTF-8 \
+    DOCKWEAVE_BROKER_DATA_DIR=/var/lib/dockweave/broker \
+    DOCKWEAVE_BROKER_ADMIN_SOCKET=/var/lib/dockweave/broker/admin.sock \
+    DOCKWEAVE_SOCKET=/run/dockweave/dockweaved.sock
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \

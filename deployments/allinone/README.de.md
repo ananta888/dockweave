@@ -43,7 +43,8 @@ Hintergrund gebaut (Python/Node/Harness-Image). Auf `agent image ... ready`
 im Log warten.
 
 Web-UI: <http://127.0.0.1:8788>. Ohne `DOCKWEAVE_WEB_TOKEN` steht das Token im
-Log. Paperclip: <http://127.0.0.1:3100>.
+Log. Paperclip: <http://127.0.0.1:13100> (auf 13100 veröffentlicht, weil
+Host-Port 3100 oft belegt ist; im Container bleibt es 3100).
 
 ## Projekte
 
@@ -127,7 +128,7 @@ Siehe [paperclip/README.md](../paperclip/README.md).
 - Agenten erhalten nie `/var/run/docker.sock`; sie sind innere Container ohne
   diesen Bind.
 - Die Web-UI ist token-geschützt und standardmäßig nur auf Loopback
-  veröffentlicht. `8787` (Broker) und `3100` (Paperclip) nicht in
+  veröffentlicht. `8787` (Broker) und `13100` (Paperclip) nicht in
   unvertrauenswürdige Netze veröffentlichen.
 - Der innere Daemon nutzt eigene Bridge-Netze; `broker-only` und `offline`
   funktionieren wie auf einem Host. `EGRESS_NFTABLES=true` braucht den

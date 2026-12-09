@@ -43,7 +43,9 @@ The first start also builds `dockweave/agent-runtime:local` in the background
 (Python/Node/harnesses image). Wait for `agent image ... ready` in the log.
 
 Web UI: <http://127.0.0.1:8788>. The token is printed in the log when
-`DOCKWEAVE_WEB_TOKEN` is not set. Paperclip: <http://127.0.0.1:3100>.
+`DOCKWEAVE_WEB_TOKEN` is not set. Paperclip: <http://127.0.0.1:13100>
+(published on 13100 because host port 3100 is commonly taken; inside the
+container it stays 3100).
 
 ## Projects
 
@@ -127,7 +129,7 @@ entrypoint. See [paperclip/README.md](../paperclip/README.md).
 - Agents never get `/var/run/docker.sock`: they are inner containers without
   that bind.
 - The web UI is token-protected and published on loopback by default. Do not
-  publish `8787` (broker) or `3100` (Paperclip) to untrusted networks.
+  publish `8787` (broker) or `13100` (Paperclip) to untrusted networks.
 - The inner daemon uses its own bridge networks; `broker-only` and `offline`
   profiles work as on a host. `EGRESS_NFTABLES=true` requires the privileged
   container and fails closed.

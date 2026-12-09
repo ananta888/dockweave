@@ -125,12 +125,14 @@ fi
 if [ -n "${DOCKWEAVE_VAULT_PASSPHRASE:-}" ]; then
   mkdir -p "$BROKER_DIR"
   chmod 0700 "$BROKER_DIR"
+  BROKER_FLAGS=()
   if [ ! -f "$BROKER_DIR/vault.json" ]; then
     log "initialising credential vault in $BROKER_DIR"
-    dockweave-broker --init --data-dir "$BROKER_DIR" || log "vault init failed"
+    BROKER_FLAGS+=(--init)
   fi
   start dockweave-broker \
     --data-dir "$BROKER_DIR" \
+    "${BROKER_FLAGS[@]}" \
     --listen "${DOCKWEAVE_BROKER_LISTEN:-0.0.0.0:8787}" \
     --admin-uids 0 \
     --socket-mode 0660 \

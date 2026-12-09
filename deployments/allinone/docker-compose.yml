@@ -13,11 +13,10 @@ services:
       dockerfile: deployments/allinone/Dockerfile
     image: dockweave/allinone:local
     privileged: true
-    init: true
     stop_grace_period: 45s
     ports:
       - "127.0.0.1:8788:8788"   # web UI (token-protected)
-      - "127.0.0.1:3100:3100"   # Paperclip
+      - "127.0.0.1:13100:3100"  # Paperclip (host 3100 is often taken)
     environment:
       DOCKWEAVE_DIND: "1"
       DOCKWEAVE_WEB: "1"
@@ -48,3 +47,11 @@ volumes:
   dockweave-state:
   dockweave-docker:
   dockweave-run:
+
+networks:
+  default:
+    # Do not rely on Docker's default address pools: on busy hosts they can be
+    # exhausted. Pick one explicit /24 that is not routed on the host.
+    ipam:
+      config:
+        - subnet: 10.250.0.0/24
