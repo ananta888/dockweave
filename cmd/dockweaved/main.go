@@ -34,6 +34,7 @@ import (
 	"github.com/ananta888/dockweave/internal/egress"
 	"github.com/ananta888/dockweave/internal/gateexec"
 	"github.com/ananta888/dockweave/internal/knowledge"
+	"github.com/ananta888/dockweave/internal/localruntime"
 	"github.com/ananta888/dockweave/internal/memory"
 	"github.com/ananta888/dockweave/internal/model"
 	"github.com/ananta888/dockweave/internal/monitor"
@@ -124,6 +125,16 @@ func run(cfgPath string) error {
 		DefaultUID: cfg.AgentUID, DefaultGID: cfg.AgentGID,
 		AllowRootContainer: cfg.AllowRootContainer,
 		KnowledgeDir:       cfg.KnowledgeDir,
+	}
+	if cfg.LocalEnabled {
+		ids, err := localruntime.OpenIDAllocator(filepath.Join(cfg.LocalRoot, "ids.json"), cfg.LocalUIDStart, cfg.LocalUIDEnd)
+		if err != nil {
+			return fmt.Errorf("local id allocator: %w", err)
+		}
+		agentSvc.LocalEnabled = true
+		agentSvc.LocalRoot = cfg.LocalRoot
+		agentSvc.LocalIDs = ids
+		log.Printf("local backend enabled (root=%s, uid=%d..%d)", cfg.LocalRoot, cfg.LocalUIDStart, cfg.LocalUIDEnd)
 	}
 	// Optional host-side nftables enforcement for broker-only agents
 	// (egress-003). Off by default; fail-closed when enabled.

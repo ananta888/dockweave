@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/ananta888/dockweave/internal/dockerclient"
+	"github.com/ananta888/dockweave/internal/localruntime"
 	"github.com/ananta888/dockweave/internal/memory"
 	"github.com/ananta888/dockweave/internal/model"
 	"github.com/ananta888/dockweave/internal/persistence"
@@ -860,5 +861,44 @@ func TestPrepareMembersCreatesDirsAndLauncher(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("launcher missing %q:\n%s", want, body)
 		}
+	}
+}
+
+func TestCreateLocalAgentAllocatesIdentityAndLayout(t *testing.T) {
+	if os.Geteuid() != 0 {
+		t.Skip("local layout chowns to the reserved uid; requires root")
+	}
+	svc, fm, _, _ := setup(t)
+	ids, err := localruntime.OpenIDAllocator(filepath.Join(fm.root, "ids.json"), 200000, 200010)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.LocalEnabled = true
+	svc.LocalRoot = filepath.Join(fm.root, "local")
+	svc.LocalIDs = ids
+
+	a := &model.Agent{Name: "loc", Type: "custom", Image: "img", Backend: model.BackendLocal}
+	created, err := svc.Create(context.Background(), a, "tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if created.UID < 200000 || created.UID > 200010 {
+		t.Fatalf("uid = %d, outside reserved range", created.UID)
+	}
+	alloc, ok := ids.Lookup(created.ID)
+	if !ok || alloc.UID != created.UID {
+		t.Fatalf("allocator lookup = %+v, %v", alloc, ok)
+	}
+	layout := localruntime.NewLayout(svc.LocalRoot, created.ID)
+	if _, err := os.Stat(layout.Memory); err != nil {
+		t.Fatalf("local layout missing: %v", err)
+	}
+}
+
+func TestCreateLocalAgentFailsClosedWhenDisabled(t *testing.T) {
+	svc, _, _, _ := setup(t)
+	a := &model.Agent{Name: "loc2", Type: "custom", Image: "img", Backend: model.BackendLocal}
+	if _, err := svc.Create(context.Background(), a, "tester"); err == nil {
+		t.Fatal("local agent created with backend disabled")
 	}
 }

@@ -82,6 +82,14 @@ type Config struct {
 	// not set one (daemon|harness|named|passthrough). Sessionful harnesses
 	// (opencode/codex/claude) always default to "harness".
 	ChatContinuity string
+
+	// Local backend (ADR 0004). Disabled by default; enabled per host and
+	// opted in per agent.
+	LocalEnabled    bool
+	LocalRoot       string
+	LocalBaseRootfs string
+	LocalUIDStart   int
+	LocalUIDEnd     int
 }
 
 // Default returns the default configuration.
@@ -102,6 +110,10 @@ func Default() Config {
 		KnowledgeDir:       "/var/lib/dockweave/knowledge",
 		TicketRolesFile:    "/etc/dockweave/ticket-roles.json",
 		ChatContinuity:     "daemon",
+		LocalRoot:          "/var/lib/dockweave/local",
+		LocalBaseRootfs:    "/var/lib/dockweave/local/rootfs",
+		LocalUIDStart:      200000,
+		LocalUIDEnd:        299999,
 	}
 }
 
@@ -208,6 +220,16 @@ func applyPairs(cfg *Config, lines []string) {
 			cfg.DispatchContainerWorkspace = v
 		case "CHAT_CONTINUITY":
 			cfg.ChatContinuity = strings.ToLower(v)
+		case "LOCAL_ENABLED":
+			cfg.LocalEnabled = v == "true" || v == "1"
+		case "LOCAL_ROOT":
+			cfg.LocalRoot = v
+		case "LOCAL_BASE_ROOTFS":
+			cfg.LocalBaseRootfs = v
+		case "LOCAL_UID_START":
+			fmt.Sscanf(v, "%d", &cfg.LocalUIDStart)
+		case "LOCAL_UID_END":
+			fmt.Sscanf(v, "%d", &cfg.LocalUIDEnd)
 		}
 	}
 }

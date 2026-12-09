@@ -16,6 +16,7 @@ import (
 	"github.com/ananta888/dockweave/internal/agentconfig"
 	"github.com/ananta888/dockweave/internal/dockerclient"
 	"github.com/ananta888/dockweave/internal/execution"
+	"github.com/ananta888/dockweave/internal/localruntime"
 	"github.com/ananta888/dockweave/internal/memory"
 	"github.com/ananta888/dockweave/internal/model"
 	"github.com/ananta888/dockweave/internal/persistence"
@@ -61,6 +62,11 @@ type Service struct {
 	// Memory performs snapshot/restore on agent memory directories.
 	// Optional: if nil, memory operations return an error.
 	Memory *memory.Manager
+	// Local backend (ADR 0004). Opt-in per host; LocalIDs is required when a
+	// local agent is created.
+	LocalEnabled bool
+	LocalRoot    string
+	LocalIDs     *localruntime.IDAllocator
 	// DefaultUID/DefaultGID is the container identity assigned to agents
 	// without an explicit UID (review-005: non-root containers by default).
 	DefaultUID, DefaultGID int
@@ -388,6 +394,29 @@ func (s *Service) Create(ctx context.Context, a *model.Agent, actor string) (*mo
 		a.Runtime = model.RuntimeDocker
 	}
 	s.applyContainerIdentity(ctx, a, actor)
+	if a.Backend == model.BackendLocal {
+		if !s.LocalEnabled || s.LocalIDs == nil || s.LocalRoot == "" {
+			return nil, errors.New("local execution backend is disabled (set LOCAL_ENABLED=true and configure LOCAL_ROOT)")
+		}
+		alloc, err := s.LocalIDs.Allocate(a.ID)
+		if err != nil {
+			return nil, fmt.Errorf("allocate local identity: %w", err)
+		}
+		a.UID, a.GID = alloc.UID, alloc.GID
+		if err := s.Store.CreateAgent(ctx, a); err != nil {
+			_ = s.LocalIDs.Release(a.ID)
+			return nil, err
+		}
+		layout := localruntime.NewLayout(s.LocalRoot, a.ID)
+		if err := layout.Ensure(a.UID, a.GID); err != nil {
+			_ = s.Store.DeleteAgent(ctx, a.ID)
+			_ = s.LocalIDs.Release(a.ID)
+			return nil, fmt.Errorf("prepare local layout: %w", err)
+		}
+		s.event(ctx, model.EventAgentCreated, actor, a.ID,
+			fmt.Sprintf("local agent %q created (uid %d, root %s)", a.Name, a.UID, layout.Root))
+		return a, nil
+	}
 	if err := s.Store.CreateAgent(ctx, a); err != nil {
 		return nil, err
 	}
@@ -1339,7 +1368,13 @@ func (s *Service) Start(ctx context.Context, idOrName, actor string) (*model.Age
 		return nil, err
 	}
 	if a.Backend == model.BackendLocal {
-		return nil, fmt.Errorf("local execution backend is not implemented yet (see docs/adr/0004-local-execution-backend.md)")
+		if !s.LocalEnabled {
+			return nil, errors.New("local execution backend is disabled (set LOCAL_ENABLED=true)")
+		}
+		if err := localruntime.Detect().Ready(a.Local.Isolation); err != nil {
+			return nil, fmt.Errorf("local backend not ready: %w", err)
+		}
+		return nil, errors.New("local runtime confinement/rootfs not implemented yet (M2; see docs/adr/0004-local-execution-backend.md)")
 	}
 	// Load env file secrets into the runtime spec (never persisted).
 	env, err := a.Env, error(nil)
@@ -1659,9 +1694,11 @@ func (s *Service) Remove(ctx context.Context, idOrName, actor string, prune, for
 	if err != nil {
 		return err
 	}
-	if cid, err := s.Docker.FindByAgent(ctx, a.ID); err == nil && cid != "" {
-		if err := s.Docker.Remove(ctx, cid, true); err != nil {
-			return fmt.Errorf("remove container for agent %s: %w", a.ID, err)
+	if a.Backend != model.BackendLocal {
+		if cid, err := s.Docker.FindByAgent(ctx, a.ID); err == nil && cid != "" {
+			if err := s.Docker.Remove(ctx, cid, true); err != nil {
+				return fmt.Errorf("remove container for agent %s: %w", a.ID, err)
+			}
 		}
 	}
 
@@ -1745,6 +1782,18 @@ func (s *Service) Remove(ctx context.Context, idOrName, actor string, prune, for
 				errs = append(errs, fmt.Errorf("remove memory store %s: %w", mem.ID, err))
 			} else if err := s.Store.DeleteMemory(ctx, mem.ID); err != nil {
 				errs = append(errs, fmt.Errorf("delete memory %s: %w", mem.ID, err))
+			}
+		}
+	}
+	if a.Backend == model.BackendLocal {
+		if s.LocalIDs != nil {
+			if err := s.LocalIDs.Release(a.ID); err != nil {
+				errs = append(errs, fmt.Errorf("release local identity: %w", err))
+			}
+		}
+		if prune && s.LocalRoot != "" {
+			if err := localruntime.NewLayout(s.LocalRoot, a.ID).Remove(); err != nil {
+				errs = append(errs, fmt.Errorf("remove local layout: %w", err))
 			}
 		}
 	}
