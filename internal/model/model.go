@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 )
 
@@ -21,6 +22,9 @@ func NewID(prefix string) string {
 }
 
 var nameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,62}$`)
+
+// envKeyRe restricts member env keys so they can be emitted safely.
+var envKeyRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // ValidateName enforces DNS-label-like names safe for containers and paths.
 func ValidateName(kind, name string) error {
@@ -169,6 +173,11 @@ type Agent struct {
 	// Runtime selects the in-container runtime adapter (docker|herdr|paperclip).
 	// Empty means docker. See RuntimeType.
 	Runtime RuntimeType `json:"runtime,omitempty"`
+	// Members are additional harness instances that share this agent's
+	// container. Each member gets its own /member/<name>/{agent,memory}
+	// mounts; the project /workspace is shared. Empty means a normal
+	// single-harness agent.
+	Members []AgentMember `json:"members,omitempty"`
 	// Continuity selects how the chat endpoint supplies conversation context
 	// (daemon|harness|named|passthrough). Empty means the daemon default.
 	Continuity  Continuity `json:"continuity,omitempty"`
@@ -176,6 +185,25 @@ type Agent struct {
 	ContainerID string     `json:"container_id,omitempty"` // current container, may change
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
+}
+
+// AgentMember is one additional harness instance inside a shared agent
+// container. It keeps its own home/memory directory but shares the agent's
+// container, network and /workspace. It is not a separate DockWeave identity:
+// grants, state and monitoring belong to the parent agent.
+type AgentMember struct {
+	Name string `json:"name"`
+	// Type is descriptive only (claude|opencode|codex|…).
+	Type    string   `json:"type,omitempty"`
+	Command []string `json:"command"`
+	Env     []string `json:"env,omitempty"`
+	// AgentRO mounts the member's /member/<name>/agent read-only (default true).
+	AgentRO *bool `json:"agent_ro,omitempty"`
+}
+
+// MemberAgentRO reports whether the member's install directory is read-only.
+func (m AgentMember) MemberAgentRO() bool {
+	return m.AgentRO == nil || *m.AgentRO
 }
 
 // Validate performs structural validation of an Agent definition.
@@ -202,6 +230,26 @@ func (a *Agent) Validate() error {
 	}
 	if !ValidContinuity(a.Continuity) {
 		return fmt.Errorf("unsupported continuity %q (allowed: daemon, harness, named, passthrough)", a.Continuity)
+	}
+	seen := make(map[string]bool, len(a.Members))
+	for _, m := range a.Members {
+		if err := ValidateName("member", m.Name); err != nil {
+			return err
+		}
+		key := strings.ToLower(m.Name)
+		if seen[key] {
+			return fmt.Errorf("duplicate member name %q", m.Name)
+		}
+		seen[key] = true
+		if len(m.Command) == 0 {
+			return fmt.Errorf("member %q: command must not be empty", m.Name)
+		}
+		for _, e := range m.Env {
+			k, _, ok := strings.Cut(e, "=")
+			if !ok || !envKeyRe.MatchString(k) {
+				return fmt.Errorf("member %q: invalid env entry %q (want KEY=VALUE)", m.Name, e)
+			}
+		}
 	}
 	return nil
 }

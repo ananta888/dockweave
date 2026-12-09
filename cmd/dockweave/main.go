@@ -85,6 +85,7 @@ func agentCmd() *cobra.Command {
 	var spec sdk.AgentSpec
 	var ro bool
 	var execCmd string
+	var membersFile string
 	create := &cobra.Command{
 		Use:   "create NAME --image IMAGE",
 		Short: "Create an agent identity",
@@ -97,6 +98,15 @@ func agentCmd() *cobra.Command {
 					fail(errors.New("use either --cmd or --exec, not both"))
 				}
 				spec.Command = []string{"sh", "-c", execCmd}
+			}
+			if membersFile != "" {
+				b, err := os.ReadFile(membersFile)
+				if err != nil {
+					fail(fmt.Errorf("read members file: %w", err))
+				}
+				if err := json.Unmarshal(b, &spec.Members); err != nil {
+					fail(fmt.Errorf("parse members file: %w", err))
+				}
 			}
 			a, err := client().CreateAgent(ctx(), spec)
 			if err != nil {
@@ -122,6 +132,7 @@ func agentCmd() *cobra.Command {
 	f.Int64Var(&spec.MemoryMB, "memory-mb", 0, "memory limit (MiB)")
 	f.StringArrayVar(&spec.Command, "cmd", nil, "override command (repeatable, verbatim argv elements)")
 	f.StringVar(&execCmd, "exec", "", "shell command to run via sh -c (quote-safe alternative to --cmd)")
+	f.StringVar(&membersFile, "members-file", "", "JSON file with additional harness members for a shared container")
 	_ = create.MarkFlagRequired("image")
 
 	list := &cobra.Command{

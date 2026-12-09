@@ -29,10 +29,12 @@ type MountOps interface {
 	MemoryDir(agentID string) string
 	NotesDir(agentID string) string
 	WorkspaceTree(agentID string) string
+	MembersRoot(agentID string) string
 	List(agentID string) ([]model.MountState, error)
 	Remove(agentID, targetName string, force bool) error
 	TeardownAgentTree(agentID string, force bool) (detached []string, err error)
 	ChownAgentTree(agentID string, uid, gid int) error
+	ChownMembers(agentID string, uid, gid int) error
 	ValidateSource(path string) (string, error)
 }
 
@@ -1276,6 +1278,71 @@ func (s *Service) applyRuntime(a *model.Agent) {
 	}
 }
 
+// prepareMembers creates per-member host directories and a launcher script for
+// a shared agent container. Each member gets its own /members/<name>/{agent,
+// memory} bind; /workspace stays shared. Returns the Docker view and the host
+// path of the generated launcher.
+func (s *Service) prepareMembers(a *model.Agent, workDir string) ([]dockerclient.MemberMount, string, error) {
+	if len(a.Members) == 0 {
+		return nil, "", nil
+	}
+	if workDir == "" {
+		workDir = "/workspace"
+	}
+	root := s.Mounts.MembersRoot(a.ID)
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		return nil, "", fmt.Errorf("create members root: %w", err)
+	}
+	var b strings.Builder
+	b.WriteString("#!/bin/sh\nset -u\n")
+	out := make([]dockerclient.MemberMount, 0, len(a.Members))
+	for _, m := range a.Members {
+		dir := filepath.Join(root, m.Name)
+		agentDir := filepath.Join(dir, "agent")
+		memDir := filepath.Join(dir, "memory")
+		for _, d := range []string{agentDir, memDir} {
+			if err := os.MkdirAll(d, 0o755); err != nil {
+				return nil, "", fmt.Errorf("create member %q dir: %w", m.Name, err)
+			}
+		}
+		out = append(out, dockerclient.MemberMount{
+			Name: m.Name, AgentDir: agentDir, MemoryDir: memDir, AgentRO: m.MemberAgentRO(),
+		})
+		fmt.Fprintf(&b, "# member %s (%s)\n(\n  cd %s || exit 1\n  export HOME=%s\n",
+			m.Name, m.Type, shellQuote(workDir), shellQuote("/members/"+m.Name+"/memory"))
+		for _, e := range m.Env {
+			k, v, ok := strings.Cut(e, "=")
+			if !ok || k == "" {
+				continue
+			}
+			fmt.Fprintf(&b, "  export %s=%s\n", k, shellQuote(v))
+		}
+		b.WriteString("  exec")
+		for _, arg := range m.Command {
+			b.WriteString(" ")
+			b.WriteString(shellQuote(arg))
+		}
+		b.WriteString("\n) &\n")
+	}
+	if a.UID > 0 || a.GID > 0 {
+		if err := s.Mounts.ChownMembers(a.ID, a.UID, a.GID); err != nil {
+			return nil, "", err
+		}
+	}
+	b.WriteString("wait\n")
+	script := filepath.Join(root, "pod-init.sh")
+	if err := os.WriteFile(script, []byte(b.String()), 0o755); err != nil {
+		return nil, "", fmt.Errorf("write pod init script: %w", err)
+	}
+	return out, script, nil
+}
+
+// shellQuote returns a POSIX single-quoted string safe to embed in the pod
+// launcher script. Member commands therefore keep their exact argv.
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
 // Start creates or reuses the container and starts it. Idempotent.
 func (s *Service) Start(ctx context.Context, idOrName, actor string) (*model.Agent, error) {
 	a, err := s.Store.GetAgent(ctx, idOrName)
@@ -1353,6 +1420,10 @@ func (s *Service) Start(ctx context.Context, idOrName, actor string) (*model.Age
 			}
 		}
 	}
+	memberMounts, initScript, err := s.prepareMembers(a, workDir)
+	if err != nil {
+		return nil, err
+	}
 	ncid, err := s.Docker.Create(ctx, dockerclient.ContainerSpec{
 		Agent:        &runtimeAgent,
 		AgentDir:     s.agentDir(a),
@@ -1361,6 +1432,8 @@ func (s *Service) Start(ctx context.Context, idOrName, actor string) (*model.Age
 		KnowledgeDir: s.KnowledgeDir,
 		NotesDir:     s.notesDir(a),
 		WorkingDir:   workDir,
+		Members:      memberMounts,
+		InitScript:   initScript,
 	})
 	if err != nil {
 		return nil, err

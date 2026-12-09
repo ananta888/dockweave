@@ -278,3 +278,33 @@ func TestAgentMCPAndSkillsCRUD(t *testing.T) {
 		t.Fatalf("skill not deleted")
 	}
 }
+
+func TestAgentMembersRoundTrip(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "members.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	a := &model.Agent{
+		ID: model.NewID("ag"), Name: "pod", Type: "custom", Image: "img",
+		Members:   []model.AgentMember{{Name: "claude", Type: "claude", Command: []string{"claude"}}},
+		CreatedAt: time.Now(), UpdatedAt: time.Now(),
+	}
+	if err := st.CreateAgent(context.Background(), a); err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.GetAgent(context.Background(), a.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Members) != 1 || got.Members[0].Name != "claude" || got.Members[0].Command[0] != "claude" {
+		t.Fatalf("members not persisted: %+v", got.Members)
+	}
+	list, err := st.ListAgents(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || len(list[0].Members) != 1 {
+		t.Fatalf("list members not persisted: %+v", list)
+	}
+}

@@ -120,6 +120,13 @@ func (m *Manager) MemoryDir(agentID string) string {
 	return filepath.Join(m.cfg.Root, "agents", agentID, "memory")
 }
 
+// MembersRoot returns the host directory that holds additional harness
+// members of a shared agent container. Each member owns a subdirectory with
+// its own agent/ and memory/ dirs.
+func (m *Manager) MembersRoot(agentID string) string {
+	return filepath.Join(m.cfg.Root, "agents", agentID, "members")
+}
+
 // stagingDir is OUTSIDE the shared workspace tree (see security contract).
 func (m *Manager) stagingDir() string {
 	return filepath.Join(m.cfg.Root, ".staging")
@@ -209,6 +216,19 @@ func (m *Manager) ChownAgentTree(agentID string, uid, gid int) error {
 		if err := m.sys.ChownTree(dir, uid, gid); err != nil {
 			return fmt.Errorf("chown %s to %d:%d: %w", dir, uid, gid, err)
 		}
+	}
+	return nil
+}
+
+// ChownMembers hands the additional harness members' tree to the container
+// identity. It is a no-op when the agent has no members yet.
+func (m *Manager) ChownMembers(agentID string, uid, gid int) error {
+	root := m.MembersRoot(agentID)
+	if _, err := os.Stat(root); errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err := m.sys.ChownTree(root, uid, gid); err != nil {
+		return fmt.Errorf("chown %s to %d:%d: %w", root, uid, gid, err)
 	}
 	return nil
 }

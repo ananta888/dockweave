@@ -60,6 +60,15 @@ func (c *Client) Ping(ctx context.Context) error {
 	return nil
 }
 
+// MemberMount is one additional harness instance inside the agent container.
+// Its install and memory directories are separate; /workspace is shared.
+type MemberMount struct {
+	Name      string
+	AgentDir  string
+	MemoryDir string
+	AgentRO   bool
+}
+
 // ContainerSpec describes a DockWeave agent container.
 type ContainerSpec struct {
 	Agent        *model.Agent
@@ -69,10 +78,18 @@ type ContainerSpec struct {
 	KnowledgeDir string // host path -> /knowledge (shared knowledge store)
 	NotesDir     string // host path -> /notes (per-agent knowledge folder)
 	WorkingDir   string // container working dir (defaults to /workspace)
+	// Members adds additional harness instances to the same container.
+	Members []MemberMount
+	// InitScript is a host file mounted at /run/dockweave/pod-init.sh and run
+	// as the container command when Members is non-empty.
+	InitScript string
 }
 
 // ContainerName returns the deterministic container name for an agent.
 func ContainerName(agentID string) string { return "dockweave-" + agentID }
+
+// PodInitPath is where the multi-harness launcher is mounted read-only.
+const PodInitPath = "/run/dockweave/pod-init.sh"
 
 // EnsureImage pulls the image if not present locally.
 func (c *Client) EnsureImage(ctx context.Context, ref string, out io.Writer) error {
@@ -209,6 +226,9 @@ func (c *Client) Create(ctx context.Context, spec ContainerSpec) (string, error)
 		LabelAgentNam: a.Name,
 	}
 	cmd := a.Command
+	if len(spec.Members) > 0 {
+		cmd = []string{"/bin/sh", PodInitPath}
+	}
 	if len(cmd) == 0 {
 		cmd = []string{"/bin/sh", "-c", "while :; do sleep 3600; done"}
 	}
@@ -252,6 +272,15 @@ func (c *Client) Create(ctx context.Context, spec ContainerSpec) (string, error)
 			Target:      "/workspace",
 			BindOptions: &mount.BindOptions{Propagation: mount.PropagationRSlave},
 		},
+	}
+	for _, m := range spec.Members {
+		mounts = append(mounts,
+			mount.Mount{Type: mount.TypeBind, Source: m.AgentDir, Target: "/members/" + m.Name + "/agent", ReadOnly: m.AgentRO},
+			mount.Mount{Type: mount.TypeBind, Source: m.MemoryDir, Target: "/members/" + m.Name + "/memory"},
+		)
+	}
+	if len(spec.Members) > 0 && spec.InitScript != "" {
+		mounts = append(mounts, mount.Mount{Type: mount.TypeBind, Source: spec.InitScript, Target: PodInitPath, ReadOnly: true})
 	}
 	host := &container.HostConfig{
 		Mounts: mounts,

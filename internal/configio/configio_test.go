@@ -34,10 +34,14 @@ func (f *fakeMounts) NotesDir(id string) string { return filepath.Join(f.root, "
 func (f *fakeMounts) WorkspaceTree(id string) string {
 	return filepath.Join(f.root, "agents", id, "workspace")
 }
+func (f *fakeMounts) MembersRoot(id string) string {
+	return filepath.Join(f.root, "agents", id, "members")
+}
 func (f *fakeMounts) List(string) ([]model.MountState, error)          { return nil, nil }
 func (f *fakeMounts) Remove(string, string, bool) error                { return nil }
 func (f *fakeMounts) TeardownAgentTree(string, bool) ([]string, error) { return nil, nil }
 func (f *fakeMounts) ChownAgentTree(string, int, int) error            { return nil }
+func (f *fakeMounts) ChownMembers(string, int, int) error              { return nil }
 func (f *fakeMounts) ValidateSource(p string) (string, error)          { return p, nil }
 func (f *fakeMounts) Add(id, source, target string, m model.AccessMode) (string, error) {
 	return filepath.Join(f.WorkspaceTree(id), target), nil

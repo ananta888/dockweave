@@ -121,20 +121,21 @@ func (c *Client) Health(ctx context.Context) error {
 
 // AgentSpec is the creation payload for an agent.
 type AgentSpec struct {
-	Name           string   `json:"name"`
-	Type           string   `json:"type"`
-	Image          string   `json:"image"`
-	Command        []string `json:"command,omitempty"`
-	EnvFile        string   `json:"env_file,omitempty"`
-	AgentRO        *bool    `json:"agent_ro,omitempty"`
-	UID            int      `json:"uid,omitempty"`
-	GID            int      `json:"gid,omitempty"`
-	CPULimit       float64  `json:"cpu_limit,omitempty"`
-	MemoryMB       int64    `json:"memory_mb,omitempty"`
-	NetworkMode    string   `json:"network_mode,omitempty"`
-	NetworkProfile string   `json:"network_profile,omitempty"`
-	Runtime        string   `json:"runtime,omitempty"`
-	Continuity     string   `json:"continuity,omitempty"`
+	Name           string              `json:"name"`
+	Type           string              `json:"type"`
+	Image          string              `json:"image"`
+	Command        []string            `json:"command,omitempty"`
+	EnvFile        string              `json:"env_file,omitempty"`
+	AgentRO        *bool               `json:"agent_ro,omitempty"`
+	UID            int                 `json:"uid,omitempty"`
+	GID            int                 `json:"gid,omitempty"`
+	CPULimit       float64             `json:"cpu_limit,omitempty"`
+	MemoryMB       int64               `json:"memory_mb,omitempty"`
+	NetworkMode    string              `json:"network_mode,omitempty"`
+	NetworkProfile string              `json:"network_profile,omitempty"`
+	Runtime        string              `json:"runtime,omitempty"`
+	Continuity     string              `json:"continuity,omitempty"`
+	Members        []model.AgentMember `json:"members,omitempty"`
 }
 
 // CreateAgent creates an agent identity.

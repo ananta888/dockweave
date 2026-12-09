@@ -26,7 +26,7 @@ var ErrNotFound = errors.New("not found")
 // ErrConflict is returned on uniqueness violations (duplicate names, double grants).
 var ErrConflict = errors.New("conflict")
 
-const schemaVersion = 28
+const schemaVersion = 29
 
 var migrations = []string{
 	`CREATE TABLE IF NOT EXISTS agents (
@@ -463,6 +463,14 @@ var migrations = []string{
 		updated_at TEXT NOT NULL,
 		PRIMARY KEY(agent_id, key)
 	);`,
+	// 29: additional harness members that share an agent container.
+	`CREATE TABLE IF NOT EXISTS agent_members (
+		agent_id TEXT NOT NULL,
+		name TEXT NOT NULL,
+		position INTEGER NOT NULL,
+		spec TEXT NOT NULL,
+		PRIMARY KEY(agent_id, name)
+	);`,
 }
 
 // Store is the DockWeave registry.
@@ -550,6 +558,9 @@ func (s *Store) CreateAgent(ctx context.Context, a *model.Agent) error {
 		a.ID, a.Name, a.DisplayName, a.OrgUnit, a.Role, a.Avatar, a.AvatarSVG, a.Type, a.Image, string(cmd), string(env), a.EnvFile, a.AgentRO,
 		a.UID, a.GID, a.CPULimit, a.MemoryMB, a.NetworkMode, string(a.NetworkProfile), string(a.Runtime), string(a.Continuity), string(a.State), a.ContainerID,
 		a.AgentDir, a.NotesDir, ts(a.CreatedAt), ts(a.UpdatedAt))
+	if err == nil {
+		err = s.replaceMembers(ctx, a.ID, a.Members)
+	}
 	if isUniqueErr(err) {
 		return fmt.Errorf("%w: agent name %q", ErrConflict, a.Name)
 	}
@@ -564,7 +575,14 @@ func (s *Store) GetAgent(ctx context.Context, idOrName string) (*model.Agent, er
 	row := s.db.QueryRowContext(ctx, `SELECT id,name,display_name,org_unit,role,avatar,avatar_svg,type,image,command,env,env_file,agent_ro,uid,gid,
 		cpu_limit,memory_mb,network_mode,network_profile,runtime,continuity,state,container_id,agent_dir,notes_dir,created_at,updated_at
 		FROM agents WHERE id=? OR name=?`, idOrName, idOrName)
-	return scanAgent(row)
+	a, err := scanAgent(row)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.loadMembers(ctx, a); err != nil {
+		return nil, err
+	}
+	return a, nil
 }
 
 type scanner interface{ Scan(dest ...any) error }
@@ -592,6 +610,47 @@ func scanAgent(row scanner) (*model.Agent, error) {
 	return &a, nil
 }
 
+// replaceMembers rewrites an agent's additional harness members.
+func (s *Store) replaceMembers(ctx context.Context, agentID string, members []model.AgentMember) error {
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM agent_members WHERE agent_id=?`, agentID); err != nil {
+		return fmt.Errorf("clear agent members: %w", err)
+	}
+	for i, m := range members {
+		spec, err := json.Marshal(m)
+		if err != nil {
+			return fmt.Errorf("marshal member %q: %w", m.Name, err)
+		}
+		if _, err := s.db.ExecContext(ctx,
+			`INSERT INTO agent_members(agent_id,name,position,spec) VALUES(?,?,?,?)`,
+			agentID, m.Name, i, string(spec)); err != nil {
+			return fmt.Errorf("insert member %q: %w", m.Name, err)
+		}
+	}
+	return nil
+}
+
+func (s *Store) loadMembers(ctx context.Context, a *model.Agent) error {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT spec FROM agent_members WHERE agent_id=? ORDER BY position`, a.ID)
+	if err != nil {
+		return fmt.Errorf("list agent members: %w", err)
+	}
+	defer rows.Close()
+	a.Members = nil
+	for rows.Next() {
+		var spec string
+		if err := rows.Scan(&spec); err != nil {
+			return fmt.Errorf("scan agent member: %w", err)
+		}
+		var m model.AgentMember
+		if err := json.Unmarshal([]byte(spec), &m); err != nil {
+			return fmt.Errorf("parse agent member: %w", err)
+		}
+		a.Members = append(a.Members, m)
+	}
+	return rows.Err()
+}
+
 // UpdateAgentConfig updates the mutable agent configuration (type, image,
 // command, uid/gid, runtime). Applied to the container at the next start.
 func (s *Store) UpdateAgentConfig(ctx context.Context, a *model.Agent) error {
@@ -605,7 +664,7 @@ func (s *Store) UpdateAgentConfig(ctx context.Context, a *model.Agent) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
-	return nil
+	return s.replaceMembers(ctx, a.ID, a.Members)
 }
 
 // UpdateAgentDir sets (or with an empty dir clears) the custom /agent
@@ -717,16 +776,28 @@ func (s *Store) ListAgents(ctx context.Context) ([]*model.Agent, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list agents: %w", err)
 	}
-	defer rows.Close()
 	var out []*model.Agent
 	for rows.Next() {
 		a, err := scanAgent(rows)
 		if err != nil {
+			rows.Close()
 			return nil, err
 		}
 		out = append(out, a)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	// Close before the per-agent member queries: the store uses a single
+	// connection, so a nested query must not run while rows are open.
+	rows.Close()
+	for _, a := range out {
+		if err := s.loadMembers(ctx, a); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // UpdateAgentState persists state/container changes of an agent.
@@ -744,6 +815,9 @@ func (s *Store) UpdateAgentState(ctx context.Context, id string, state model.Age
 
 // DeleteAgent removes the agent identity row.
 func (s *Store) DeleteAgent(ctx context.Context, id string) error {
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM agent_members WHERE agent_id=?`, id); err != nil {
+		return fmt.Errorf("delete agent members: %w", err)
+	}
 	res, err := s.db.ExecContext(ctx, `DELETE FROM agents WHERE id=?`, id)
 	if err != nil {
 		return fmt.Errorf("delete agent: %w", err)

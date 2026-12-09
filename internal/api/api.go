@@ -341,23 +341,24 @@ func (s *Server) listAgents(w http.ResponseWriter, r *http.Request) {
 }
 
 type createAgentReq struct {
-	Name           string   `json:"name"`
-	Type           string   `json:"type"`
-	Image          string   `json:"image"`
-	Command        []string `json:"command"`
-	EnvFile        string   `json:"env_file"`
-	AgentRO        *bool    `json:"agent_ro"`
-	UID            int      `json:"uid"`
-	GID            int      `json:"gid"`
-	CPULimit       float64  `json:"cpu_limit"`
-	MemoryMB       int64    `json:"memory_mb"`
-	NetworkMode    string   `json:"network_mode"`
-	NetworkProfile string   `json:"network_profile"`
-	Runtime        string   `json:"runtime"`
-	Continuity     string   `json:"continuity"`
-	DisplayName    string   `json:"display_name"`
-	OrgUnit        string   `json:"org_unit"`
-	Role           string   `json:"role"`
+	Name           string              `json:"name"`
+	Type           string              `json:"type"`
+	Image          string              `json:"image"`
+	Command        []string            `json:"command"`
+	EnvFile        string              `json:"env_file"`
+	AgentRO        *bool               `json:"agent_ro"`
+	UID            int                 `json:"uid"`
+	GID            int                 `json:"gid"`
+	CPULimit       float64             `json:"cpu_limit"`
+	MemoryMB       int64               `json:"memory_mb"`
+	NetworkMode    string              `json:"network_mode"`
+	NetworkProfile string              `json:"network_profile"`
+	Runtime        string              `json:"runtime"`
+	Continuity     string              `json:"continuity"`
+	Members        []model.AgentMember `json:"members"`
+	DisplayName    string              `json:"display_name"`
+	OrgUnit        string              `json:"org_unit"`
+	Role           string              `json:"role"`
 }
 
 func (s *Server) createAgent(w http.ResponseWriter, r *http.Request) {
@@ -377,6 +378,7 @@ func (s *Server) createAgent(w http.ResponseWriter, r *http.Request) {
 		NetworkProfile: model.NetworkProfile(req.NetworkProfile),
 		Runtime:        model.RuntimeType(req.Runtime),
 		Continuity:     model.Continuity(req.Continuity),
+		Members:        req.Members,
 		DisplayName:    req.DisplayName, OrgUnit: req.OrgUnit, Role: req.Role,
 	}
 	created, err := s.Agents.Create(r.Context(), a, actor(r))

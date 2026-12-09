@@ -72,3 +72,25 @@ func TestValidateRuntime(t *testing.T) {
 		t.Error("unsupported runtime must be rejected by Validate")
 	}
 }
+
+func TestAgentMembersValidation(t *testing.T) {
+	ok := &Agent{Name: "pod", Image: "img", Members: []AgentMember{
+		{Name: "claude", Type: "claude", Command: []string{"claude"}},
+		{Name: "codex", Type: "codex", Command: []string{"codex"}, Env: []string{"A=1"}},
+	}}
+	if err := ok.Validate(); err != nil {
+		t.Fatalf("valid members rejected: %v", err)
+	}
+	bad := []*Agent{
+		{Name: "pod", Image: "img", Members: []AgentMember{{Name: "a/b", Command: []string{"x"}}}},
+		{Name: "pod", Image: "img", Members: []AgentMember{{Name: "same", Command: []string{"x"}}, {Name: "same", Command: []string{"y"}}}},
+		{Name: "pod", Image: "img", Members: []AgentMember{{Name: "x"}}},
+		{Name: "pod", Image: "img", Members: []AgentMember{{Name: "x", Command: []string{"x"}, Env: []string{"novalue"}}}},
+		{Name: "pod", Image: "img", Members: []AgentMember{{Name: "x", Command: []string{"x"}, Env: []string{"BAD KEY=1"}}}},
+	}
+	for i, a := range bad {
+		if err := a.Validate(); err == nil {
+			t.Errorf("invalid member set %d accepted", i)
+		}
+	}
+}

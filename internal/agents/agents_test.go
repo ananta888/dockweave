@@ -47,6 +47,9 @@ func (f *fakeMounts) MemoryDir(id string) string {
 func (f *fakeMounts) WorkspaceTree(id string) string {
 	return filepath.Join(f.root, "agents", id, "workspace")
 }
+func (f *fakeMounts) MembersRoot(id string) string {
+	return filepath.Join(f.root, "agents", id, "members")
+}
 func (f *fakeMounts) List(string) ([]model.MountState, error) { return f.list, nil }
 
 // Add and AddAllowedRoot complete the workspaces.MountExecutor contract.
@@ -84,6 +87,11 @@ func (f *fakeMounts) ValidateSource(path string) (string, error) {
 }
 
 func (f *fakeMounts) ChownAgentTree(_ string, uid, gid int) error {
+	f.chown = append(f.chown, [2]int{uid, gid})
+	return nil
+}
+
+func (f *fakeMounts) ChownMembers(_ string, uid, gid int) error {
 	f.chown = append(f.chown, [2]int{uid, gid})
 	return nil
 }
@@ -808,5 +816,49 @@ func TestAppendDefaultEnv(t *testing.T) {
 	env = appendDefaultEnv([]string{"TERM=screen-256color"}, "TERM", "xterm-256color")
 	if len(env) != 1 || env[0] != "TERM=screen-256color" {
 		t.Fatalf("override not preserved: %v", env)
+	}
+}
+
+func TestPrepareMembersCreatesDirsAndLauncher(t *testing.T) {
+	svc, fm, _, _ := setup(t)
+	a := &model.Agent{
+		ID: model.NewID("ag"), Name: "pod", Image: "img", UID: 1000, GID: 1000,
+		Members: []model.AgentMember{
+			{Name: "claude", Type: "claude", Command: []string{"claude", "--flag"}},
+			{Name: "codex", Type: "codex", Command: []string{"sh", "-c", "echo 'hi'"}, Env: []string{"FOO=bar"}},
+		},
+	}
+	mounts, script, err := svc.prepareMembers(a, "/workspace")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(mounts) != 2 || mounts[0].Name != "claude" || mounts[1].Name != "codex" {
+		t.Fatalf("mounts = %+v", mounts)
+	}
+	for _, d := range []string{
+		filepath.Join(fm.MembersRoot(a.ID), "claude", "agent"),
+		filepath.Join(fm.MembersRoot(a.ID), "claude", "memory"),
+		filepath.Join(fm.MembersRoot(a.ID), "codex", "memory"),
+	} {
+		if _, err := os.Stat(d); err != nil {
+			t.Errorf("member dir %s missing: %v", d, err)
+		}
+	}
+	b, err := os.ReadFile(script)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(b)
+	for _, want := range []string{
+		"export HOME='/members/claude/memory'",
+		"export HOME='/members/codex/memory'",
+		"export FOO='bar'",
+		"exec 'claude' '--flag'",
+		"exec 'sh' '-c' 'echo '\\''hi'\\'''",
+		"wait",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("launcher missing %q:\n%s", want, body)
+		}
 	}
 }
