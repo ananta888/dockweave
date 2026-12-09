@@ -38,7 +38,7 @@
         "LB-004",
         "LB-005"
       ],
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "M1",
@@ -51,7 +51,7 @@
         "LB-012",
         "LB-013"
       ],
-      "status": "todo"
+      "status": "in_progress"
     },
     {
       "id": "M2",
@@ -130,10 +130,10 @@
       "milestone": "M0",
       "type": "docs",
       "title": "ADR: Local Execution Backend ohne Docker-in-Docker",
-      "status": "todo",
+      "status": "done",
       "priority": "P0",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 100,
       "description": "Entscheidung dokumentieren: Agenten laufen als Prozesse mit direkten Linux-Namespaces (user/mount/pid/uts/ipc/net) statt als Docker-Container. Enthält Bedrohungsmodell, was erreichbar ist, was nicht, Nicht-Ziele und die Wahl rootful vs. rootless.",
       "components": [
         "docs/adr",
@@ -154,10 +154,10 @@
       "milestone": "M0",
       "type": "docs",
       "title": "Machbarkeitsmatrix Kernel/Userns/Landlock/cgroups",
-      "status": "todo",
+      "status": "done",
       "priority": "P0",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 100,
       "description": "Systematisch prüfen, welche Grenzen auf welchem Host reproduzierbar sind: unprivileged user namespaces, Landlock (>=5.13), seccomp, cgroup-v2-Delegation, netns/veth/nftables, pasta/slirp4netns, /proc-Sichtbarkeit.",
       "components": [
         "docs/adr",
@@ -177,10 +177,10 @@
       "milestone": "M0",
       "type": "security",
       "title": "Security-Entscheidung SD-026 und explizites Opt-in",
-      "status": "todo",
+      "status": "done",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 100,
       "description": "Der lokale Modus ist schwächer als Container. Er darf nie automatisch aktiv werden: explizites Opt-in pro Agent/Host, Audit-Event, Warnungen in CLI/UI/Doku.",
       "components": [
         "docs/security-decisions.md",
@@ -205,10 +205,10 @@
       "milestone": "M0",
       "type": "docs",
       "title": "Öffentliche Schnittstelle: Backend-Auswahl, LocalSpec, API/CLI",
-      "status": "todo",
+      "status": "done",
       "priority": "P1",
       "risk": "medium",
-      "progress_percent": 0,
+      "progress_percent": 100,
       "description": "Design für `Agent.Backend` (docker|local), `LocalSpec` (Isolation, UID-Mapping, Netzwerk, Limits) und die CLI/API-Felder; Rückwärtskompatibilität und gemischter Betrieb.",
       "components": [
         "docs/adr",
@@ -233,10 +233,10 @@
       "milestone": "M0",
       "type": "docs",
       "title": "Basis-Rootfs und Toolchain für lokale Agenten entscheiden",
-      "status": "todo",
+      "status": "done",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 0,
+      "progress_percent": 100,
       "description": "Ohne Container-Image fehlt die Agenten-Rootfs. Optionen bewerten: (a) Host-Systempfade read-only binden plus per-Agent-Writable, (b) minimales Rootfs pro Agent (OCI-Image entpacken, overlay/reflink), (c) chroot/pivot_root in ein gemeinsames Base-Rootfs. Python/Node/Harnesse müssen verfügbar sein.",
       "components": [
         "docs/adr",
@@ -260,10 +260,10 @@
       "milestone": "M1",
       "type": "feature",
       "title": "UID/GID- und subuid-Allocator pro Agent",
-      "status": "todo",
+      "status": "partial",
       "priority": "P0",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 70,
       "description": "Pro Agent eine stabile Identität vergeben: rootful aus einem reservierten System-UID-Bereich, rootless aus subuid/subgid mit newuidmap/newgidmap. Kollisionen, Persistenz, Freigabe und Cleanup regeln.",
       "components": [
         "internal/localruntime",
@@ -287,10 +287,10 @@
       "milestone": "M1",
       "type": "feature",
       "title": "Host-Fähigkeiten erkennen und Fail-closed-Policy",
-      "status": "todo",
+      "status": "partial",
       "priority": "P0",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 75,
       "description": "Detektor für unprivileged userns, Landlock-ABI, seccomp, cgroup-v2-Delegation, netns-Werkzeuge und Kernelversion. Ergebnis als strukturierter Status; Start verweigern, wenn die gewählte Isolationsstufe nicht erreichbar ist.",
       "components": [
         "internal/localruntime",
@@ -340,10 +340,10 @@
       "milestone": "M1",
       "type": "feature",
       "title": "Modell: BackendType und LocalSpec inkl. Validierung",
-      "status": "todo",
+      "status": "done",
       "priority": "P0",
       "risk": "medium",
-      "progress_percent": 0,
+      "progress_percent": 100,
       "description": "`model.BackendType` (docker|local) und `LocalSpec` ergänzen: Isolationsmodus (rootless|root), UID/GID-Mapping, Netzprofil, cgroup-Limits, Arbeitsverzeichnis. Struktur validieren, unbekannte Werte ablehnen.",
       "components": [
         "internal/model",
@@ -366,10 +366,10 @@
       "milestone": "M1",
       "type": "feature",
       "title": "Persistenz-Migration und Daemon-Konfiguration",
-      "status": "todo",
+      "status": "partial",
       "priority": "P1",
       "risk": "medium",
-      "progress_percent": 0,
+      "progress_percent": 80,
       "description": "Neue Spalten/Tabelle für Backend und LocalSpec; Migration versioniert. Konfigurationsschlüssel für Local-Root, User-Namespace-Policy und Feature-Flag.",
       "components": [
         "internal/persistence",
@@ -392,10 +392,10 @@
       "milestone": "M1",
       "type": "refactor",
       "title": "ExecutionBackend-Schnittstelle extrahieren, Docker-Adapter",
-      "status": "todo",
+      "status": "done",
       "priority": "P0",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 100,
       "description": "Docker-spezifische Lifecycle-Aufrufe hinter ein Interface ziehen (`Create/Start/Stop/Remove/State/Exec/Logs/Stats`). Der bestehende Docker-Pfad wird zum ersten Adapter; Verhalten bleibt unverändert.",
       "components": [
         "internal/agents",
@@ -419,10 +419,10 @@
       "milestone": "M1",
       "type": "feature",
       "title": "CLI/API/SDK: Backend wählen und anzeigen",
-      "status": "todo",
+      "status": "partial",
       "priority": "P1",
       "risk": "medium",
-      "progress_percent": 0,
+      "progress_percent": 85,
       "description": "`dockweave agent create --backend local`, Statusfelder `backend`, `isolation`, `pid`, `cgroup`; API/SDK entsprechend. Doku-Snippets.",
       "components": [
         "cmd/dockweave",
@@ -1205,13 +1205,13 @@
   "tasks_status_summary": {
     "total": 39,
     "by_status": {
-      "todo": 39,
+      "todo": 28,
       "in_progress": 0,
-      "partial": 0,
+      "partial": 4,
       "blocked": 0,
-      "done": 0
+      "done": 7
     },
-    "progress_percent_done": 0,
+    "progress_percent_done": 25.9,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1226,15 +1226,15 @@
     },
     "critical_path": {
       "total": 18,
-      "done": 0,
-      "remaining": 18
+      "done": 6,
+      "remaining": 12
     },
     "milestones": {
       "total": 8,
-      "todo": 8,
-      "in_progress": 0,
+      "todo": 6,
+      "in_progress": 1,
       "blocked": 0,
-      "done": 0
+      "done": 1
     }
   },
   "tasks_type_summary": {
@@ -1245,13 +1245,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 0,
+        "progress_percent": 80.0,
         "by_status": {
-          "todo": 5,
+          "todo": 1,
           "in_progress": 0,
           "partial": 0,
           "blocked": 0,
-          "done": 0
+          "done": 4
         }
       },
       "feature": {
@@ -1259,13 +1259,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 0,
+        "progress_percent": 18.6,
         "by_status": {
-          "todo": 22,
+          "todo": 17,
           "in_progress": 0,
-          "partial": 0,
+          "partial": 4,
           "blocked": 0,
-          "done": 0
+          "done": 1
         }
       },
       "migration": {
@@ -1273,7 +1273,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 0,
+        "progress_percent": 0.0,
         "by_status": {
           "todo": 1,
           "in_progress": 0,
@@ -1287,13 +1287,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 0,
+        "progress_percent": 100.0,
         "by_status": {
-          "todo": 1,
+          "todo": 0,
           "in_progress": 0,
           "partial": 0,
           "blocked": 0,
-          "done": 0
+          "done": 1
         }
       },
       "security": {
@@ -1301,13 +1301,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 0,
+        "progress_percent": 14.3,
         "by_status": {
-          "todo": 7,
+          "todo": 6,
           "in_progress": 0,
           "partial": 0,
           "blocked": 0,
-          "done": 0
+          "done": 1
         }
       },
       "test": {
@@ -1315,7 +1315,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 0,
+        "progress_percent": 0.0,
         "by_status": {
           "todo": 3,
           "in_progress": 0,
@@ -1327,24 +1327,24 @@
     }
   },
   "progress_summary": {
-    "state": "planned",
-    "todo_remaining": 39,
+    "state": "in_progress",
+    "todo_remaining": 28,
     "in_progress": 0,
-    "partial": 0,
+    "partial": 4,
     "blocked": 0,
-    "done": 0
+    "done": 7
   },
   "execution_stage_summary": {
-    "current_milestone": "M0",
-    "next_action": "LB-001 (ADR) und LB-002 (Machbarkeitsmatrix) starten.",
+    "current_milestone": "M1",
+    "next_action": "LB-006/007/011/013 im Agent-Lifecycle verdrahten (Config, Audit, Start-Gate), dann M2: LB-008/020 (Rootfs, Namespaces).",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
-    "Docker-in-Docker bleibt der Standard; dieses Backend ist ein explizites Opt-in.",
-    "Die Reihenfolge M0->M2 ist der kritische Pfad: ohne Namespace-/Confinement-Grundlage kein lokaler Start.",
-    "Sicherheitsgrenzen werden so weit wie möglich über Linux-Namespaces, Landlock, seccomp, cgroups und nftables nachgebildet; ein vollständiges Container-Äquivalent ist nicht das Ziel.",
-    "LB-005 (Rootfs/Toolchain), LB-006 (UID-Allocator) und LB-007 (Fähigkeiten/Fail-closed) sind entschiedungsrelevante Blocker vor LB-020; LB-008 materialisiert das Rootfs.",
-    "Paperclip, Web/TUI und Gates werden erst nach der stabilen Runtime angebunden."
+    "M0 abgeschlossen: ADR 0004, Machbarkeitsmatrix, SD-026, Backend-/LocalSpec-Schnittstelle.",
+    "M1 teilweise: Modell, Persistenz, execution.Backend und CLI/API/SDK stehen; UID-Allocator und Fähigkeitsdetektor sind implementiert, aber noch nicht in den Agent-Lifecycle verdrahtet.",
+    "Lokale Agenten können angelegt werden, Start ist bewusst fail-closed ('not implemented') bis M2.",
+    "Host-Erkenntnis: Landlock ABI 7, cgroup v2, userns und slirp4netns vorhanden; newuidmap/newgidmap fehlen (rootless).",
+    "Docker bleibt Default; lokales Backend ist Opt-in."
   ]
 }

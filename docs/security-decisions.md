@@ -575,3 +575,33 @@ host, restrict who can start it, and prefer the native install where a host
 is available. Nested storage and networking add another failure layer; the
 startup script logs dockerd failures and refuses to continue without a
 working daemon.
+
+## SD-026 — Local process backend is opt-in and weaker than containers (2026-12-09)
+
+**Context:** A local execution backend runs agents as processes with Linux
+namespaces instead of Docker containers (ADR 0004). It removes the container
+boundary and replaces it with user/mount/PID/network namespaces, Landlock,
+seccomp, cgroup v2 and a prepared base rootfs.
+
+**Decision:**
+
+1. The local backend is **opt-in per agent**. Docker remains the default; no
+   agent silently switches backends.
+2. The daemon refuses a local start when the requested isolation level cannot
+   be provided (missing user namespaces, Landlock, cgroup delegation or
+   network tooling). There is no silent downgrade to host sharing.
+3. Each local agent gets a dedicated UID/GID (rootful range or subuid
+   mapping) and a private writable root overlay. Without a usable identity
+   the agent does not start.
+4. The base rootfs is read-only and versioned; only the per-agent roots and
+   `/tmp` are writable. Host system paths are never writable.
+5. Local starts, denials and capability downgrades are audited with backend
+   and isolation level.
+6. `docs/adr/0004-local-execution-backend.md` records the residual risk: a
+   process backend is weaker than a container and does not protect against
+   host root.
+
+**Residual risk:** Namespaces, Landlock and seccomp reduce but do not
+eliminate kernel attack surface. A compromised local agent may reach the
+kernel directly. Operators who need container-grade isolation keep using the
+Docker backend.

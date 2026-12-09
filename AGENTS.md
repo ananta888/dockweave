@@ -116,6 +116,8 @@ Kern (`internal/`):
   (sicherheitskritisch, wie `mounts`)
 - `dockerclient` — Docker Engine API Wrapper (Labels s. unten)
 - `agents`, `workspaces` — Fachlogik Lebenszyklus und Grants
+- `execution` — Backend-Schnittstelle für Agenten (Docker-Adapter, lokales Backend)
+- `localruntime` — lokales Execution-Backend: Fähigkeitserkennung, UID-Allokation, Namespaces/Confinement (ADR 0004)
 - `agentsession`, `nativeagent` — laufende interaktive Sitzungen bzw.
   strukturierte Harness-Protokolle der Agenten
 - `agentconfig`, `skillcatalog`, `mcp` — MCP-/Skill-Konfiguration pro
