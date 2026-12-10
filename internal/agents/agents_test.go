@@ -964,3 +964,114 @@ func TestLocalAgentRootlessStartStop(t *testing.T) {
 		t.Fatalf("state after stop = %s", got.State)
 	}
 }
+
+func TestLocalAgentMembersRootless(t *testing.T) {
+	if !localruntime.Detect().UserNamespaces {
+		t.Skip("user namespaces unavailable")
+	}
+	goBin, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go toolchain unavailable")
+	}
+	bin := filepath.Join(t.TempDir(), "dockweave-local-init")
+	if out, err := exec.Command(goBin, "build", "-o", bin, "github.com/ananta888/dockweave/cmd/dockweave-local-init").CombinedOutput(); err != nil {
+		t.Fatalf("build local-init: %v\n%s", err, out)
+	}
+	svc, fm, _, _ := setup(t)
+	svc.LocalEnabled = true
+	svc.LocalRoot = filepath.Join(fm.root, "local")
+	svc.LocalHelperPath = bin
+	svc.LocalRequireCgroup = false
+
+	a := &model.Agent{
+		Name: "loc-members", Type: "custom", Image: "img",
+		Backend: model.BackendLocal,
+		Local:   model.LocalSpec{Isolation: "rootless"},
+		Command: []string{"sh", "-c", `echo primary > "$HOME/who"; echo primary >> shared.txt`},
+		Members: []model.AgentMember{
+			{Name: "alpha", Command: []string{"sh", "-c", `echo alpha > "$HOME/who"; echo alpha >> shared.txt`}},
+			{Name: "beta", Command: []string{"sh", "-c", `echo beta > "$HOME/who"; echo beta >> shared.txt`}},
+		},
+	}
+	created, err := svc.Create(context.Background(), a, "tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Start(context.Background(), created.ID, "tester"); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	ws := svc.Mounts.WorkspaceTree(created.ID)
+	deadline := time.Now().Add(6 * time.Second)
+	for time.Now().Before(deadline) {
+		if b, err := os.ReadFile(filepath.Join(ws, "shared.txt")); err == nil && strings.Contains(string(b), "beta") {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	b, err := os.ReadFile(filepath.Join(ws, "shared.txt"))
+	if err != nil || !strings.Contains(string(b), "primary") || !strings.Contains(string(b), "alpha") || !strings.Contains(string(b), "beta") {
+		t.Fatalf("member output = %q, %v", b, err)
+	}
+	layout := localruntime.NewLayout(svc.LocalRoot, created.ID)
+	for _, home := range []string{layout.Memory, filepath.Join(layout.Memory, "members", "alpha"), filepath.Join(layout.Memory, "members", "beta")} {
+		if _, err := os.Stat(filepath.Join(home, "who")); err != nil {
+			t.Fatalf("home %s missing who: %v", home, err)
+		}
+	}
+	if err := svc.Stop(context.Background(), created.ID, "tester"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLocalAgentOfflineNetwork(t *testing.T) {
+	if !localruntime.Detect().UserNamespaces {
+		t.Skip("user namespaces unavailable")
+	}
+	goBin, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go toolchain unavailable")
+	}
+	bin := filepath.Join(t.TempDir(), "dockweave-local-init")
+	if out, err := exec.Command(goBin, "build", "-o", bin, "github.com/ananta888/dockweave/cmd/dockweave-local-init").CombinedOutput(); err != nil {
+		t.Fatalf("build local-init: %v\n%s", err, out)
+	}
+	svc, fm, _, _ := setup(t)
+	svc.LocalEnabled = true
+	svc.LocalRoot = filepath.Join(fm.root, "local")
+	svc.LocalHelperPath = bin
+	svc.LocalRequireCgroup = false
+
+	a := &model.Agent{
+		Name: "loc-offline", Type: "custom", Image: "img",
+		Backend:        model.BackendLocal,
+		Local:          model.LocalSpec{Isolation: "rootless"},
+		NetworkProfile: model.NetProfileOffline,
+		Command:        []string{"sh", "-c", "cat /proc/net/dev; sleep 3"},
+	}
+	created, err := svc.Create(context.Background(), a, "tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Start(context.Background(), created.ID, "tester"); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	logPath := localruntime.NewLayout(svc.LocalRoot, created.ID).LogPath()
+	deadline := time.Now().Add(5 * time.Second)
+	var out string
+	for time.Now().Before(deadline) {
+		if b, err := os.ReadFile(logPath); err == nil && strings.Contains(string(b), "lo:") {
+			out = string(b)
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if !strings.Contains(out, "lo:") {
+		t.Fatalf("loopback missing in netns: %q", out)
+	}
+	if strings.Contains(out, "eth0") {
+		t.Fatalf("host interface leaked into netns: %q", out)
+	}
+	if err := svc.Stop(context.Background(), created.ID, "tester"); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -137,6 +137,7 @@ func run(cfgPath string) error {
 		agentSvc.LocalBaseRootfs = cfg.LocalBaseRootfs
 		agentSvc.LocalHelperPath = cfg.LocalHelperPath
 		agentSvc.LocalCgroupRoot = cfg.LocalCgroupRoot
+		agentSvc.LocalBrokerSocket = cfg.LocalBrokerSocket
 		agentSvc.LocalRequireCgroup = cfg.LocalRequireCgroup
 		log.Printf("local backend enabled (root=%s, uid=%d..%d)", cfg.LocalRoot, cfg.LocalUIDStart, cfg.LocalUIDEnd)
 	}

@@ -37,6 +37,7 @@ func TestRunInitHelper(t *testing.T) {
 			`echo ok > "$DW_ALLOWED/ok"; if echo bad > "$DW_OUTSIDE/no"; then exit 9; fi`},
 		Env:      []string{"PATH=/usr/bin:/bin", "DW_ALLOWED=" + allowed, "DW_OUTSIDE=" + outside},
 		Rootless: true,
+		Network:  NetworkUnrestricted,
 	}
 	code, err := RunInit(spec)
 	if err != nil {

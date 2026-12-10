@@ -70,6 +70,7 @@ type Service struct {
 	LocalBaseRootfs    string
 	LocalHelperPath    string
 	LocalCgroupRoot    string
+	LocalBrokerSocket  string
 	LocalRequireCgroup bool
 	// DefaultUID/DefaultGID is the container identity assigned to agents
 	// without an explicit UID (review-005: non-root containers by default).
@@ -987,6 +988,13 @@ func (s *Service) materializeConfig(ctx context.Context, a *model.Agent) error {
 			memPath = s.memDir(mem)
 		}
 	}
+	return s.materializeConfigInto(ctx, a, s.agentDir(a), memPath)
+}
+
+// materializeConfigInto writes AGENTS.md/skills/MCP configuration into an
+// explicit agent install dir and home. It is shared by the Docker and local
+// backends.
+func (s *Service) materializeConfigInto(ctx context.Context, a *model.Agent, agentDir, memPath string) error {
 	mcps, err := s.Store.ListAgentMCP(ctx, a.ID)
 	if err != nil {
 		return err
@@ -1007,7 +1015,7 @@ func (s *Service) materializeConfig(ctx context.Context, a *model.Agent) error {
 		mergeMCP(typeMCP, mcps), mergeSkills(typeSkills, skills)); err != nil {
 		return err
 	}
-	return agentconfig.WriteInstructions(s.agentDir(a), memPath, a.Type, a.UID, a.GID)
+	return agentconfig.WriteInstructions(agentDir, memPath, a.Type, a.UID, a.GID)
 }
 
 // Instructions returns the role instructions (/agent/AGENTS.md) of an agent.

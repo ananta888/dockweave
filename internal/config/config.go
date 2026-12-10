@@ -85,13 +85,14 @@ type Config struct {
 
 	// Local backend (ADR 0004). Disabled by default; enabled per host and
 	// opted in per agent.
-	LocalEnabled    bool
-	LocalRoot       string
-	LocalBaseRootfs string
-	LocalUIDStart   int
-	LocalUIDEnd     int
-	LocalHelperPath string
-	LocalCgroupRoot string
+	LocalEnabled      bool
+	LocalRoot         string
+	LocalBaseRootfs   string
+	LocalUIDStart     int
+	LocalUIDEnd       int
+	LocalHelperPath   string
+	LocalCgroupRoot   string
+	LocalBrokerSocket string
 	// LocalRequireCgroup makes a local start fail when cgroup limits are
 	// configured but cgroup v2 is not writable.
 	LocalRequireCgroup bool
@@ -121,6 +122,7 @@ func Default() Config {
 		LocalUIDEnd:        299999,
 		LocalHelperPath:    "/usr/local/bin/dockweave-local-init",
 		LocalCgroupRoot:    "/sys/fs/cgroup/dockweave",
+		LocalBrokerSocket:  "/var/lib/dockweave/broker/broker.sock",
 		LocalRequireCgroup: true,
 	}
 }
@@ -242,6 +244,8 @@ func applyPairs(cfg *Config, lines []string) {
 			cfg.LocalHelperPath = v
 		case "LOCAL_CGROUP_ROOT":
 			cfg.LocalCgroupRoot = v
+		case "LOCAL_BROKER_SOCKET":
+			cfg.LocalBrokerSocket = v
 		case "LOCAL_REQUIRE_CGROUP":
 			cfg.LocalRequireCgroup = v == "true" || v == "1"
 		}

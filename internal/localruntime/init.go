@@ -20,6 +20,16 @@ func RunInit(spec InitSpec) (int, error) {
 	if len(spec.Command) == 0 {
 		return 0, errors.New("init spec: command is required")
 	}
+	if err := setupNetwork(spec.Network); err != nil {
+		return 0, err
+	}
+	if spec.BrokerSocket != "" {
+		fwd, err := StartBrokerForwarder(spec.BrokerListen, spec.BrokerSocket)
+		if err != nil {
+			return 0, err
+		}
+		defer fwd.Close()
+	}
 	prefix, err := setupRootfs(spec)
 	if err != nil {
 		return 0, err

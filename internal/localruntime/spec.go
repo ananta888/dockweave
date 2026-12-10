@@ -18,6 +18,13 @@ type InitSpec struct {
 	Rootless bool `json:"rootless,omitempty"`
 	// Seccomp installs the defense-in-depth denylist.
 	Seccomp bool `json:"seccomp,omitempty"`
+	// Network is the egress profile (offline|broker-only|restricted-development|
+	// unrestricted-legacy). Empty defaults to offline for local agents.
+	Network string `json:"network,omitempty"`
+	// BrokerSocket exposes the broker unix socket on loopback TCP inside the
+	// netns (broker-only profile). BrokerListen defaults to 127.0.0.1:8787.
+	BrokerSocket string `json:"broker_socket,omitempty"`
+	BrokerListen string `json:"broker_listen,omitempty"`
 	// Rootfs is an optional prepared base rootfs (ADR 0004). When set, the
 	// helper mounts an overlay, binds the agent dirs inside it and chroots.
 	Rootfs string `json:"rootfs,omitempty"`

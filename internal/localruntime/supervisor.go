@@ -28,6 +28,8 @@ type StartOptions struct {
 	Pids          int64
 	CgroupRoot    string
 	RequireCgroup bool
+	// Network is the egress profile passed to the launcher/helper.
+	Network string
 }
 
 // Supervisor owns one local agent: layout, log file, cgroup and process.
@@ -91,6 +93,7 @@ func (s *Supervisor) Start(opts StartOptions) error {
 		Log:        log,
 		HelperPath: opts.HelperPath,
 		HelperSpec: opts.HelperSpec,
+		Network:    opts.Network,
 	})
 	if err != nil {
 		log.Close()

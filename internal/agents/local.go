@@ -33,6 +33,7 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 		return a, nil
 	}
 	rootless := a.Local.Isolation == "rootless"
+	netProfile := localruntime.NormalizeNetwork(string(a.NetworkProfile))
 	layout := localruntime.NewLayout(s.LocalRoot, a.ID)
 	uid, gid := a.UID, a.GID
 	if rootless {
@@ -45,6 +46,22 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 		return nil, fmt.Errorf("prepare workspace tree: %w", err)
 	}
 	workspace := s.Mounts.WorkspaceTree(a.ID)
+	if err := s.materializeConfigInto(ctx, a, layout.Agent, layout.Memory); err != nil {
+		return nil, fmt.Errorf("materialize local config: %w", err)
+	}
+
+	homeBase := "/memory"
+	scriptPath := filepath.Join(layout.Memory, ".dockweave", "local-members.sh")
+	runScript := "/memory/.dockweave/local-members.sh"
+	if rootless {
+		homeBase = layout.Memory
+		runScript = scriptPath
+	}
+	if len(a.Members) > 0 {
+		if err := s.writeLocalLaunchScript(a, layout, workspace, homeBase, scriptPath, rootless); err != nil {
+			return nil, err
+		}
+	}
 
 	helper := s.LocalHelperPath
 	if helper == "" {
@@ -63,6 +80,7 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 		GID:      a.GID,
 		Rootless: rootless,
 		Seccomp:  true,
+		Network:  netProfile,
 	}
 	opts := localruntime.StartOptions{
 		Command:       a.Command,
@@ -76,6 +94,11 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 		MemoryMB:      a.MemoryMB,
 		CgroupRoot:    s.LocalCgroupRoot,
 		RequireCgroup: s.LocalRequireCgroup,
+		Network:       netProfile,
+	}
+	if len(a.Members) > 0 {
+		spec.Command = []string{"/bin/sh", runScript}
+		opts.Command = spec.Command
 	}
 	if rootless {
 		spec.Dirs = localruntime.HostWritePaths(layout, workspace)
@@ -105,6 +128,20 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 				return nil, fmt.Errorf("requested local rootfs %q is missing", rootfs)
 			}
 		}
+	}
+	if netProfile == localruntime.NetworkBrokerOnly {
+		if spec.Rootfs != "" {
+			return nil, errors.New("broker-only with a base rootfs is not implemented yet (fail closed)")
+		}
+		if s.LocalBrokerSocket == "" {
+			return nil, errors.New("broker-only requires LOCAL_BROKER_SOCKET")
+		}
+		if _, err := os.Stat(s.LocalBrokerSocket); err != nil {
+			return nil, fmt.Errorf("broker-only: broker socket unavailable: %w", err)
+		}
+		spec.BrokerSocket = s.LocalBrokerSocket
+		spec.BrokerListen = "127.0.0.1:8787"
+		spec.Env = append(spec.Env, "DOCKWEAVE_BROKER_BASE_URL=http://127.0.0.1:8787")
 	}
 
 	sup := &localruntime.Supervisor{Layout: layout}
@@ -155,4 +192,55 @@ func localPID(cid string) int {
 		return 0
 	}
 	return pid
+}
+
+// writeLocalLaunchScript starts the primary harness and all members in one
+// helper process. Members keep separate homes below <homeBase>/members/<name>.
+func (s *Service) writeLocalLaunchScript(a *model.Agent, layout localruntime.Layout, workspace, homeBase, scriptPath string, rootless bool) error {
+	var b strings.Builder
+	b.WriteString("#!/bin/sh\nset -u\n")
+	writeMember := func(home string, command []string, env []string) {
+		if len(command) == 0 {
+			return
+		}
+		fmt.Fprintf(&b, "(\n  cd %s || exit 1\n  export HOME=%s\n", shellQuote(workspace), shellQuote(home))
+		for _, e := range env {
+			k, v, ok := strings.Cut(e, "=")
+			if ok && k != "" {
+				fmt.Fprintf(&b, "  export %s=%s\n", k, shellQuote(v))
+			}
+		}
+		b.WriteString("  exec")
+		for _, arg := range command {
+			b.WriteString(" ")
+			b.WriteString(shellQuote(arg))
+		}
+		b.WriteString("\n) &\n")
+	}
+	writeMember(homeBase, a.Command, nil)
+	for _, m := range a.Members {
+		memHome := filepath.Join(layout.Memory, "members", m.Name)
+		agentHome := filepath.Join(layout.Agent, "members", m.Name)
+		if err := os.MkdirAll(memHome, 0o700); err != nil {
+			return fmt.Errorf("create member home %q: %w", memHome, err)
+		}
+		if err := os.MkdirAll(agentHome, 0o755); err != nil {
+			return fmt.Errorf("create member agent dir %q: %w", agentHome, err)
+		}
+		containerHome := homeBase + "/members/" + m.Name
+		writeMember(containerHome, m.Command, m.Env)
+	}
+	b.WriteString("wait\n")
+	if err := os.MkdirAll(filepath.Dir(scriptPath), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(scriptPath, []byte(b.String()), 0o755); err != nil {
+		return fmt.Errorf("write local launch script: %w", err)
+	}
+	if rootless {
+		_ = os.Chown(scriptPath, os.Getuid(), os.Getgid())
+	} else {
+		_ = os.Chown(scriptPath, a.UID, a.GID)
+	}
+	return nil
 }

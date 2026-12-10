@@ -23,6 +23,9 @@ type ProcessSpec struct {
 	UID      int
 	GID      int
 	Log      io.Writer
+	// Network selects the egress profile; empty means host network for the
+	// direct launcher. The local-init path applies offline by default.
+	Network string
 	// HelperPath, when set, is executed instead of Command; HelperSpec is
 	// written to its stdin. The helper sets up mounts/confinement and starts
 	// the harness. In helper mode UID/GID are applied by the helper.
@@ -76,6 +79,9 @@ func Start(spec ProcessSpec) (*Process, error) {
 			syscall.CLONE_NEWUTS | syscall.CLONE_NEWIPC,
 		Pdeathsig: syscall.SIGKILL,
 		Setpgid:   true,
+	}
+	if UsesNetNamespace(spec.Network) {
+		attr.Cloneflags |= syscall.CLONE_NEWNET
 	}
 	if spec.Rootless {
 		attr.Cloneflags |= syscall.CLONE_NEWUSER
