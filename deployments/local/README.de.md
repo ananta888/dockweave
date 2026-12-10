@@ -54,3 +54,30 @@ Container-Dateisystem im „reduced“-Modus oder ein vorbereitetes Rootfs
 (`scripts/prepare-local-rootfs.sh`) für Chroot/Overlay.
 
 Details, Sicherheitsgrenzen und Fehlersuche: [docs/local-backend.de.md](../../docs/local-backend.de.md).
+
+## Eigener Credential-Vault
+
+Die Compose-Datei mountet einen **separaten** Broker-Store, nicht den der
+Host-Installation:
+
+- Passphrase: `deployments/local/dockweave.env` (0600, von Git ignoriert)
+- Vault/Policy/Sessions: `~/.local/share/dockweave-local/broker` (Bind-Mount)
+
+Einmalig anlegen:
+
+```bash
+mkdir -p ~/.local/share/dockweave-local/broker
+chmod 700 ~/.local/share/dockweave-local/broker
+# DOCKWEAVE_VAULT_PASSPHRASE in deployments/local/dockweave.env setzen
+docker compose up -d --build
+```
+
+Credential nur in diesem Store ablegen:
+
+```bash
+printf '%s' "$DEEPSEEK_API_KEY" | docker exec -i \
+  -e DOCKWEAVE_BROKER_ADMIN_SOCKET=/var/lib/dockweave/broker/admin.sock \
+  <container> dockweave secret put deepseek-main --provider deepseek
+```
+
+Grant und Session wie gewohnt.

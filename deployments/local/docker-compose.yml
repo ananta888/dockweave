@@ -25,6 +25,9 @@ services:
     volumes:
       - dockweave-state:/var/lib/dockweave
       - dockweave-run:/run/dockweave
+      # Separate credential vault (own passphrase in dockweave.env), not the
+      # host installation's ~/.local/share/dockweave/broker.
+      - ${HOME}/.local/share/dockweave-local/broker:/var/lib/dockweave/broker
       # - /srv/projects:/srv/projects:rshared
     healthcheck:
       test: ["CMD-SHELL", "test -S /run/dockweave/dockweaved.sock || exit 1"]

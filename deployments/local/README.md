@@ -56,3 +56,29 @@ container filesystem in "reduced" mode or a prepared rootfs
 
 See [docs/local-backend.md](../../docs/local-backend.md) for the full model,
 security limits and troubleshooting.
+
+## Own credential vault
+
+The Compose file mounts a **separate** broker store from the host installation:
+
+- passphrase: `deployments/local/dockweave.env` (0600, git-ignored)
+- vault/policy/sessions: `~/.local/share/dockweave-local/broker` (bind mount)
+
+Create it once:
+
+```bash
+mkdir -p ~/.local/share/dockweave-local/broker
+chmod 700 ~/.local/share/dockweave-local/broker
+# set DOCKWEAVE_VAULT_PASSPHRASE in deployments/local/dockweave.env
+docker compose up -d --build
+```
+
+Add a credential to this store (not the host store):
+
+```bash
+printf '%s' "$DEEPSEEK_API_KEY" | docker exec -i \
+  -e DOCKWEAVE_BROKER_ADMIN_SOCKET=/var/lib/dockweave/broker/admin.sock \
+  <container> dockweave secret put deepseek-main --provider deepseek
+```
+
+Grant it to an agent and mint a session as usual.
