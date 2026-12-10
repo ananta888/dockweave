@@ -260,10 +260,10 @@
       "milestone": "M1",
       "type": "feature",
       "title": "UID/GID- und subuid-Allocator pro Agent",
-      "status": "partial",
+      "status": "done",
       "priority": "P0",
       "risk": "high",
-      "progress_percent": 95,
+      "progress_percent": 100,
       "description": "Pro Agent eine stabile Identität vergeben: rootful aus einem reservierten System-UID-Bereich, rootless aus subuid/subgid mit newuidmap/newgidmap. Kollisionen, Persistenz, Freigabe und Cleanup regeln.",
       "components": [
         "internal/localruntime",
@@ -828,7 +828,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 70,
+      "progress_percent": 85,
       "description": "Private Netze, Link-Local/IMDS, IPv6, DNS-Rebinding, direkte Sockets: direkter Weg muss scheitern, Broker-Weg funktionieren. Entspricht der Docker-Egress-Suite.",
       "components": [
         "tests/integration",
@@ -883,7 +883,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "medium",
-      "progress_percent": 85,
+      "progress_percent": 95,
       "description": "Schreibaktivität über fanotify/inotify auf den Agent-Roots beobachten; Konflikte (mehrere Schreiber derselben Datei) erkennen und melden, ohne Docker-Mount-Diffs.",
       "components": [
         "internal/monitor",
@@ -935,7 +935,7 @@
       "status": "partial",
       "priority": "P2",
       "risk": "medium",
-      "progress_percent": 70,
+      "progress_percent": 85,
       "description": "Start/Stop/Restart/Deny/Conflict/Security-Events für lokale Agenten mit denselben Typen und Feldern wie im Docker-Backend; nichts Sensibles loggen.",
       "components": [
         "internal/model",
@@ -1207,11 +1207,11 @@
     "by_status": {
       "todo": 0,
       "in_progress": 0,
-      "partial": 12,
+      "partial": 11,
       "blocked": 0,
-      "done": 27
+      "done": 28
     },
-    "progress_percent_done": 95.0,
+    "progress_percent_done": 96.2,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1226,8 +1226,8 @@
     },
     "critical_path": {
       "total": 18,
-      "done": 13,
-      "remaining": 5
+      "done": 14,
+      "remaining": 4
     },
     "milestones": {
       "total": 8,
@@ -1259,13 +1259,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 95.5,
+        "progress_percent": 96.8,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
-          "partial": 7,
+          "partial": 6,
           "blocked": 0,
-          "done": 15
+          "done": 16
         }
       },
       "migration": {
@@ -1301,7 +1301,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 91.4,
+        "progress_percent": 93.6,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
@@ -1330,22 +1330,22 @@
     "state": "in_progress",
     "todo_remaining": 0,
     "in_progress": 0,
-    "partial": 12,
+    "partial": 11,
     "blocked": 0,
-    "done": 27
+    "done": 28
   },
   "execution_stage_summary": {
     "current_milestone": "M6/M7",
-    "next_action": "LB-060 Paperclip-E2E, LB-053 Audit, LB-043 Egress-Parität, privilegierte Rootfull-Tests.",
+    "next_action": "LB-060 Paperclip-E2E, LB-008/026/070/071 privilegierte Rootfull-Validierung.",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
-    "M0-M2 done; lokaler Start/Stop/PTY/Netns rootless getestet.",
-    "M3 done: lokale Native-Sessions für Claude, Codex und OpenCode (Unix-Forwarder + HTTP-API) implementiert/getestet.",
-    "M4: Netns/Broker/Offline-Route.",
-    "M5: Metriken/Reconcile/Konflikte.",
-    "M6: PTY/Terminal, UI-Backend, OpenAI-Endpoint routet lokale Agenten; Paperclip-E2E offen.",
-    "M7: Security/CI/Benchmark/Doku; rootful-Validierung offen."
+    "M0-M3 done; lokale Native-Sessions für Claude/Codex/OpenCode.",
+    "M4: Netns/Broker/offline inkl. externem Egress-Block-Test.",
+    "M5: Metriken/Reconcile/Konflikte inkl. lokalem Zwei-Agenten-Konflikt-Test.",
+    "M6: PTY/Terminal, UI-Backend, OpenAI-Endpoint; Paperclip-E2E offen.",
+    "M7: Security/CI/Benchmark/Doku; rootful-Validierung offen.",
+    "LB-006 Audit-Freigabe, LB-053 Audit-Events, LB-043 Egress-Block verifiziert."
   ]
 }
