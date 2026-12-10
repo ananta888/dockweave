@@ -99,6 +99,14 @@ import { Agent, AgentPaths, BrokerGrant, EgressStatus, Grant, MemoryInfo, Memory
           <label>Backend
             <input [value]="agent.backend || 'docker'" readonly />
           </label>
+          @if (agent.backend === 'local') {
+            <label>Local isolation
+              <input [value]="agent.local?.isolation || 'rootful'" readonly />
+            </label>
+            <label>Local rootfs
+              <input [value]="agent.local?.rootfs || '(default)'" readonly />
+            </label>
+          }
           <label>Runtime adapter
             <select [(ngModel)]="runtime">
               <option value="docker">docker (direct)</option>
