@@ -448,10 +448,10 @@
       "milestone": "M2",
       "type": "security",
       "title": "Pro-Agent-Verzeichnislayout und Pfad-Härtung",
-      "status": "partial",
+      "status": "done",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 95,
+      "progress_percent": 100,
       "description": "Lokale Agenten bekommen `/var/lib/dockweave/local/<id>/{agent,memory,workspace,notes,run}` mit restriktiven Rechten und Eigentümer pro Agent. Jeder Zugriff läuft über kanonisierte Pfade und openat2(RESOLVE_BENEATH|NO_MAGICLINKS).",
       "components": [
         "internal/localruntime",
@@ -828,7 +828,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 90,
+      "progress_percent": 95,
       "description": "Private Netze, Link-Local/IMDS, IPv6, DNS-Rebinding, direkte Sockets: direkter Weg muss scheitern, Broker-Weg funktionieren. Entspricht der Docker-Egress-Suite.",
       "components": [
         "tests/integration",
@@ -987,10 +987,10 @@
       "milestone": "M6",
       "type": "feature",
       "title": "Web-UI/TUI: Backend-Anzeige und lokales Terminal",
-      "status": "partial",
+      "status": "done",
       "priority": "P2",
       "risk": "medium",
-      "progress_percent": 95,
+      "progress_percent": 100,
       "description": "Agentenliste/Detail zeigen Backend und Isolationsstufe; Terminal nutzt den PTY-Pfad; keine Docker-spezifischen Annahmen in Status/Attach.",
       "components": [
         "ui/web",
@@ -1207,11 +1207,11 @@
     "by_status": {
       "todo": 0,
       "in_progress": 0,
-      "partial": 9,
+      "partial": 7,
       "blocked": 0,
-      "done": 30
+      "done": 32
     },
-    "progress_percent_done": 97.3,
+    "progress_percent_done": 97.7,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1226,8 +1226,8 @@
     },
     "critical_path": {
       "total": 18,
-      "done": 14,
-      "remaining": 4
+      "done": 15,
+      "remaining": 3
     },
     "milestones": {
       "total": 8,
@@ -1259,13 +1259,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 98.2,
+        "progress_percent": 98.4,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
-          "partial": 4,
+          "partial": 3,
           "blocked": 0,
-          "done": 18
+          "done": 19
         }
       },
       "migration": {
@@ -1301,13 +1301,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 95.7,
+        "progress_percent": 97.1,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
-          "partial": 3,
+          "partial": 2,
           "blocked": 0,
-          "done": 4
+          "done": 5
         }
       },
       "test": {
@@ -1330,9 +1330,9 @@
     "state": "in_progress",
     "todo_remaining": 0,
     "in_progress": 0,
-    "partial": 9,
+    "partial": 7,
     "blocked": 0,
-    "done": 30
+    "done": 32
   },
   "execution_stage_summary": {
     "current_milestone": "M6/M7",
@@ -1341,9 +1341,8 @@
     "local_backend_default": "off"
   },
   "summary_notes": [
-    "M0-M5 done; lokale Native-Sessions Claude/Codex/OpenCode.",
-    "M6: PTY/Terminal/UI; Paperclip-E2E offen.",
+    "M0-M6 done außer Paperclip-E2E; lokale Native-Sessions Claude/Codex/OpenCode.",
     "M7: Security/CI/Benchmark/Doku; rootful-Validierung offen.",
-    "LB-011 strikte LOCAL_-Config, LB-020 openat2-Layout, LB-043 IMDS/IPv6-Block, LB-053 strukturierte Audit-Felder done."
+    "LB-020 openat2-Layout, LB-043 DNS/IMDS/IPv6-Block, LB-061 UI-Warnung done."
   ]
 }
