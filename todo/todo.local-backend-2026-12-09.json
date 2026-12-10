@@ -263,7 +263,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "high",
-      "progress_percent": 85,
+      "progress_percent": 90,
       "description": "Pro Agent eine stabile Identität vergeben: rootful aus einem reservierten System-UID-Bereich, rootless aus subuid/subgid mit newuidmap/newgidmap. Kollisionen, Persistenz, Freigabe und Cleanup regeln.",
       "components": [
         "internal/localruntime",
@@ -317,7 +317,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 50,
+      "progress_percent": 80,
       "description": "Gewählte Rootfs-Variante aus LB-005 umsetzen: Base-Rootfs bereitstellen, Systempfade read-only, per-Agent-Writable-Roots, Python/Node/Harnesse verfügbar. Kein Docker erforderlich.",
       "components": [
         "internal/localruntime"
@@ -369,7 +369,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "medium",
-      "progress_percent": 90,
+      "progress_percent": 95,
       "description": "Neue Spalten/Tabelle für Backend und LocalSpec; Migration versioniert. Konfigurationsschlüssel für Local-Root, User-Namespace-Policy und Feature-Flag.",
       "components": [
         "internal/persistence",
@@ -422,7 +422,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "medium",
-      "progress_percent": 85,
+      "progress_percent": 90,
       "description": "`dockweave agent create --backend local`, Statusfelder `backend`, `isolation`, `pid`, `cgroup`; API/SDK entsprechend. Doku-Snippets.",
       "components": [
         "cmd/dockweave",
@@ -451,7 +451,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 60,
+      "progress_percent": 65,
       "description": "Lokale Agenten bekommen `/var/lib/dockweave/local/<id>/{agent,memory,workspace,notes,run}` mit restriktiven Rechten und Eigentümer pro Agent. Jeder Zugriff läuft über kanonisierte Pfade und openat2(RESOLVE_BENEATH|NO_MAGICLINKS).",
       "components": [
         "internal/localruntime",
@@ -478,10 +478,10 @@
       "milestone": "M2",
       "type": "feature",
       "title": "Namespace-Launcher (user, mount, pid, uts, ipc)",
-      "status": "partial",
+      "status": "done",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 80,
+      "progress_percent": 100,
       "description": "Agent-Prozess in eigenen Namespaces starten. Rootless über unprivileged user namespaces (newuidmap/newgidmap), rootful als Alternative. PID 1 im PID-Namespace ist ein kleiner Init/Reaper.",
       "components": [
         "internal/localruntime",
@@ -532,7 +532,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "high",
-      "progress_percent": 80,
+      "progress_percent": 85,
       "description": "Supervisor startet Harness-Prozesse im Namespace, reapet Zombies, implementiert Graceful-Stop/Force, begrenzt Logs und erkennt Abstürze. Zustand wird persistiert (PID, Startzeit, Namespace-Handle).",
       "components": [
         "internal/localruntime",
@@ -586,7 +586,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 75,
+      "progress_percent": 85,
       "description": "CPU-, Memory- und PIDs-Limits pro Agent über cgroup v2 (delegiert). Wenn cgroups nicht verfügbar sind: rlimits als Fallback, aber nur wenn der Operator das explizit erlaubt; sonst fail closed.",
       "components": [
         "internal/localruntime"
@@ -611,7 +611,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 55,
+      "progress_percent": 80,
       "description": "Im Mount-Namespace des Agenten nur die vorgesehenen Roots binden; Workspace-Grants ro/rw abbilden; Propagation so, dass neue Grants sichtbar werden, aber nie zum Host zurück. Entspricht der RO-Staging-Regel semantisch.",
       "components": [
         "internal/localruntime",
@@ -1207,11 +1207,11 @@
     "by_status": {
       "todo": 21,
       "in_progress": 0,
-      "partial": 9,
+      "partial": 8,
       "blocked": 0,
-      "done": 9
+      "done": 10
     },
-    "progress_percent_done": 40.0,
+    "progress_percent_done": 42.8,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1226,8 +1226,8 @@
     },
     "critical_path": {
       "total": 18,
-      "done": 8,
-      "remaining": 10
+      "done": 9,
+      "remaining": 9
     },
     "milestones": {
       "total": 8,
@@ -1259,13 +1259,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 33.9,
+        "progress_percent": 37.5,
         "by_status": {
           "todo": 13,
           "in_progress": 0,
-          "partial": 7,
+          "partial": 6,
           "blocked": 0,
-          "done": 2
+          "done": 3
         }
       },
       "migration": {
@@ -1301,7 +1301,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 45.0,
+        "progress_percent": 49.3,
         "by_status": {
           "todo": 3,
           "in_progress": 0,
@@ -1330,21 +1330,21 @@
     "state": "in_progress",
     "todo_remaining": 21,
     "in_progress": 0,
-    "partial": 9,
+    "partial": 8,
     "blocked": 0,
-    "done": 9
+    "done": 10
   },
   "execution_stage_summary": {
     "current_milestone": "M2",
-    "next_action": "LB-008 chroot/overlay im Init-Helper, LB-026 Start-Verdrahtung, LB-024 PTY; danach lokalen Start öffnen.",
+    "next_action": "LB-024 PTY/Exec, M3 Sessions/Skills, M4 Netns/Egress; privilegierter Rootfs/Mount-Test.",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
     "M0 abgeschlossen; M1 weitgehend.",
-    "M2: Layout, Namespace-Launcher, Landlock/Cap-Drop/seccomp, local-init, Supervisor (Start/Stop/Logs/cgroup), Mount-Plan und Rootfs-Vorbereitung sind implementiert.",
-    "Offen im M2-Kern: Rootfs chroot/overlay im Init-Helper, Verdrahtung in agents.Start, Workspace-Grant-Binds beim Start, PTY/Exec.",
-    "Lokale Agenten werden angelegt, Start bleibt fail-closed.",
-    "Rootfs: scripts/prepare-local-rootfs.sh + Marker/Validierung; Rootfs wird aus dem Agent-Image exportiert."
+    "M2: lokale Agenten starten/stop (rootless end-to-end getestet) über Supervisor + local-init; Rootfs/Overlay/Chroot, Mount-Plan und cgroup sind implementiert (privilegierte Pfade ungetestet).",
+    "Rootfs-Prep: scripts/prepare-local-rootfs.sh.",
+    "Offen: PTY/Exec, native Sessions/Skills, Netns/Egress, Monitoring/Konflikte, Paperclip/UI/Gates, Security-CI.",
+    "Docker bleibt Default; lokales Backend ist Opt-in."
   ]
 }
