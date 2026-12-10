@@ -451,7 +451,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 70,
+      "progress_percent": 85,
       "description": "Lokale Agenten bekommen `/var/lib/dockweave/local/<id>/{agent,memory,workspace,notes,run}` mit restriktiven Rechten und Eigentümer pro Agent. Jeder Zugriff läuft über kanonisierte Pfade und openat2(RESOLVE_BENEATH|NO_MAGICLINKS).",
       "components": [
         "internal/localruntime",
@@ -990,7 +990,7 @@
       "status": "partial",
       "priority": "P2",
       "risk": "medium",
-      "progress_percent": 60,
+      "progress_percent": 85,
       "description": "Agentenliste/Detail zeigen Backend und Isolationsstufe; Terminal nutzt den PTY-Pfad; keine Docker-spezifischen Annahmen in Status/Attach.",
       "components": [
         "ui/web",
@@ -1211,7 +1211,7 @@
       "blocked": 0,
       "done": 26
     },
-    "progress_percent_done": 93.2,
+    "progress_percent_done": 94.2,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1259,7 +1259,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 93.0,
+        "progress_percent": 94.1,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
@@ -1301,7 +1301,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 89.3,
+        "progress_percent": 91.4,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
@@ -1336,16 +1336,16 @@
   },
   "execution_stage_summary": {
     "current_milestone": "M3/M6",
-    "next_action": "LB-030 opencode lokal, LB-060 Paperclip-E2E, LB-061 UI-Badge, LB-020 openat2, privilegierte Rootfull-Tests.",
+    "next_action": "LB-030 OpenCode lokal, LB-060 Paperclip-E2E, LB-053 Audit, privilegierte Rootfull-Tests.",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
     "M0-M2 done; lokaler Start/Stop/PTY/Netns rootless getestet.",
-    "M3: lokale Native-Sessions: Claude und Codex end-to-end getestet; OpenCode offen.",
-    "M4: Netns-Profile/Broker/Offline-Route done.",
+    "M3: Claude/Codex lokal end-to-end; OpenCode offen.",
+    "M4: Netns/Broker/Offline-Route.",
     "M5: Metriken/Reconcile/Konflikte.",
-    "M6: PTY/Terminal done; OpenAI-Endpoint routet lokale Agenten; Paperclip für Claude/Codex lokal, OpenCode offen; CLI zeigt Backend.",
-    "M7: Security/CI/Benchmark/Doku; rootful-Validierung offen."
+    "M6: PTY/Terminal, lokale Native-Route, UI-Backend-Anzeige; Paperclip Claude/Codex.",
+    "M7: Security (openat2, Symlink, Landlock), CI, Benchmark, Doku; rootful-Validierung offen."
   ]
 }
