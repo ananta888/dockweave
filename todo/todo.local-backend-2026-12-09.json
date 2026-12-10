@@ -51,7 +51,7 @@
         "LB-012",
         "LB-013"
       ],
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "M2",
@@ -366,10 +366,10 @@
       "milestone": "M1",
       "type": "feature",
       "title": "Persistenz-Migration und Daemon-Konfiguration",
-      "status": "partial",
+      "status": "done",
       "priority": "P1",
       "risk": "medium",
-      "progress_percent": 95,
+      "progress_percent": 100,
       "description": "Neue Spalten/Tabelle für Backend und LocalSpec; Migration versioniert. Konfigurationsschlüssel für Local-Root, User-Namespace-Policy und Feature-Flag.",
       "components": [
         "internal/persistence",
@@ -451,7 +451,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 85,
+      "progress_percent": 95,
       "description": "Lokale Agenten bekommen `/var/lib/dockweave/local/<id>/{agent,memory,workspace,notes,run}` mit restriktiven Rechten und Eigentümer pro Agent. Jeder Zugriff läuft über kanonisierte Pfade und openat2(RESOLVE_BENEATH|NO_MAGICLINKS).",
       "components": [
         "internal/localruntime",
@@ -828,7 +828,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 85,
+      "progress_percent": 90,
       "description": "Private Netze, Link-Local/IMDS, IPv6, DNS-Rebinding, direkte Sockets: direkter Weg muss scheitern, Broker-Weg funktionieren. Entspricht der Docker-Egress-Suite.",
       "components": [
         "tests/integration",
@@ -932,10 +932,10 @@
       "milestone": "M5",
       "type": "feature",
       "title": "Event-/Audit-Parität",
-      "status": "partial",
+      "status": "done",
       "priority": "P2",
       "risk": "medium",
-      "progress_percent": 85,
+      "progress_percent": 100,
       "description": "Start/Stop/Restart/Deny/Conflict/Security-Events für lokale Agenten mit denselben Typen und Feldern wie im Docker-Backend; nichts Sensibles loggen.",
       "components": [
         "internal/model",
@@ -990,7 +990,7 @@
       "status": "partial",
       "priority": "P2",
       "risk": "medium",
-      "progress_percent": 85,
+      "progress_percent": 95,
       "description": "Agentenliste/Detail zeigen Backend und Isolationsstufe; Terminal nutzt den PTY-Pfad; keine Docker-spezifischen Annahmen in Status/Attach.",
       "components": [
         "ui/web",
@@ -1207,11 +1207,11 @@
     "by_status": {
       "todo": 0,
       "in_progress": 0,
-      "partial": 11,
+      "partial": 9,
       "blocked": 0,
-      "done": 28
+      "done": 30
     },
-    "progress_percent_done": 96.2,
+    "progress_percent_done": 97.3,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1232,9 +1232,9 @@
     "milestones": {
       "total": 8,
       "todo": 0,
-      "in_progress": 6,
+      "in_progress": 5,
       "blocked": 0,
-      "done": 2
+      "done": 3
     }
   },
   "tasks_type_summary": {
@@ -1259,13 +1259,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 96.8,
+        "progress_percent": 98.2,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
-          "partial": 6,
+          "partial": 4,
           "blocked": 0,
-          "done": 16
+          "done": 18
         }
       },
       "migration": {
@@ -1301,7 +1301,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 93.6,
+        "progress_percent": 95.7,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
@@ -1330,9 +1330,9 @@
     "state": "in_progress",
     "todo_remaining": 0,
     "in_progress": 0,
-    "partial": 11,
+    "partial": 9,
     "blocked": 0,
-    "done": 28
+    "done": 30
   },
   "execution_stage_summary": {
     "current_milestone": "M6/M7",
@@ -1341,11 +1341,9 @@
     "local_backend_default": "off"
   },
   "summary_notes": [
-    "M0-M3 done; lokale Native-Sessions für Claude/Codex/OpenCode.",
-    "M4: Netns/Broker/offline inkl. externem Egress-Block-Test.",
-    "M5: Metriken/Reconcile/Konflikte inkl. lokalem Zwei-Agenten-Konflikt-Test.",
-    "M6: PTY/Terminal, UI-Backend, OpenAI-Endpoint; Paperclip-E2E offen.",
+    "M0-M5 done; lokale Native-Sessions Claude/Codex/OpenCode.",
+    "M6: PTY/Terminal/UI; Paperclip-E2E offen.",
     "M7: Security/CI/Benchmark/Doku; rootful-Validierung offen.",
-    "LB-006 Audit-Freigabe, LB-053 Audit-Events, LB-043 Egress-Block verifiziert."
+    "LB-011 strikte LOCAL_-Config, LB-020 openat2-Layout, LB-043 IMDS/IPv6-Block, LB-053 strukturierte Audit-Felder done."
   ]
 }
