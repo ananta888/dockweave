@@ -151,3 +151,19 @@ Validierung abgelehnt; diese Runtimes bleiben Docker-only.
 Die Gate-Ausführung nutzt derzeit Docker-Sandbox-Container. Für lokale Agenten
 verweigert der Runner fail-closed (`gates for local agents are not implemented`).
 Eine namespace-basierte Gate-Sandbox ist ein Folgeschritt (LB-062).
+
+## Ein Container ohne Docker im Container
+
+Das Image `deployments/local` enthält DockWeave, Python 3.13, Node 24 und die
+Harnesses, aber **keine Docker Engine, kein containerd und keine Docker-CLI**.
+Agenten laufen als lokale Prozesse in diesem einen Container.
+
+```bash
+cd deployments/local
+docker compose up -d --build
+```
+
+Siehe [deployments/local/README.de.md](../deployments/local/README.de.md). Das
+All-in-One-Image (`deployments/allinone`, `DOCKWEAVE_DIND=0`) kann ebenfalls
+ohne gestarteten inneren Daemon laufen, enthält aber weiterhin die
+Docker-Binaries.

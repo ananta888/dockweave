@@ -6,7 +6,7 @@ GOFLAGS   ?=
 BIN_DIR   := bin
 VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
-.PHONY: all build web install test test-wrapper test-local test-race test-integration vet lint openapi-check clean docker-image install-tools agent-images
+.PHONY: all build web install test test-wrapper test-local test-race test-integration vet lint openapi-check clean docker-image install-tools agent-images local-image
 
 all: build
 
@@ -34,6 +34,9 @@ install: build
 
 # Build the local agent images once. Agents referencing dockweave/... must not
 # rely on a registry pull; these images are built locally.
+local-image:
+	docker build -t dockweave/local:local -f deployments/local/Dockerfile .
+
 agent-images:
 	@if ! docker build -t dockweave/agent-runtime:local deployments/agent-runtime; then \
 		if docker image inspect dockweave/allinone:local >/dev/null 2>&1; then \

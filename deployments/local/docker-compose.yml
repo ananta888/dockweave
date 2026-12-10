@@ -1,0 +1,38 @@
+# DockWeave in one container WITHOUT Docker inside.
+# Agents run as local processes (namespaces/Landlock/cgroups), not as inner
+# containers.
+services:
+  dockweave:
+    build:
+      context: ../..
+      dockerfile: deployments/local/Dockerfile
+    image: dockweave/local:local
+    privileged: true
+    stop_grace_period: 45s
+    ports:
+      - "127.0.0.1:8789:8788"   # web UI (token-protected)
+      - "127.0.0.1:13100:3100"  # Paperclip
+    environment:
+      DOCKWEAVE_LOCAL_ENABLED: "true"
+      DOCKWEAVE_LOCAL_CGROUP_ROOT: ""
+      DOCKWEAVE_LOCAL_REQUIRE_CGROUP: "false"
+      DOCKWEAVE_WEB: "1"
+      DOCKWEAVE_WEB_LISTEN: "0.0.0.0:8788"
+      DOCKWEAVE_PAPERCLIP: "1"
+    env_file:
+      - path: dockweave.env
+        required: false
+    volumes:
+      - dockweave-state:/var/lib/dockweave
+      - dockweave-run:/run/dockweave
+      # - /srv/projects:/srv/projects:rshared
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /run/dockweave/dockweaved.sock || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+volumes:
+  dockweave-state:
+  dockweave-run:
