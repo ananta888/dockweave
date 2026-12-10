@@ -339,3 +339,33 @@ func TestAgentBackendRoundTrip(t *testing.T) {
 		t.Fatalf("list backend not persisted: %+v", list)
 	}
 }
+
+func TestEventStructuredMetadataRoundTrip(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "events.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	e := &model.Event{
+		ID: model.NewID("ev"), Type: model.EventAgentStarted, Actor: "tester",
+		AgentID: "ag_x", Message: "started", Timestamp: time.Now(),
+		Backend: "local", Isolation: "rootless",
+		Detail: map[string]any{"pid": float64(123)},
+	}
+	if err := st.AppendEvent(context.Background(), e); err != nil {
+		t.Fatal(err)
+	}
+	list, err := st.ListEvents(context.Background(), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0].Backend != "local" || list[0].Isolation != "rootless" {
+		t.Fatalf("event metadata = %+v", list)
+	}
+	if list[0].Detail["pid"] != float64(123) {
+		t.Fatalf("event detail = %+v", list[0].Detail)
+	}
+	if n, err := st.VerifyEventChain(context.Background()); err != nil || n != 0 {
+		t.Fatalf("hash chain broken at %d: %v", n, err)
+	}
+}

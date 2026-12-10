@@ -137,6 +137,9 @@ func Load(path string) (Config, error) {
 			return cfg, fmt.Errorf("read config %q: %w", path, err)
 		}
 		applyPairs(&cfg, strings.Split(string(b), "\n"))
+		if err := validateLocalKeys(strings.Split(string(b), "\n")); err != nil {
+			return cfg, err
+		}
 	}
 	// Environment overrides.
 	var env []string
@@ -145,11 +148,37 @@ func Load(path string) (Config, error) {
 			env = append(env, strings.TrimPrefix(e, "DOCKWEAVE_"))
 		}
 	}
+	if err := validateLocalKeys(env); err != nil {
+		return cfg, err
+	}
 	applyPairs(&cfg, env)
 	if cfg.DBPath == "" {
 		cfg.DBPath = filepath.Join(cfg.Root, "dockweave.db")
 	}
 	return cfg, nil
+}
+
+func validateLocalKeys(lines []string) error {
+	known := map[string]bool{
+		"LOCAL_ENABLED": true, "LOCAL_ROOT": true, "LOCAL_BASE_ROOTFS": true,
+		"LOCAL_UID_START": true, "LOCAL_UID_END": true, "LOCAL_HELPER_PATH": true,
+		"LOCAL_CGROUP_ROOT": true, "LOCAL_BROKER_SOCKET": true, "LOCAL_REQUIRE_CGROUP": true,
+	}
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, _, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		k = strings.TrimSpace(k)
+		if strings.HasPrefix(k, "LOCAL_") && !known[k] {
+			return fmt.Errorf("unknown local config key %q (fail closed)", k)
+		}
+	}
+	return nil
 }
 
 func applyPairs(cfg *Config, lines []string) {

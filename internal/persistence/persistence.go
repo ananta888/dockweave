@@ -26,7 +26,7 @@ var ErrNotFound = errors.New("not found")
 // ErrConflict is returned on uniqueness violations (duplicate names, double grants).
 var ErrConflict = errors.New("conflict")
 
-const schemaVersion = 30
+const schemaVersion = 31
 
 var migrations = []string{
 	`CREATE TABLE IF NOT EXISTS agents (
@@ -477,6 +477,13 @@ var migrations = []string{
 		agent_id TEXT PRIMARY KEY,
 		backend TEXT NOT NULL DEFAULT 'docker',
 		local_spec TEXT NOT NULL DEFAULT '{}'
+	);`,
+	// 31: structured audit metadata per event (backend/isolation/detail).
+	`CREATE TABLE IF NOT EXISTS event_data (
+		event_id TEXT PRIMARY KEY,
+		backend TEXT NOT NULL DEFAULT '',
+		isolation TEXT NOT NULL DEFAULT '',
+		detail TEXT NOT NULL DEFAULT '{}'
 	);`,
 }
 
@@ -1318,6 +1325,13 @@ func appendEventTx(ctx context.Context, tx *sql.Tx, e *model.Event) error {
 	if err != nil {
 		return fmt.Errorf("append event: %w", err)
 	}
+	if e.Backend != "" || e.Isolation != "" || len(e.Detail) > 0 {
+		detail, _ := json.Marshal(e.Detail)
+		if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO event_data(event_id,backend,isolation,detail)
+			VALUES(?,?,?,?)`, e.ID, e.Backend, e.Isolation, string(detail)); err != nil {
+			return fmt.Errorf("append event data: %w", err)
+		}
+	}
 	return nil
 }
 
@@ -1331,19 +1345,38 @@ func (s *Store) ListEvents(ctx context.Context, limit int) ([]*model.Event, erro
 	if err != nil {
 		return nil, fmt.Errorf("list events: %w", err)
 	}
-	defer rows.Close()
 	var out []*model.Event
 	for rows.Next() {
 		var e model.Event
 		var typ, tss string
 		if err := rows.Scan(&e.ID, &typ, &e.Actor, &e.AgentID, &e.WorkspaceID, &e.Message, &tss, &e.PrevHash, &e.Hash); err != nil {
+			rows.Close()
 			return nil, fmt.Errorf("scan event: %w", err)
 		}
 		e.Type = model.EventType(typ)
 		e.Timestamp, _ = parseTS(tss)
 		out = append(out, &e)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	// Single connection: load metadata after the event rows are closed.
+	for _, e := range out {
+		var backend, isolation, detail string
+		err := s.db.QueryRowContext(ctx, `SELECT backend,isolation,detail FROM event_data WHERE event_id=?`, e.ID).
+			Scan(&backend, &isolation, &detail)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("load event data: %w", err)
+		}
+		e.Backend, e.Isolation = backend, isolation
+		_ = json.Unmarshal([]byte(detail), &e.Detail)
+	}
+	return out, nil
 }
 
 // VerifyEventChain recomputes the hash chain; returns the first broken seq or 0.

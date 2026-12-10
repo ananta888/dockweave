@@ -179,7 +179,7 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 		return nil, err
 	}
 	a.State, a.ContainerID = model.AgentRunning, cid
-	s.event(ctx, model.EventAgentStarted, actor, a.ID,
+	s.eventLocal(ctx, model.EventAgentStarted, actor, a, a.Local.Isolation,
 		fmt.Sprintf("local pid %d (rootless=%v, rootfs=%q)", sup.PID(), rootless, spec.Rootfs))
 	return a, nil
 }
@@ -213,7 +213,7 @@ func (s *Service) stopLocal(ctx context.Context, a *model.Agent, actor string) e
 	if err := s.Store.UpdateAgentState(ctx, a.ID, model.AgentStopped, ""); err != nil {
 		return err
 	}
-	s.event(ctx, model.EventAgentStopped, actor, a.ID, "local process stopped")
+	s.eventLocal(ctx, model.EventAgentStopped, actor, a, a.Local.Isolation, "local process stopped")
 	return nil
 }
 

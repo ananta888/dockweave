@@ -976,6 +976,9 @@ func TestLocalAgentRootlessStartStop(t *testing.T) {
 		}
 		if e.Type == model.EventAgentStarted {
 			startedEvent = true
+			if e.Backend != "local" || e.Isolation != "rootless" {
+				t.Fatalf("audit metadata = backend %q isolation %q", e.Backend, e.Isolation)
+			}
 		}
 		if e.Type == model.EventAgentStopped {
 			stoppedEvent = true
@@ -1067,7 +1070,7 @@ func TestLocalAgentOfflineNetwork(t *testing.T) {
 		Backend:        model.BackendLocal,
 		Local:          model.LocalSpec{Isolation: "rootless"},
 		NetworkProfile: model.NetProfileOffline,
-		Command:        []string{"sh", "-c", `cat /proc/net/dev; echo ROUTES; cat /proc/net/route; python3 -c 'import socket; s=socket.socket(); s.settimeout(2); r=s.connect_ex(("1.1.1.1",443)); print("connected" if r==0 else "blocked")' || true; sleep 3`},
+		Command:        []string{"sh", "-c", `cat /proc/net/dev; echo ROUTES; cat /proc/net/route; python3 -c 'import socket; s=socket.socket(); s.settimeout(2); r=s.connect_ex(("1.1.1.1",443)); print("connected" if r==0 else "blocked")' || true; python3 -c 'import socket; s=socket.socket(); s.settimeout(2); print("imds", s.connect_ex(("169.254.169.254",80)))' || true; python3 -c 'import socket; s=socket.socket(socket.AF_INET6); s.settimeout(2); print("v6", s.connect_ex(("2606:4700:4700::1111",443,0,0)))' || true; sleep 3`},
 	}
 	created, err := svc.Create(context.Background(), a, "tester")
 	if err != nil {
@@ -1102,6 +1105,11 @@ func TestLocalAgentOfflineNetwork(t *testing.T) {
 	}
 	if !strings.Contains(out, "blocked") || strings.Contains(out, "connected") {
 		t.Fatalf("external egress not blocked: %q", out)
+	}
+	for _, leak := range []string{"imds 0", "v6 0"} {
+		if strings.Contains(out, leak) {
+			t.Fatalf("egress leak %q: %s", leak, out)
+		}
 	}
 	if err := svc.Stop(context.Background(), created.ID, "tester"); err != nil {
 		t.Fatal(err)

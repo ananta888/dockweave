@@ -489,9 +489,15 @@ type Event struct {
 	AgentID     string    `json:"agent_id,omitempty"`
 	WorkspaceID string    `json:"workspace_id,omitempty"`
 	Message     string    `json:"message"`
-	Timestamp   time.Time `json:"timestamp"`
-	PrevHash    string    `json:"prev_hash"`
-	Hash        string    `json:"hash"`
+	// Backend/Isolation and Detail are structured audit metadata for the
+	// execution backend (docker|local). They are stored outside the hash
+	// chain; the core event fields remain tamper-evident.
+	Backend   string         `json:"backend,omitempty"`
+	Isolation string         `json:"isolation,omitempty"`
+	Detail    map[string]any `json:"detail,omitempty"`
+	Timestamp time.Time      `json:"timestamp"`
+	PrevHash  string         `json:"prev_hash"`
+	Hash      string         `json:"hash"`
 }
 
 // ActivityLevel is the observed activity of an agent, derived from real

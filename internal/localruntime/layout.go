@@ -56,6 +56,12 @@ func (l Layout) Ensure(uid, gid int) error {
 			}
 		}
 	}
+	// Validate the tree through openat2 (no symlink escape out of the root).
+	for _, rel := range []string{"agent", "memory", "workspace", "notes", "run", "tmp"} {
+		if !ExistsBeneath(l.Root, rel) {
+			return fmt.Errorf("local layout %q is missing %s", l.Root, rel)
+		}
+	}
 	return nil
 }
 

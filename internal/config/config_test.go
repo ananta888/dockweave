@@ -114,3 +114,20 @@ func TestLoadTicketing(t *testing.T) {
 		t.Fatal("ticketing must be opt-in (no silent provider)")
 	}
 }
+
+func TestUnknownLocalConfigKeyFailsClosed(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "dockweaved.conf")
+	if err := os.WriteFile(path, []byte("LOCAL_TYPO=1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(path); err == nil {
+		t.Fatal("unknown LOCAL_ key accepted")
+	}
+	if err := os.WriteFile(path, []byte("LOCAL_ENABLED=true\nLOCAL_ROOT=/tmp/x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(path); err != nil {
+		t.Fatalf("known LOCAL_ keys rejected: %v", err)
+	}
+}

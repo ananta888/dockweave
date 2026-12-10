@@ -388,6 +388,16 @@ func (s *Service) event(ctx context.Context, t model.EventType, actor, agentID, 
 	})
 }
 
+// eventLocal records a structured audit event for a local agent.
+func (s *Service) eventLocal(ctx context.Context, t model.EventType, actor string, a *model.Agent, isolation, msg string) {
+	_ = s.Store.AppendEvent(ctx, &model.Event{
+		ID: model.NewID("ev"), Type: t, Actor: actor, AgentID: a.ID,
+		Message: msg, Timestamp: time.Now(),
+		Backend: "local", Isolation: isolation,
+		Detail: map[string]any{"agent": a.Name, "type": a.Type, "uid": a.UID, "gid": a.GID},
+	})
+}
+
 // Create registers a new agent identity and prepares its host tree.
 func (s *Service) Create(ctx context.Context, a *model.Agent, actor string) (*model.Agent, error) {
 	if err := a.Validate(); err != nil {
@@ -437,7 +447,7 @@ func (s *Service) Create(ctx context.Context, a *model.Agent, actor string) (*mo
 			}
 			return nil, fmt.Errorf("prepare local layout: %w", err)
 		}
-		s.event(ctx, model.EventAgentCreated, actor, a.ID,
+		s.eventLocal(ctx, model.EventAgentCreated, actor, a, a.Local.Isolation,
 			fmt.Sprintf("local agent %q created (rootless=%v, root=%s)", a.Name, rootless, layout.Root))
 		return a, nil
 	}
@@ -1824,7 +1834,7 @@ func (s *Service) Remove(ctx context.Context, idOrName, actor string, prune, for
 			if err := s.LocalIDs.Release(a.ID); err != nil {
 				errs = append(errs, fmt.Errorf("release local identity: %w", err))
 			} else {
-				s.event(ctx, model.EventAgentIdentity, actor, a.ID, "local uid/gid released")
+				s.eventLocal(ctx, model.EventAgentIdentity, actor, a, a.Local.Isolation, "local uid/gid released")
 			}
 		}
 		if prune && s.LocalRoot != "" {
