@@ -77,7 +77,7 @@
         "LB-032",
         "LB-033"
       ],
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "M4",
@@ -636,10 +636,10 @@
       "milestone": "M3",
       "type": "feature",
       "title": "Harness-Homes und Native-Session-Adapter",
-      "status": "partial",
+      "status": "done",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 85,
+      "progress_percent": 100,
       "description": "HOME pro Agent auf das lokale Memory-Root; nativeagent-Pfade (opencode service/session, codex thread/rollout, claude transcript) funktionieren gegen den lokalen Prozess statt `docker exec`.",
       "components": [
         "internal/nativeagent",
@@ -962,7 +962,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 70,
+      "progress_percent": 85,
       "description": "`dockweave-run.sh` und der Prozess-Adapter nutzen im lokalen Modus Exec über den Supervisor/Endpoint statt `docker exec`. Der OpenAI-kompatible Daemon-Endpoint bleibt der bevorzugte Weg.",
       "components": [
         "deployments/paperclip",
@@ -1207,11 +1207,11 @@
     "by_status": {
       "todo": 0,
       "in_progress": 0,
-      "partial": 13,
+      "partial": 12,
       "blocked": 0,
-      "done": 26
+      "done": 27
     },
-    "progress_percent_done": 94.2,
+    "progress_percent_done": 95.0,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1232,9 +1232,9 @@
     "milestones": {
       "total": 8,
       "todo": 0,
-      "in_progress": 7,
+      "in_progress": 6,
       "blocked": 0,
-      "done": 1
+      "done": 2
     }
   },
   "tasks_type_summary": {
@@ -1259,13 +1259,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 94.1,
+        "progress_percent": 95.5,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
-          "partial": 8,
+          "partial": 7,
           "blocked": 0,
-          "done": 14
+          "done": 15
         }
       },
       "migration": {
@@ -1330,22 +1330,22 @@
     "state": "in_progress",
     "todo_remaining": 0,
     "in_progress": 0,
-    "partial": 13,
+    "partial": 12,
     "blocked": 0,
-    "done": 26
+    "done": 27
   },
   "execution_stage_summary": {
-    "current_milestone": "M3/M6",
-    "next_action": "LB-030 OpenCode lokal, LB-060 Paperclip-E2E, LB-053 Audit, privilegierte Rootfull-Tests.",
+    "current_milestone": "M6/M7",
+    "next_action": "LB-060 Paperclip-E2E, LB-053 Audit, LB-043 Egress-Parität, privilegierte Rootfull-Tests.",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
     "M0-M2 done; lokaler Start/Stop/PTY/Netns rootless getestet.",
-    "M3: Claude/Codex lokal end-to-end; OpenCode offen.",
+    "M3 done: lokale Native-Sessions für Claude, Codex und OpenCode (Unix-Forwarder + HTTP-API) implementiert/getestet.",
     "M4: Netns/Broker/Offline-Route.",
     "M5: Metriken/Reconcile/Konflikte.",
-    "M6: PTY/Terminal, lokale Native-Route, UI-Backend-Anzeige; Paperclip Claude/Codex.",
-    "M7: Security (openat2, Symlink, Landlock), CI, Benchmark, Doku; rootful-Validierung offen."
+    "M6: PTY/Terminal, UI-Backend, OpenAI-Endpoint routet lokale Agenten; Paperclip-E2E offen.",
+    "M7: Security/CI/Benchmark/Doku; rootful-Validierung offen."
   ]
 }
