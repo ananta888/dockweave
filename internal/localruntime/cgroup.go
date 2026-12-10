@@ -92,6 +92,14 @@ func (c *Cgroup) Remove() error {
 	return nil
 }
 
+// Metrics reads the agent's cgroup counters by id.
+func (m *CgroupManager) Metrics(agentID string) (Metrics, error) {
+	if agentID == "" {
+		return Metrics{}, errors.New("agent id is required")
+	}
+	return (&Cgroup{Path: filepath.Join(m.Root, agentID)}).Metrics()
+}
+
 // RemoveAgent removes an agent's cgroup by id (idempotent for missing ones).
 func (m *CgroupManager) RemoveAgent(agentID string) error {
 	err := os.Remove(filepath.Join(m.Root, agentID))

@@ -149,6 +149,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/v1/agents", s.listAgents)
 	s.mux.HandleFunc("POST /api/v1/agents", s.createAgent)
 	s.mux.HandleFunc("GET /api/v1/local/capabilities", s.localCapabilities)
+	s.mux.HandleFunc("GET /api/v1/agents/{id}/local/metrics", s.localMetrics)
 	s.mux.HandleFunc("GET /api/v1/agents/{id}", s.getAgent)
 	s.mux.HandleFunc("DELETE /api/v1/agents/{id}", s.removeAgent)
 	s.mux.HandleFunc("POST /api/v1/agents/{id}/start", s.agentAction(s.Agents.Start))
@@ -367,6 +368,15 @@ type createAgentReq struct {
 
 func (s *Server) localCapabilities(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, localruntime.Detect())
+}
+
+func (s *Server) localMetrics(w http.ResponseWriter, r *http.Request) {
+	m, err := s.Agents.LocalMetrics(r.Context(), r.PathValue("id"))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, m)
 }
 
 func (s *Server) createAgent(w http.ResponseWriter, r *http.Request) {

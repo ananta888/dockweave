@@ -1075,3 +1075,31 @@ func TestLocalAgentOfflineNetwork(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestLocalMetricsReadsCgroupFiles(t *testing.T) {
+	svc, fm, _, _ := setup(t)
+	svc.LocalEnabled = true
+	svc.LocalRoot = filepath.Join(fm.root, "local")
+	svc.LocalRequireCgroup = false
+	a := &model.Agent{Name: "loc-metrics", Type: "custom", Image: "img", Backend: model.BackendLocal, Local: model.LocalSpec{Isolation: "rootless"}}
+	created, err := svc.Create(context.Background(), a, "tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cgRoot := filepath.Join(fm.root, "cgroups")
+	dir := filepath.Join(cgRoot, created.ID)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(filepath.Join(dir, "cpu.stat"), []byte("usage_usec 99\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, "memory.current"), []byte("1234\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, "pids.current"), []byte("2\n"), 0o644)
+	svc.LocalCgroupRoot = cgRoot
+	m, err := svc.LocalMetrics(context.Background(), created.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.CPUUsageUsec != 99 || m.MemoryBytes != 1234 || m.PIDs != 2 {
+		t.Fatalf("metrics = %+v", m)
+	}
+}

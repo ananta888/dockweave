@@ -183,6 +183,21 @@ func (s *Service) stopLocal(ctx context.Context, a *model.Agent, actor string) e
 	return nil
 }
 
+// LocalMetrics returns cgroup metrics for a local agent.
+func (s *Service) LocalMetrics(ctx context.Context, idOrName string) (localruntime.Metrics, error) {
+	a, err := s.Store.GetAgent(ctx, idOrName)
+	if err != nil {
+		return localruntime.Metrics{}, err
+	}
+	if a.Backend != model.BackendLocal {
+		return localruntime.Metrics{}, errors.New("agent is not using the local backend")
+	}
+	if s.LocalCgroupRoot == "" {
+		return localruntime.Metrics{}, errors.New("local cgroup root is not configured")
+	}
+	return localruntime.NewCgroupManager(s.LocalCgroupRoot).Metrics(a.ID)
+}
+
 func localPID(cid string) int {
 	if !strings.HasPrefix(cid, localCIDPrefix) {
 		return 0

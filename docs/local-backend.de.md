@@ -117,3 +117,25 @@ ls /var/lib/dockweave/local/<agent>/run/output.log
   `LOCAL_BROKER_SOCKET` setzen.
 - `restricted-development ... not implemented`: `offline`/`broker-only`
   verwenden.
+
+## Rollout und Rollback
+
+- Das Backend ist standardmäßig aus. Pro Host mit `LOCAL_ENABLED=true`
+  aktivieren; pro Agent mit `--backend local`.
+- Gemischter Betrieb ist möglich: Docker- und lokale Agenten auf einem
+  Daemon. Docker bleibt Default für neue Agenten.
+- Rollback: lokale Agenten stoppen, `LOCAL_ENABLED=false` setzen (optional
+  `LOCAL_ROOT` leeren). Lokale Agenten starten dann fail-closed; Daten
+  bleiben unter `LOCAL_ROOT`.
+- Abbruchkriterien: jeder Escape/Netz-Leak, fehlende
+  Landlock/seccomp/cgroup-Fähigkeiten oder ein stiller Isolations-Downgrade.
+  Backend deaktivieren und den Docker-Pfad nutzen.
+
+## Benchmark
+
+`BenchmarkSupervisorStartStop` (rootless, `sh -c true`): ~3,6 ms pro
+Start+Stop auf dem Referenzhost. Aufruf:
+
+```bash
+go test ./internal/localruntime -run '^$' -bench BenchmarkSupervisorStartStop -benchtime=10x
+```
