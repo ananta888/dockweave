@@ -965,6 +965,25 @@ func TestLocalAgentRootlessStartStop(t *testing.T) {
 	if got.State != model.AgentStopped {
 		t.Fatalf("state after stop = %s", got.State)
 	}
+	evs, err := svc.Store.ListEvents(context.Background(), 200)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var startedEvent, stoppedEvent bool
+	for _, e := range evs {
+		if e.AgentID != created.ID {
+			continue
+		}
+		if e.Type == model.EventAgentStarted {
+			startedEvent = true
+		}
+		if e.Type == model.EventAgentStopped {
+			stoppedEvent = true
+		}
+	}
+	if !startedEvent || !stoppedEvent {
+		t.Fatalf("local audit events missing (started=%v stopped=%v)", startedEvent, stoppedEvent)
+	}
 }
 
 func TestLocalAgentMembersRootless(t *testing.T) {
@@ -1048,7 +1067,7 @@ func TestLocalAgentOfflineNetwork(t *testing.T) {
 		Backend:        model.BackendLocal,
 		Local:          model.LocalSpec{Isolation: "rootless"},
 		NetworkProfile: model.NetProfileOffline,
-		Command:        []string{"sh", "-c", "cat /proc/net/dev; echo ROUTES; cat /proc/net/route; sleep 3"},
+		Command:        []string{"sh", "-c", `cat /proc/net/dev; echo ROUTES; cat /proc/net/route; python3 -c 'import socket; s=socket.socket(); s.settimeout(2); r=s.connect_ex(("1.1.1.1",443)); print("connected" if r==0 else "blocked")' || true; sleep 3`},
 	}
 	created, err := svc.Create(context.Background(), a, "tester")
 	if err != nil {
@@ -1061,11 +1080,16 @@ func TestLocalAgentOfflineNetwork(t *testing.T) {
 	deadline := time.Now().Add(5 * time.Second)
 	var out string
 	for time.Now().Before(deadline) {
-		if b, err := os.ReadFile(logPath); err == nil && strings.Contains(string(b), "lo:") {
+		if b, err := os.ReadFile(logPath); err == nil && strings.Contains(string(b), "blocked") {
 			out = string(b)
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
+	}
+	if out == "" {
+		if b, err := os.ReadFile(logPath); err == nil {
+			out = string(b)
+		}
 	}
 	if !strings.Contains(out, "lo:") {
 		t.Fatalf("loopback missing in netns: %q", out)
@@ -1075,6 +1099,9 @@ func TestLocalAgentOfflineNetwork(t *testing.T) {
 	}
 	if strings.Contains(out, "00000000") {
 		t.Fatalf("default route leaked into netns: %q", out)
+	}
+	if !strings.Contains(out, "blocked") || strings.Contains(out, "connected") {
+		t.Fatalf("external egress not blocked: %q", out)
 	}
 	if err := svc.Stop(context.Background(), created.ID, "tester"); err != nil {
 		t.Fatal(err)

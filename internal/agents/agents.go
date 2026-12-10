@@ -1823,6 +1823,8 @@ func (s *Service) Remove(ctx context.Context, idOrName, actor string, prune, for
 		if s.LocalIDs != nil {
 			if err := s.LocalIDs.Release(a.ID); err != nil {
 				errs = append(errs, fmt.Errorf("release local identity: %w", err))
+			} else {
+				s.event(ctx, model.EventAgentIdentity, actor, a.ID, "local uid/gid released")
 			}
 		}
 		if prune && s.LocalRoot != "" {
