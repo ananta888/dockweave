@@ -1210,3 +1210,41 @@ func TestPromptLocalClaudeTranscript(t *testing.T) {
 		t.Fatalf("answer = %q", out)
 	}
 }
+
+func TestPromptLocalCodexRollout(t *testing.T) {
+	if !localruntime.Detect().UserNamespaces {
+		t.Skip("user namespaces unavailable")
+	}
+	goBin, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go toolchain unavailable")
+	}
+	bin := filepath.Join(t.TempDir(), "dockweave-local-init")
+	if out, err := exec.Command(goBin, "build", "-o", bin, "github.com/ananta888/dockweave/cmd/dockweave-local-init").CombinedOutput(); err != nil {
+		t.Fatalf("build local-init: %v\n%s", err, out)
+	}
+	svc, fm, _, _ := setup(t)
+	svc.LocalEnabled = true
+	svc.LocalRoot = filepath.Join(fm.root, "local")
+	svc.LocalHelperPath = bin
+	svc.LocalRequireCgroup = false
+	script := `mkdir -p "$HOME/.codex/sessions/a/b/c"; read x; printf '%s\n' '{"type":"event_msg","payload":{"type":"task_complete","last_agent_message":"codex-answer"}}' > "$HOME/.codex/sessions/a/b/c/rollout.jsonl"; sleep 3`
+	a := &model.Agent{Name: "loc-codex", Type: "codex", Image: "img", Backend: model.BackendLocal, Local: model.LocalSpec{Isolation: "rootless"}, Command: []string{"sh", "-c", script}}
+	created, err := svc.Create(context.Background(), a, "tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Start(context.Background(), created.ID, "tester"); err != nil {
+		t.Fatal(err)
+	}
+	defer svc.Stop(context.Background(), created.ID, "tester")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	out, err := svc.PromptLocal(ctx, created.ID, "hello")
+	if err != nil {
+		t.Fatalf("PromptLocal: %v", err)
+	}
+	if out != "codex-answer" {
+		t.Fatalf("answer = %q", out)
+	}
+}

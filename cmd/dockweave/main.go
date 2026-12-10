@@ -146,9 +146,13 @@ func agentCmd() *cobra.Command {
 				fail(err)
 			}
 			out(list, func(w *tabwriter.Writer) {
-				fmt.Fprintln(w, "NAME\tTYPE\tSTATE\tIMAGE\tID")
+				fmt.Fprintln(w, "NAME\tTYPE\tSTATE\tBACKEND\tIMAGE\tID")
 				for _, a := range list {
-					fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", a.Name, a.Type, a.State, a.Image, a.ID)
+					backend := string(a.Backend)
+					if backend == "" {
+						backend = "docker"
+					}
+					fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n", a.Name, a.Type, a.State, backend, a.Image, a.ID)
 				}
 			})
 		},

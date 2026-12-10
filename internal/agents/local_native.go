@@ -93,7 +93,17 @@ func promptLocalCodex(ctx context.Context, inter *localruntime.Interactive, home
 		return "", err
 	}
 	if path == "" {
-		return "", errors.New("codex rollout not found")
+		deadline := time.Now().Add(15 * time.Second)
+		for time.Now().Before(deadline) {
+			if p, _ := newestFileLines(root, ".jsonl"); p != "" {
+				path, before = p, 0
+				break
+			}
+			time.Sleep(300 * time.Millisecond)
+		}
+		if path == "" {
+			return "", errors.New("codex rollout not found")
+		}
 	}
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
