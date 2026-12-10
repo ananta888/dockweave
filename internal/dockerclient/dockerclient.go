@@ -99,6 +99,9 @@ func (c *Client) EnsureImage(ctx context.Context, ref string, out io.Writer) err
 	}
 	rc, err := c.cli.ImagePull(ctx, ref, image.PullOptions{})
 	if err != nil {
+		if strings.HasPrefix(ref, "dockweave/") {
+			return fmt.Errorf("local image %q is missing: build it with 'make agent-images' (or 'docker build -t %s ...'): %w", ref, ref, err)
+		}
 		return fmt.Errorf("pull image %q: %w", ref, err)
 	}
 	defer rc.Close()
