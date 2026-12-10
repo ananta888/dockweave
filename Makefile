@@ -35,7 +35,17 @@ install: build
 # Build the local agent images once. Agents referencing dockweave/... must not
 # rely on a registry pull; these images are built locally.
 agent-images:
-	docker build -t dockweave/agent-runtime:local deployments/agent-runtime
+	@if ! docker build -t dockweave/agent-runtime:local deployments/agent-runtime; then \
+		if docker image inspect dockweave/allinone:local >/dev/null 2>&1; then \
+			echo "!! standalone build failed; falling back to dockweave/allinone:local"; \
+			docker build -t dockweave/agent-runtime:local \
+				-f deployments/agent-runtime/Dockerfile.allinone deployments/agent-runtime; \
+		else \
+			echo "!! agent-runtime build failed and dockweave/allinone:local is missing"; \
+			echo "   fix the npm/OpenCode install or build the all-in-one image first"; \
+			exit 1; \
+		fi; \
+	fi
 	@if [ -x deployments/herdr-agent/herdr ]; then \
 		docker build -t dockweave/herdr-agent deployments/herdr-agent; \
 	elif command -v herdr >/dev/null 2>&1; then \

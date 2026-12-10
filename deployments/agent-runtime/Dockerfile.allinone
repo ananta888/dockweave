@@ -1,0 +1,8 @@
+# Fallback agent image when npm cannot fetch the OpenCode platform binary.
+# Derives from the locally built all-in-one image, which already contains
+# Python 3.13, Node 24 and the harnesses. Used only by `make agent-images`
+# when the standalone build fails and dockweave/allinone:local exists.
+FROM dockweave/allinone:local
+ENTRYPOINT []
+USER 1000:1000
+WORKDIR /workspace

@@ -18,6 +18,10 @@ make agent-images
 docker build -t dockweave/agent-runtime:local deployments/agent-runtime
 ```
 
+If npm cannot fetch the OpenCode platform binary, `make agent-images` falls
+back to `Dockerfile.allinone`, which derives the agent image from the locally
+built `dockweave/allinone:local` image (Python/Node/harnesses already inside).
+
 The all-in-one container builds this image automatically on first start (see
 `../allinone/README.md`).
 
