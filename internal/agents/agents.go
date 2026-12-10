@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	agentadapters "github.com/ananta888/dockweave/integrations/agents"
@@ -72,6 +73,10 @@ type Service struct {
 	LocalCgroupRoot    string
 	LocalBrokerSocket  string
 	LocalRequireCgroup bool
+
+	localMu       sync.Mutex
+	localSups     map[string]*localruntime.Supervisor
+	localSessions map[string]*localruntime.Interactive
 	// DefaultUID/DefaultGID is the container identity assigned to agents
 	// without an explicit UID (review-005: non-root containers by default).
 	DefaultUID, DefaultGID int
@@ -1411,6 +1416,7 @@ func (s *Service) Start(ctx context.Context, idOrName, actor string) (*model.Age
 	// sensible default unless the agent explicitly configured one.
 	env = appendDefaultEnv(env, "TERM", "xterm-256color")
 	env = appendDefaultEnv(env, "COLORTERM", "truecolor")
+	env = appendDefaultEnv(env, "PATH", "/usr/local/bin:/usr/bin:/bin")
 	if a.Backend == model.BackendLocal {
 		return s.startLocal(ctx, a, actor, env)
 	}

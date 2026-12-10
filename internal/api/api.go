@@ -100,6 +100,8 @@ type Server struct {
 	// Native talks to harness server APIs (opencode) and takes precedence over
 	// the TUI session driver when available.
 	Native *nativeagent.Manager
+	// LocalPrompt drives a local (non-Docker) agent through its retained PTY.
+	LocalPrompt func(ctx context.Context, agentID, prompt string) (string, error)
 
 	// AllowedRoots, Root and KnowledgeDir back the admin directory browser.
 	// Only directories below these roots are ever listed.

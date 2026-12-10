@@ -258,6 +258,11 @@ func (s *Server) promptAgentContinuity(ctx context.Context, agentType, agentRunt
 		}
 		// Unsupported or pre-submit failures fall back to the TUI driver.
 	}
+	if s.LocalPrompt != nil {
+		if a, err := s.Agents.Get(ctx, agentID); err == nil && a.Backend == model.BackendLocal {
+			return s.LocalPrompt(ctx, agentID, prompt)
+		}
+	}
 	if s.Sessions == nil {
 		return "", errAgentSessionsUnavailable
 	}
@@ -276,6 +281,15 @@ func (s *Server) promptAgentResult(ctx context.Context, agentType, agentRuntime,
 			return nil, err
 		}
 		// Unsupported or pre-submit failures fall back to the TUI driver.
+	}
+	if s.LocalPrompt != nil {
+		if a, err := s.Agents.Get(ctx, agentID); err == nil && a.Backend == model.BackendLocal {
+			txt, err := s.LocalPrompt(ctx, agentID, prompt)
+			if err != nil {
+				return nil, err
+			}
+			return &nativeagent.Result{Text: txt}, nil
+		}
 	}
 	if s.Sessions == nil {
 		return nil, errAgentSessionsUnavailable

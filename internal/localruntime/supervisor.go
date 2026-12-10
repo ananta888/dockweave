@@ -30,6 +30,9 @@ type StartOptions struct {
 	RequireCgroup bool
 	// Network is the egress profile passed to the launcher/helper.
 	Network string
+	// Interactive keeps the main harness on a retained PTY (native sessions,
+	// local terminal attach).
+	Interactive bool
 }
 
 // Supervisor owns one local agent: layout, log file, cgroup and process.
@@ -38,6 +41,7 @@ type Supervisor struct {
 
 	mu     sync.Mutex
 	proc   *Process
+	inter  *Interactive
 	cgroup *Cgroup
 	log    *os.File
 }
@@ -58,6 +62,56 @@ func (s *Supervisor) Start(opts StartOptions) error {
 	}
 	if err := os.MkdirAll(s.Layout.Run, 0o700); err != nil {
 		return fmt.Errorf("create run dir: %w", err)
+	}
+	if opts.Interactive {
+		var cg *Cgroup
+		if opts.CgroupRoot != "" || opts.RequireCgroup {
+			var err error
+			cg, err = NewCgroupManager(opts.CgroupRoot).Create(filepath.Base(s.Layout.Root))
+			if err != nil {
+				if opts.RequireCgroup {
+					return fmt.Errorf("cgroup required but unavailable: %w", err)
+				}
+				cg = nil
+			} else if err := cg.SetLimits(opts.CPUCores, opts.MemoryMB, opts.Pids); err != nil {
+				if opts.RequireCgroup {
+					_ = cg.Remove()
+					return fmt.Errorf("set cgroup limits: %w", err)
+				}
+			}
+		}
+		inter, err := StartInteractive(ProcessSpec{
+			Command:    opts.Command,
+			Env:        opts.Env,
+			Dir:        opts.Dir,
+			Rootless:   opts.Rootless,
+			UID:        opts.UID,
+			GID:        opts.GID,
+			HelperPath: opts.HelperPath,
+			HelperSpec: opts.HelperSpec,
+			Network:    opts.Network,
+		}, s.Layout.LogPath())
+		if err != nil {
+			if cg != nil {
+				_ = cg.Remove()
+			}
+			return err
+		}
+		if cg != nil {
+			if err := cg.AddPID(inter.PID()); err != nil && opts.RequireCgroup {
+				_ = inter.Stop(2 * time.Second)
+				_ = cg.Remove()
+				return fmt.Errorf("add agent pid to cgroup: %w", err)
+			}
+		}
+		s.inter = inter
+		s.cgroup = cg
+		state := RunState{AgentID: filepath.Base(s.Layout.Root), PID: inter.PID(), Started: time.Now().UTC(), Rootless: opts.Rootless}
+		if tick, ok := procStartTick(inter.PID()); ok {
+			state.StartTick = tick
+		}
+		_ = writeRunState(s.Layout, state)
+		return nil
 	}
 	log, err := os.OpenFile(s.Layout.LogPath(), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
@@ -131,6 +185,9 @@ func (s *Supervisor) Start(opts StartOptions) error {
 func (s *Supervisor) Running() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.inter != nil {
+		return !s.inter.Exited()
+	}
 	return s.proc != nil && !s.proc.Exited()
 }
 
@@ -138,17 +195,31 @@ func (s *Supervisor) Running() bool {
 func (s *Supervisor) PID() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.inter != nil {
+		return s.inter.PID()
+	}
 	if s.proc == nil {
 		return 0
 	}
 	return s.proc.PID()
 }
 
+// InteractiveSession returns the retained PTY session when started
+// interactively.
+func (s *Supervisor) InteractiveSession() *Interactive {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.inter
+}
+
 // Wait blocks until the process exits and returns its exit code.
 func (s *Supervisor) Wait() int {
 	s.mu.Lock()
-	p := s.proc
+	p, inter := s.proc, s.inter
 	s.mu.Unlock()
+	if inter != nil {
+		return inter.Wait()
+	}
 	if p == nil {
 		return -1
 	}
@@ -159,11 +230,16 @@ func (s *Supervisor) Wait() int {
 // removes the cgroup. The layout and logs are kept.
 func (s *Supervisor) Stop(grace time.Duration) error {
 	s.mu.Lock()
-	p, cg, log := s.proc, s.cgroup, s.log
-	s.proc, s.cgroup, s.log = nil, nil, nil
+	p, cg, log, inter := s.proc, s.cgroup, s.log, s.inter
+	s.proc, s.cgroup, s.log, s.inter = nil, nil, nil, nil
 	s.mu.Unlock()
 
 	var errs []error
+	if inter != nil {
+		if err := inter.Stop(grace); err != nil {
+			errs = append(errs, err)
+		}
+	}
 	if p != nil {
 		if err := p.Stop(grace); err != nil {
 			errs = append(errs, err)

@@ -1162,3 +1162,51 @@ func TestStartLocalPTY(t *testing.T) {
 		t.Fatal("pty timeout")
 	}
 }
+
+func TestPromptLocalClaudeTranscript(t *testing.T) {
+	if !localruntime.Detect().UserNamespaces {
+		t.Skip("user namespaces unavailable")
+	}
+	goBin, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go toolchain unavailable")
+	}
+	bin := filepath.Join(t.TempDir(), "dockweave-local-init")
+	if out, err := exec.Command(goBin, "build", "-o", bin, "github.com/ananta888/dockweave/cmd/dockweave-local-init").CombinedOutput(); err != nil {
+		t.Fatalf("build local-init: %v\n%s", err, out)
+	}
+	svc, fm, _, _ := setup(t)
+	svc.LocalEnabled = true
+	svc.LocalRoot = filepath.Join(fm.root, "local")
+	svc.LocalHelperPath = bin
+	svc.LocalRequireCgroup = false
+	script := `echo start; mkdir -p "$HOME/.claude/projects/p" && echo mkdir-ok; read x; echo prompt-got; printf '%s\n' '{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"local-answer"}]}}' > "$HOME/.claude/projects/p/s.jsonl" && echo wrote; sleep 3`
+	a := &model.Agent{
+		Name: "loc-native", Type: "claude", Image: "img",
+		Backend: model.BackendLocal, Local: model.LocalSpec{Isolation: "rootless"},
+		Command: []string{"sh", "-c", script},
+	}
+	created, err := svc.Create(context.Background(), a, "tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Start(context.Background(), created.ID, "tester"); err != nil {
+		t.Fatal(err)
+	}
+	defer svc.Stop(context.Background(), created.ID, "tester")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	out, err := svc.PromptLocal(ctx, created.ID, "hello")
+	if err != nil {
+		layout := localruntime.NewLayout(svc.LocalRoot, created.ID)
+		logPath := layout.LogPath()
+		b, _ := os.ReadFile(logPath)
+		tp, _ := newestFileLines(filepath.Join(layout.Memory, ".claude", "projects"), ".jsonl")
+		tb, _ := os.ReadFile(tp)
+		t.Fatalf("PromptLocal: %v\nlog:\n%s\ntranscript=%s text=%q", err, b, tp, claudeText(string(tb)))
+	}
+	if out != "local-answer" {
+		t.Fatalf("answer = %q", out)
+	}
+}

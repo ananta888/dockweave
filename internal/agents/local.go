@@ -147,9 +147,20 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 
 	sup := &localruntime.Supervisor{Layout: layout}
 	opts.Env = spec.Env
+	opts.Interactive = true
 	if err := sup.Start(opts); err != nil {
 		return nil, fmt.Errorf("start local agent: %w", err)
 	}
+	s.localMu.Lock()
+	if s.localSups == nil {
+		s.localSups = map[string]*localruntime.Supervisor{}
+		s.localSessions = map[string]*localruntime.Interactive{}
+	}
+	s.localSups[a.ID] = sup
+	if inter := sup.InteractiveSession(); inter != nil {
+		s.localSessions[a.ID] = inter
+	}
+	s.localMu.Unlock()
 	cid := localCIDPrefix + strconv.Itoa(sup.PID())
 	if err := s.Store.UpdateAgentState(ctx, a.ID, model.AgentRunning, cid); err != nil {
 		_ = sup.Stop(2 * time.Second)
@@ -163,7 +174,17 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 
 // stopLocal terminates a locally running agent and removes its cgroup.
 func (s *Service) stopLocal(ctx context.Context, a *model.Agent, actor string) error {
-	if pid := localPID(a.ContainerID); pid > 0 {
+	s.localMu.Lock()
+	sup := s.localSups[a.ID]
+	delete(s.localSups, a.ID)
+	delete(s.localSessions, a.ID)
+	s.localMu.Unlock()
+
+	if sup != nil {
+		if err := sup.Stop(10 * time.Second); err != nil {
+			return err
+		}
+	} else if pid := localPID(a.ContainerID); pid > 0 {
 		_ = syscall.Kill(-pid, syscall.SIGTERM)
 		deadline := time.Now().Add(10 * time.Second)
 		for time.Now().Before(deadline) {
@@ -239,6 +260,7 @@ func (s *Service) StartLocalPTY(ctx context.Context, idOrName string, command []
 		return nil, nil, fmt.Errorf("local init helper not found: %s", helper)
 	}
 	env := appendDefaultEnv(a.Env, "TERM", "xterm-256color")
+	env = appendDefaultEnv(env, "PATH", "/usr/local/bin:/usr/bin:/bin")
 	netProfile := localruntime.NormalizeNetwork(string(a.NetworkProfile))
 	spec := &localruntime.InitSpec{
 		Command: command, Env: env, UID: a.UID, GID: a.GID,
