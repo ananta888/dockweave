@@ -6,6 +6,14 @@ native TUI attach show the same live agent.
 
 ## Build
 
+The easiest way (builds both local agent images):
+
+```bash
+make agent-images
+```
+
+Manual build (the herdr binary is copied from the host into the build context):
+
 ```bash
 cp "$(command -v herdr)" deployments/herdr-agent/herdr
 docker build -t dockweave/herdr-agent deployments/herdr-agent

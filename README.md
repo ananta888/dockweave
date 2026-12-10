@@ -50,6 +50,10 @@ mounts never propagate back to the host.
 # Everything is ready to use in this very same shell afterwards.
 ./scripts/install.sh
 
+# Build the local agent images once (Python/Node/harnesses; optional herdr).
+# Images under dockweave/... are local and are never pulled from a registry.
+make agent-images
+
 # Register a workspace
 dockweave workspace register myproject /srv/projects/myproject
 

@@ -40,6 +40,10 @@ jeder Member erhält eigene `/members/<name>/{agent,memory}`-Verzeichnisse,
 # prüfen. Danach ist alles sofort in genau dieser Shell nutzbar.
 ./scripts/install.sh
 
+# Lokale Agenten-Images einmalig bauen (Python/Node/Harnesse; herdr optional).
+# Images unter dockweave/... sind lokal und werden nicht aus einer Registry gezogen.
+make agent-images
+
 dockweave workspace register meinprojekt /srv/projekte/meinprojekt
 
 # Ein Befehl statt vier: das aktuelle Verzeichnis wird als Workspace

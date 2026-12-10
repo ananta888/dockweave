@@ -6,7 +6,7 @@ GOFLAGS   ?=
 BIN_DIR   := bin
 VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
-.PHONY: all build web install test test-wrapper test-race test-integration vet lint openapi-check clean docker-image install-tools
+.PHONY: all build web install test test-wrapper test-race test-integration vet lint openapi-check clean docker-image install-tools agent-images
 
 all: build
 
@@ -31,6 +31,20 @@ install: build
 	install -Dm755 $(BIN_DIR)/dockweave-broker $(HOME)/.local/bin/dockweave-broker
 	install -Dm755 $(BIN_DIR)/dockweave-local-init $(HOME)/.local/bin/dockweave-local-init
 	@echo "installed to $(HOME)/.local/bin (make sure it is on your PATH)"
+
+# Build the local agent images once. Agents referencing dockweave/... must not
+# rely on a registry pull; these images are built locally.
+agent-images:
+	docker build -t dockweave/agent-runtime:local deployments/agent-runtime
+	@if [ -x deployments/herdr-agent/herdr ]; then \
+		docker build -t dockweave/herdr-agent deployments/herdr-agent; \
+	elif command -v herdr >/dev/null 2>&1; then \
+		cp "$$(command -v herdr)" deployments/herdr-agent/herdr; \
+		docker build -t dockweave/herdr-agent deployments/herdr-agent; \
+	else \
+		echo "!! herdr not found (PATH or deployments/herdr-agent/herdr)"; \
+		echo "   skipped dockweave/herdr-agent; use 'alle ohne herdr' or install herdr"; \
+	fi
 
 test: test-wrapper
 	$(GO) test ./...

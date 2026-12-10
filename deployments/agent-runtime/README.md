@@ -13,6 +13,8 @@ Non-root user `agent` (UID/GID 1000), matching the daemon's default
 ## Build
 
 ```bash
+make agent-images
+# or directly:
 docker build -t dockweave/agent-runtime:local deployments/agent-runtime
 ```
 
