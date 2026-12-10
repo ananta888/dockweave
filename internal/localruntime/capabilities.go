@@ -111,12 +111,9 @@ func (c Capabilities) Ready(isolation string) error {
 		if !c.UserNamespaces {
 			return fmt.Errorf("user namespaces are disabled")
 		}
-		if !c.NewUIDMap || !c.NewGIDMap {
-			return fmt.Errorf("rootless local mode requires newuidmap/newgidmap")
-		}
-		if !c.SubUID || !c.SubGID {
-			return fmt.Errorf("rootless local mode requires subuid/subgid entries")
-		}
+		// The current launcher maps a single host uid/gid, so newuidmap and
+		// subuid entries are not required. They are needed for multi-ID
+		// mappings (per-agent identities) and produce a warning otherwise.
 		return nil
 	default:
 		return fmt.Errorf("unknown isolation %q", isolation)

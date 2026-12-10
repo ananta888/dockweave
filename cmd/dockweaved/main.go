@@ -134,6 +134,10 @@ func run(cfgPath string) error {
 		agentSvc.LocalEnabled = true
 		agentSvc.LocalRoot = cfg.LocalRoot
 		agentSvc.LocalIDs = ids
+		agentSvc.LocalBaseRootfs = cfg.LocalBaseRootfs
+		agentSvc.LocalHelperPath = cfg.LocalHelperPath
+		agentSvc.LocalCgroupRoot = cfg.LocalCgroupRoot
+		agentSvc.LocalRequireCgroup = cfg.LocalRequireCgroup
 		log.Printf("local backend enabled (root=%s, uid=%d..%d)", cfg.LocalRoot, cfg.LocalUIDStart, cfg.LocalUIDEnd)
 	}
 	// Optional host-side nftables enforcement for broker-only agents

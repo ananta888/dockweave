@@ -64,9 +64,13 @@ type Service struct {
 	Memory *memory.Manager
 	// Local backend (ADR 0004). Opt-in per host; LocalIDs is required when a
 	// local agent is created.
-	LocalEnabled bool
-	LocalRoot    string
-	LocalIDs     *localruntime.IDAllocator
+	LocalEnabled       bool
+	LocalRoot          string
+	LocalIDs           *localruntime.IDAllocator
+	LocalBaseRootfs    string
+	LocalHelperPath    string
+	LocalCgroupRoot    string
+	LocalRequireCgroup bool
 	// DefaultUID/DefaultGID is the container identity assigned to agents
 	// without an explicit UID (review-005: non-root containers by default).
 	DefaultUID, DefaultGID int
@@ -395,26 +399,40 @@ func (s *Service) Create(ctx context.Context, a *model.Agent, actor string) (*mo
 	}
 	s.applyContainerIdentity(ctx, a, actor)
 	if a.Backend == model.BackendLocal {
-		if !s.LocalEnabled || s.LocalIDs == nil || s.LocalRoot == "" {
+		if !s.LocalEnabled || s.LocalRoot == "" {
 			return nil, errors.New("local execution backend is disabled (set LOCAL_ENABLED=true and configure LOCAL_ROOT)")
 		}
-		alloc, err := s.LocalIDs.Allocate(a.ID)
-		if err != nil {
-			return nil, fmt.Errorf("allocate local identity: %w", err)
+		rootless := a.Local.Isolation == "rootless"
+		if !rootless {
+			if s.LocalIDs == nil {
+				return nil, errors.New("local uid allocator is not configured")
+			}
+			alloc, err := s.LocalIDs.Allocate(a.ID)
+			if err != nil {
+				return nil, fmt.Errorf("allocate local identity: %w", err)
+			}
+			a.UID, a.GID = alloc.UID, alloc.GID
 		}
-		a.UID, a.GID = alloc.UID, alloc.GID
 		if err := s.Store.CreateAgent(ctx, a); err != nil {
-			_ = s.LocalIDs.Release(a.ID)
+			if !rootless && s.LocalIDs != nil {
+				_ = s.LocalIDs.Release(a.ID)
+			}
 			return nil, err
 		}
 		layout := localruntime.NewLayout(s.LocalRoot, a.ID)
-		if err := layout.Ensure(a.UID, a.GID); err != nil {
+		uid, gid := a.UID, a.GID
+		if rootless {
+			uid, gid = os.Getuid(), os.Getgid()
+		}
+		if err := layout.Ensure(uid, gid); err != nil {
 			_ = s.Store.DeleteAgent(ctx, a.ID)
-			_ = s.LocalIDs.Release(a.ID)
+			if !rootless && s.LocalIDs != nil {
+				_ = s.LocalIDs.Release(a.ID)
+			}
 			return nil, fmt.Errorf("prepare local layout: %w", err)
 		}
 		s.event(ctx, model.EventAgentCreated, actor, a.ID,
-			fmt.Sprintf("local agent %q created (uid %d, root %s)", a.Name, a.UID, layout.Root))
+			fmt.Sprintf("local agent %q created (rootless=%v, root=%s)", a.Name, rootless, layout.Root))
 		return a, nil
 	}
 	if err := s.Store.CreateAgent(ctx, a); err != nil {
@@ -1367,15 +1385,6 @@ func (s *Service) Start(ctx context.Context, idOrName, actor string) (*model.Age
 	if err != nil {
 		return nil, err
 	}
-	if a.Backend == model.BackendLocal {
-		if !s.LocalEnabled {
-			return nil, errors.New("local execution backend is disabled (set LOCAL_ENABLED=true)")
-		}
-		if err := localruntime.Detect().Ready(a.Local.Isolation); err != nil {
-			return nil, fmt.Errorf("local backend not ready: %w", err)
-		}
-		return nil, errors.New("local runtime confinement/rootfs not implemented yet (M2; see docs/adr/0004-local-execution-backend.md)")
-	}
 	// Load env file secrets into the runtime spec (never persisted).
 	env, err := a.Env, error(nil)
 	if a.EnvFile != "" {
@@ -1394,6 +1403,9 @@ func (s *Service) Start(ctx context.Context, idOrName, actor string) (*model.Age
 	// sensible default unless the agent explicitly configured one.
 	env = appendDefaultEnv(env, "TERM", "xterm-256color")
 	env = appendDefaultEnv(env, "COLORTERM", "truecolor")
+	if a.Backend == model.BackendLocal {
+		return s.startLocal(ctx, a, actor, env)
+	}
 
 	runtimeAgent := *a
 	runtimeAgent.Env = env
@@ -1642,6 +1654,9 @@ func (s *Service) Stop(ctx context.Context, idOrName, actor string) error {
 	if err != nil {
 		return err
 	}
+	if a.Backend == model.BackendLocal {
+		return s.stopLocal(ctx, a, actor)
+	}
 	cid, err := s.Docker.FindByAgent(ctx, a.ID)
 	if err != nil {
 		return err
@@ -1693,6 +1708,11 @@ func (s *Service) Remove(ctx context.Context, idOrName, actor string, prune, for
 	a, err := s.Store.GetAgent(ctx, idOrName)
 	if err != nil {
 		return err
+	}
+	if a.Backend == model.BackendLocal {
+		if err := s.stopLocal(ctx, a, actor); err != nil {
+			return err
+		}
 	}
 	if a.Backend != model.BackendLocal {
 		if cid, err := s.Docker.FindByAgent(ctx, a.ID); err == nil && cid != "" {

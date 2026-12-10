@@ -90,6 +90,11 @@ type Config struct {
 	LocalBaseRootfs string
 	LocalUIDStart   int
 	LocalUIDEnd     int
+	LocalHelperPath string
+	LocalCgroupRoot string
+	// LocalRequireCgroup makes a local start fail when cgroup limits are
+	// configured but cgroup v2 is not writable.
+	LocalRequireCgroup bool
 }
 
 // Default returns the default configuration.
@@ -114,6 +119,9 @@ func Default() Config {
 		LocalBaseRootfs:    "/var/lib/dockweave/local/rootfs",
 		LocalUIDStart:      200000,
 		LocalUIDEnd:        299999,
+		LocalHelperPath:    "/usr/local/bin/dockweave-local-init",
+		LocalCgroupRoot:    "/sys/fs/cgroup/dockweave",
+		LocalRequireCgroup: true,
 	}
 }
 
@@ -230,6 +238,12 @@ func applyPairs(cfg *Config, lines []string) {
 			fmt.Sscanf(v, "%d", &cfg.LocalUIDStart)
 		case "LOCAL_UID_END":
 			fmt.Sscanf(v, "%d", &cfg.LocalUIDEnd)
+		case "LOCAL_HELPER_PATH":
+			cfg.LocalHelperPath = v
+		case "LOCAL_CGROUP_ROOT":
+			cfg.LocalCgroupRoot = v
+		case "LOCAL_REQUIRE_CGROUP":
+			cfg.LocalRequireCgroup = v == "true" || v == "1"
 		}
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -900,5 +901,66 @@ func TestCreateLocalAgentFailsClosedWhenDisabled(t *testing.T) {
 	a := &model.Agent{Name: "loc2", Type: "custom", Image: "img", Backend: model.BackendLocal}
 	if _, err := svc.Create(context.Background(), a, "tester"); err == nil {
 		t.Fatal("local agent created with backend disabled")
+	}
+}
+
+func TestLocalAgentRootlessStartStop(t *testing.T) {
+	if !localruntime.Detect().UserNamespaces {
+		t.Skip("user namespaces unavailable")
+	}
+	goBin, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go toolchain unavailable")
+	}
+	bin := filepath.Join(t.TempDir(), "dockweave-local-init")
+	build := exec.Command(goBin, "build", "-o", bin, "github.com/ananta888/dockweave/cmd/dockweave-local-init")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build local-init: %v\n%s", err, out)
+	}
+
+	svc, fm, _, _ := setup(t)
+	svc.LocalEnabled = true
+	svc.LocalRoot = filepath.Join(fm.root, "local")
+	svc.LocalHelperPath = bin
+	svc.LocalRequireCgroup = false
+	svc.LocalCgroupRoot = ""
+
+	a := &model.Agent{
+		Name: "loc-rootless", Type: "custom", Image: "img",
+		Backend: model.BackendLocal,
+		Local:   model.LocalSpec{Isolation: "rootless"},
+		Command: []string{"sh", "-c", "echo local-started; sleep 5"},
+	}
+	created, err := svc.Create(context.Background(), a, "tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	started, err := svc.Start(context.Background(), created.ID, "tester")
+	if err != nil {
+		t.Fatalf("start local agent: %v", err)
+	}
+	if started.State != model.AgentRunning || localPID(started.ContainerID) <= 0 {
+		t.Fatalf("unexpected local state: %+v", started)
+	}
+	logPath := localruntime.NewLayout(svc.LocalRoot, created.ID).LogPath()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if b, err := os.ReadFile(logPath); err == nil && strings.Contains(string(b), "local-started") {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if b, err := os.ReadFile(logPath); err != nil || !strings.Contains(string(b), "local-started") {
+		t.Fatalf("local log missing output: %v %q", err, b)
+	}
+	if err := svc.Stop(context.Background(), created.ID, "tester"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := svc.Get(context.Background(), created.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.State != model.AgentStopped {
+		t.Fatalf("state after stop = %s", got.State)
 	}
 }

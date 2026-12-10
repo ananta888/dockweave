@@ -91,6 +91,15 @@ func (c *Cgroup) Remove() error {
 	return nil
 }
 
+// RemoveAgent removes an agent's cgroup by id (idempotent for missing ones).
+func (m *CgroupManager) RemoveAgent(agentID string) error {
+	err := os.Remove(filepath.Join(m.Root, agentID))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
 // cpuMax renders a cpu.max value with a 100ms period.
 func cpuMax(cores float64) string {
 	if cores <= 0 {

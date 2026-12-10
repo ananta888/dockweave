@@ -18,6 +18,11 @@ type InitSpec struct {
 	Rootless bool `json:"rootless,omitempty"`
 	// Seccomp installs the defense-in-depth denylist.
 	Seccomp bool `json:"seccomp,omitempty"`
+	// Rootfs is an optional prepared base rootfs (ADR 0004). When set, the
+	// helper mounts an overlay, binds the agent dirs inside it and chroots.
+	Rootfs string `json:"rootfs,omitempty"`
+	// OverlayDir is the host directory for upper/work/merged of the overlay.
+	OverlayDir string `json:"overlay_dir,omitempty"`
 }
 
 // BindMount mounts Source at Target. ReadOnly remounts it read-only.

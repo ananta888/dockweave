@@ -20,8 +20,20 @@ func RunInit(spec InitSpec) (int, error) {
 	if len(spec.Command) == 0 {
 		return 0, errors.New("init spec: command is required")
 	}
-	if err := setupMounts(spec.Mounts, spec.Rootless); err != nil {
+	prefix, err := setupRootfs(spec)
+	if err != nil {
 		return 0, err
+	}
+	if err := setupMounts(spec.Mounts, spec.Rootless, prefix); err != nil {
+		return 0, err
+	}
+	if prefix != "" {
+		if err := unix.Chroot(prefix); err != nil {
+			return 0, fmt.Errorf("chroot %q: %w", prefix, err)
+		}
+		if err := unix.Chdir("/"); err != nil {
+			return 0, fmt.Errorf("chdir / after chroot: %w", err)
+		}
 	}
 	if err := SetNoNewPrivs(); err != nil {
 		return 0, err
@@ -61,8 +73,11 @@ func RunInit(spec InitSpec) (int, error) {
 	return runChild(spec)
 }
 
-func setupMounts(mounts []BindMount, rootless bool) error {
-	if len(mounts) == 0 && rootless {
+func setupMounts(mounts []BindMount, rootless bool, prefix string) error {
+	if rootless {
+		if len(mounts) > 0 {
+			return errors.New("bind mounts require the rootful local mode")
+		}
 		// No new mounts are created; propagation is irrelevant and the
 		// unprivileged mount namespace may not allow a private remount.
 		return nil
@@ -73,33 +88,91 @@ func setupMounts(mounts []BindMount, rootless bool) error {
 	if len(mounts) == 0 {
 		return nil
 	}
-	if rootless {
-		return errors.New("bind mounts require the rootful local mode")
-	}
 	for _, m := range mounts {
-		if m.Source == "" || m.Target == "" {
+		target := m.Target
+		if prefix != "" {
+			target = filepath.Join(prefix, m.Target)
+		}
+		if m.Source == "" || target == "" {
 			return errors.New("bind mount needs source and target")
 		}
-		if !filepath.IsAbs(m.Source) || !filepath.IsAbs(m.Target) {
-			return fmt.Errorf("bind mount paths must be absolute: %q -> %q", m.Source, m.Target)
+		if !filepath.IsAbs(m.Source) || !filepath.IsAbs(target) {
+			return fmt.Errorf("bind mount paths must be absolute: %q -> %q", m.Source, target)
 		}
-		if strings.Contains(m.Target, "..") || m.Target == "/" {
-			return fmt.Errorf("unsafe bind mount target %q", m.Target)
+		if strings.Contains(target, "..") || target == "/" {
+			return fmt.Errorf("unsafe bind mount target %q", target)
 		}
-		if err := os.MkdirAll(m.Target, 0o755); err != nil {
-			return fmt.Errorf("create mount target %q: %w", m.Target, err)
+		if err := os.MkdirAll(target, 0o755); err != nil {
+			return fmt.Errorf("create mount target %q: %w", target, err)
 		}
-		if err := unix.Mount(m.Source, m.Target, "", unix.MS_BIND|unix.MS_REC, ""); err != nil {
-			return fmt.Errorf("bind %q -> %q: %w", m.Source, m.Target, err)
+		if err := unix.Mount(m.Source, target, "", unix.MS_BIND|unix.MS_REC, ""); err != nil {
+			return fmt.Errorf("bind %q -> %q: %w", m.Source, target, err)
 		}
 		if m.ReadOnly {
-			if err := unix.Mount("", m.Target, "",
+			if err := unix.Mount("", target, "",
 				unix.MS_BIND|unix.MS_REMOUNT|unix.MS_RDONLY, ""); err != nil {
-				return fmt.Errorf("remount %q read-only: %w", m.Target, err)
+				return fmt.Errorf("remount %q read-only: %w", target, err)
 			}
 		}
 	}
 	return nil
+}
+
+// setupRootfs mounts a read-only base rootfs with a per-agent overlay and
+// returns the merged directory that becomes the new root. Empty Rootfs means
+// the "reduced" mode (host filesystem with bind mounts).
+func setupRootfs(spec InitSpec) (string, error) {
+	if spec.Rootfs == "" {
+		return "", nil
+	}
+	if spec.Rootless {
+		return "", errors.New("base rootfs requires the rootful local mode")
+	}
+	rf := Rootfs{Dir: spec.Rootfs}
+	if err := rf.Validate(); err != nil {
+		return "", err
+	}
+	if spec.OverlayDir == "" {
+		return "", errors.New("rootfs overlay_dir is required")
+	}
+	if strings.ContainsAny(spec.Rootfs+spec.OverlayDir, ",\n") {
+		return "", errors.New("rootfs paths must not contain commas or newlines")
+	}
+	upper := filepath.Join(spec.OverlayDir, "upper")
+	work := filepath.Join(spec.OverlayDir, "work")
+	merged := filepath.Join(spec.OverlayDir, "merged")
+	for _, d := range []string{upper, work, merged} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			return "", fmt.Errorf("create overlay dir %q: %w", d, err)
+		}
+	}
+	opts := fmt.Sprintf("lowerdir=%s,upperdir=%s,workdir=%s", spec.Rootfs, upper, work)
+	if err := unix.Mount("overlay", merged, "overlay", 0, opts); err != nil {
+		return "", fmt.Errorf("mount overlay: %w", err)
+	}
+	// A usable root needs /proc, /dev and /sys. /dev/pts is a separate
+	// mount on most hosts; bind it too when present.
+	for _, p := range []string{"proc", "dev", "sys", "dev/pts"} {
+		dst := filepath.Join(merged, p)
+		if err := os.MkdirAll(dst, 0o755); err != nil {
+			return "", fmt.Errorf("create %q: %w", dst, err)
+		}
+		switch p {
+		case "proc":
+			if err := unix.Mount("proc", dst, "proc", 0, ""); err != nil {
+				return "", fmt.Errorf("mount /proc: %w", err)
+			}
+		default:
+			src := filepath.Join("/", p)
+			if _, err := os.Stat(src); err != nil {
+				continue
+			}
+			if err := unix.Mount(src, dst, "", unix.MS_BIND|unix.MS_REC, ""); err != nil {
+				return "", fmt.Errorf("bind %s: %w", src, err)
+			}
+		}
+	}
+	return merged, nil
 }
 
 func runChild(spec InitSpec) (int, error) {
