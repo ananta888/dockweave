@@ -97,7 +97,7 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
             <div class="bulk">
               <span class="muted">Alle opencode-Rollen auf:</span>
               <button class="small" (click)="setAllProviders('deepseek')">DeepSeek</button>
-              <button class="small" (click)="setAllProviders('inkling')">Lokales Modell (Inkling)</button>
+              <button class="small" (click)="setAllProviders('inkling')">Lokales Modell</button>
               <button class="small" (click)="setAllHarness('herdr')">alle über herdr</button>
               <button class="small" (click)="setAllHarness('docker')">alle ohne herdr</button>
               <span class="spacer"></span>
@@ -117,8 +117,8 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
                   <select [ngModel]="r.harness" (ngModelChange)="setHarness(i, $event)" [name]="'h' + i">
                     @for (h of harnessKinds; track h) { <option [value]="h">{{ harness[h].label }}</option> }
                   </select>
-                  <select [ngModel]="r.provider" (ngModelChange)="patch(i, { provider: $event })" [name]="'p' + i" [disabled]="harness[r.harness].providers.length < 2">
-                    @for (p of harness[r.harness].providers; track p) { <option [value]="p">{{ providerLabels[p] }}</option> }
+                  <select [ngModel]="r.provider" (ngModelChange)="patch(i, { provider: $event })" [name]="'p' + i" [disabled]="harness[r.harness].providers.length < 2" [title]="modelTitle(r)">
+                    @for (p of harness[r.harness].providers; track p) { <option [value]="p">{{ modelLabel(r, p) }}</option> }
                   </select>
                   <select [ngModel]="r.workspace" (ngModelChange)="patch(i, { workspace: $event })" [name]="'w' + i">
                     <option value="rw">lesen + schreiben</option><option value="ro">nur lesen</option><option value="none">kein Zugriff</option>
@@ -277,6 +277,22 @@ export class TeamBuilderComponent implements OnInit {
 
   secretsFor(provider: string): CredentialSecret[] {
     return this.secrets().filter(s => s.provider === provider);
+  }
+
+  modelLabel(r: TeamRole, p: ProviderKind): string {
+    if (p === 'inkling') {
+      if (r.localModel) return r.localModel.name;
+      return `Lokales Modell · ${this.localModelName.trim() || LOCAL_MODEL.model}`;
+    }
+    if (r.provider === p && r.deepseekModel) {
+      return `${this.providerLabels[p]} · ${r.deepseekModel}`;
+    }
+    return this.providerLabels[p];
+  }
+
+  modelTitle(r: TeamRole): string {
+    if (!r.localModel) return '';
+    return `${r.localModel.model} @ ${r.localModel.baseUrl}`;
   }
 
   select(t: TeamTemplate): void {
