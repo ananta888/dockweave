@@ -66,7 +66,7 @@
         "LB-025",
         "LB-026"
       ],
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "M3",
@@ -314,10 +314,10 @@
       "milestone": "M2",
       "type": "feature",
       "title": "Basis-Rootfs materialisieren und read-only binden",
-      "status": "partial",
+      "status": "done",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 85,
+      "progress_percent": 100,
       "description": "Gewählte Rootfs-Variante aus LB-005 umsetzen: Base-Rootfs bereitstellen, Systempfade read-only, per-Agent-Writable-Roots, Python/Node/Harnesse verfügbar. Kein Docker erforderlich.",
       "components": [
         "internal/localruntime"
@@ -608,10 +608,10 @@
       "milestone": "M2",
       "type": "security",
       "title": "Mount-Namespace: Agent/Memory/Workspace/Notes und Grants",
-      "status": "partial",
+      "status": "done",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 85,
+      "progress_percent": 100,
       "description": "Im Mount-Namespace des Agenten nur die vorgesehenen Roots binden; Workspace-Grants ro/rw abbilden; Propagation so, dass neue Grants sichtbar werden, aber nie zum Host zurück. Entspricht der RO-Staging-Regel semantisch.",
       "components": [
         "internal/localruntime",
@@ -962,7 +962,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 85,
+      "progress_percent": 95,
       "description": "`dockweave-run.sh` und der Prozess-Adapter nutzen im lokalen Modus Exec über den Supervisor/Endpoint statt `docker exec`. Der OpenAI-kompatible Daemon-Endpoint bleibt der bevorzugte Weg.",
       "components": [
         "deployments/paperclip",
@@ -1047,7 +1047,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 85,
+      "progress_percent": 95,
       "description": "Angriffe gegen die neuen Grenzen: Symlink-Planting, `/proc`-Einsicht, Capability-/seccomp-Eskalation, Landlock-Ausbruch, Netns-Ausbruch, cgroup-Flucht, fremde Agent-Roots.",
       "components": [
         "tests/integration",
@@ -1077,7 +1077,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 80,
+      "progress_percent": 95,
       "description": "Integrationstests in privilegierter CI: Userns aktiviert/deaktiviert, rootful/rootless, Kernel-Mindestversion, verschiedene Distros. Skip-Semantik wie bei den Mount-Tests.",
       "components": [
         "tests/integration",
@@ -1207,11 +1207,11 @@
     "by_status": {
       "todo": 0,
       "in_progress": 0,
-      "partial": 7,
+      "partial": 5,
       "blocked": 0,
-      "done": 32
+      "done": 34
     },
-    "progress_percent_done": 97.7,
+    "progress_percent_done": 99.4,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1226,15 +1226,15 @@
     },
     "critical_path": {
       "total": 18,
-      "done": 15,
-      "remaining": 3
+      "done": 17,
+      "remaining": 1
     },
     "milestones": {
       "total": 8,
       "todo": 0,
-      "in_progress": 5,
+      "in_progress": 4,
       "blocked": 0,
-      "done": 3
+      "done": 4
     }
   },
   "tasks_type_summary": {
@@ -1259,13 +1259,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 98.4,
+        "progress_percent": 99.5,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
-          "partial": 3,
+          "partial": 2,
           "blocked": 0,
-          "done": 19
+          "done": 20
         }
       },
       "migration": {
@@ -1301,13 +1301,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 97.1,
+        "progress_percent": 99.3,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
-          "partial": 2,
+          "partial": 1,
           "blocked": 0,
-          "done": 5
+          "done": 6
         }
       },
       "test": {
@@ -1315,7 +1315,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 88.3,
+        "progress_percent": 96.7,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
@@ -1330,19 +1330,20 @@
     "state": "in_progress",
     "todo_remaining": 0,
     "in_progress": 0,
-    "partial": 7,
+    "partial": 5,
     "blocked": 0,
-    "done": 32
+    "done": 34
   },
   "execution_stage_summary": {
-    "current_milestone": "M6/M7",
-    "next_action": "LB-060 Paperclip-E2E, LB-008/026/070/071 privilegierte Rootfull-Validierung.",
+    "current_milestone": "M7",
+    "next_action": "Restpunkte LB-043/051/060/070/071 (Feinschliff); cgroup-Enforcement auf delegiertem Host.",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
-    "M0-M6 done außer Paperclip-E2E; lokale Native-Sessions Claude/Codex/OpenCode.",
-    "M7: Security/CI/Benchmark/Doku; rootful-Validierung offen.",
-    "LB-020 openat2-Layout, LB-043 DNS/IMDS/IPv6-Block, LB-061 UI-Warnung done."
+    "M0-M6 done; rootful Mounts/Landlock/Overlay/Chroot im privilegierten Container verifiziert.",
+    "Paperclip-Standardpfad (/v1/chat/completions) mit lokalem Agent end-to-end getestet.",
+    "CI: rootless local-backend + privilegierter local-rootful Job.",
+    "Rest: cgroup-Enforcement auf delegiertem Host, vollständige Paperclip-Company-E2E, Feinschliff Egress/Konflikt."
   ]
 }
