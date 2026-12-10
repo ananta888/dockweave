@@ -828,7 +828,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 50,
+      "progress_percent": 60,
       "description": "Private Netze, Link-Local/IMDS, IPv6, DNS-Rebinding, direkte Sockets: direkter Weg muss scheitern, Broker-Weg funktionieren. Entspricht der Docker-Egress-Suite.",
       "components": [
         "tests/integration",
@@ -935,7 +935,7 @@
       "status": "partial",
       "priority": "P2",
       "risk": "medium",
-      "progress_percent": 50,
+      "progress_percent": 55,
       "description": "Start/Stop/Restart/Deny/Conflict/Security-Events für lokale Agenten mit denselben Typen und Feldern wie im Docker-Backend; nichts Sensibles loggen.",
       "components": [
         "internal/model",
@@ -1044,10 +1044,10 @@
       "milestone": "M7",
       "type": "test",
       "title": "Sicherheits-Testsuite für den lokalen Modus",
-      "status": "todo",
+      "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 0,
+      "progress_percent": 75,
       "description": "Angriffe gegen die neuen Grenzen: Symlink-Planting, `/proc`-Einsicht, Capability-/seccomp-Eskalation, Landlock-Ausbruch, Netns-Ausbruch, cgroup-Flucht, fremde Agent-Roots.",
       "components": [
         "tests/integration",
@@ -1074,10 +1074,10 @@
       "milestone": "M7",
       "type": "test",
       "title": "Privilegierte CI-Matrix rootful/rootless",
-      "status": "todo",
+      "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 70,
       "description": "Integrationstests in privilegierter CI: Userns aktiviert/deaktiviert, rootful/rootless, Kernel-Mindestversion, verschiedene Distros. Skip-Semantik wie bei den Mount-Tests.",
       "components": [
         "tests/integration",
@@ -1133,7 +1133,7 @@
       "status": "partial",
       "priority": "P2",
       "risk": "medium",
-      "progress_percent": 90,
+      "progress_percent": 95,
       "description": "Lokales Backend bleibt standardmäßig aus; Opt-in pro Agent. Gemischter Betrieb mit Docker-Agenten. Telemetrie/Audit für Nutzung. Klare Kriterien, wann der Modus als stabil gilt.",
       "components": [
         "internal/config",
@@ -1205,13 +1205,13 @@
   "tasks_status_summary": {
     "total": 39,
     "by_status": {
-      "todo": 7,
+      "todo": 5,
       "in_progress": 0,
-      "partial": 18,
+      "partial": 20,
       "blocked": 0,
       "done": 14
     },
-    "progress_percent_done": 71.5,
+    "progress_percent_done": 75.8,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1259,7 +1259,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 65.9,
+        "progress_percent": 66.1,
         "by_status": {
           "todo": 5,
           "in_progress": 0,
@@ -1273,7 +1273,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 90.0,
+        "progress_percent": 95.0,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
@@ -1301,7 +1301,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 78.6,
+        "progress_percent": 80.0,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
@@ -1315,11 +1315,11 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 33.3,
+        "progress_percent": 81.7,
         "by_status": {
-          "todo": 2,
+          "todo": 0,
           "in_progress": 0,
-          "partial": 0,
+          "partial": 2,
           "blocked": 0,
           "done": 1
         }
@@ -1328,23 +1328,23 @@
   },
   "progress_summary": {
     "state": "in_progress",
-    "todo_remaining": 7,
+    "todo_remaining": 5,
     "in_progress": 0,
-    "partial": 18,
+    "partial": 20,
     "blocked": 0,
     "done": 14
   },
   "execution_stage_summary": {
-    "current_milestone": "M2/M3/M4/M5",
-    "next_action": "LB-024 PTY/Exec, LB-030 native Sessions, LB-060 Paperclip, LB-062 Gates, LB-070/071 Security-CI.",
+    "current_milestone": "M2-M5",
+    "next_action": "LB-024 PTY, LB-030 native Sessions, LB-060 Paperclip, LB-061 UI, LB-062 Gates; privilegierte Rootfull-Tests.",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
     "M0/M1 done; M2-Kern done (lokaler Start/Stop rootless getestet).",
     "M3: Config/Skills/MCP + Members lokal; native Sessions offen.",
-    "M4: Netns offline/broker-only + Forwarder; restricted fail closed.",
-    "M5: cgroup-Metriken/API, Run-State/Reconcile; Konflikt-Erkennung über bestehende /proc-FD-Suite (Roots umfassen lokale Agenten).",
-    "M7: Benchmark ~3,6 ms Start+Stop; Doku DE/EN; Rollout/Rollback dokumentiert."
+    "M4: Netns offline/broker-only + Forwarder; restricted fail closed; Symlink-Escape-Test grün.",
+    "M5: cgroup-Metriken/API, Run-State/Reconcile, /proc-FD-Konflikte (Roots umfassen lokale Agenten).",
+    "M7: Security-Tests (Landlock/Symlink/Mount-Target/Netns), CI-Job local-backend, Benchmark ~3,6 ms, Doku/Rollout."
   ]
 }
