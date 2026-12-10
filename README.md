@@ -24,6 +24,8 @@ project directories at runtime — without restarting containers.
 - Optionally run several harnesses in one container as **members** with separate
   `/members/<name>/{agent,memory}` dirs (see
   [docs/multi-agent-container.md](docs/multi-agent-container.md))
+- Opt-in **local process backend** without Docker-in-Docker
+  ([docs/local-backend.md](docs/local-backend.md), ADR 0004)
 - Each agent gets its own `/agent`, `/memory`, and `/workspace` mount areas
 - Share project directories dynamically (read-only or read-write) per agent
 - Monitor which agents write which files, detect conflicts in real time

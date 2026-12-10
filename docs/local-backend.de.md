@@ -1,0 +1,119 @@
+# Lokales Execution-Backend (ohne Docker-in-Docker)
+
+Status: **Opt-in, M2/M3-Kern funktioniert** (2026-12-10). Docker bleibt Default.
+
+Das lokale Backend führt Agenten als Prozesse in privaten Linux-Namespaces
+statt als Docker-Container aus. Grundlage: [ADR 0004](adr/0004-local-execution-backend.de.md).
+Diese Seite ist die Betriebsanleitung.
+
+Sprache: Deutsch · [English](local-backend.md)
+
+## Was heute funktioniert
+
+- Lokale Agenten anlegen/starten/stoppen (rootless **end-to-end getestet**,
+  rootful implementiert; privilegierte Pfade brauchen root)
+- Identitätsvergabe (rootful), Layout und Eigentümer
+- User-/Mount-/PID-/UTS-/IPC-Namespaces über `dockweave-local-init`
+- Landlock-Write-Confizement, seccomp-Denylist, Cap-Drop, `no_new_privs`
+- Netz-Namespace pro Agent; `offline` (nur `lo`) und `broker-only`
+  (Loopback zum Broker-Forwarder)
+- cgroup-v2-Limits (CPU/Memory/PIDs)
+- Primär-Harness + Members mit eigenen Homes und geteiltem Workspace
+- AGENTS.md/Skills/MCP werden in die lokalen Roots geschrieben
+- Supervisor mit Logs, Graceful Stop, Run-State und Reconcile-Bericht
+
+## Was noch fehlt
+
+- PTY/Attach/Exec in lokale Agenten
+- Native Sessions für opencode/codex/claude gegen lokale Agenten
+- `restricted-development`-Egress (fail closed)
+- privilegierte End-to-End-Tests für Mounts/Rootfs (CI/LB-071)
+- Datei-Konflikt-Erkennung ohne Mount-Tabelle
+- Paperclip-Prozessadapter ohne `docker exec`
+- Gates als Namespace-Sandbox
+
+## Voraussetzungen
+
+- Linux, cgroup v2, Landlock (Kernel 5.13+), seccomp
+- unprivileged User-Namespaces für rootless (`unshare -Ur true`)
+- root für rootful Mounts/Rootfs
+
+Prüfen:
+
+```bash
+dockweave local check
+dockweave local check --isolation rootless --strict
+```
+
+## Konfiguration
+
+| Schlüssel | Default | Bedeutung |
+|---|---|---|
+| `LOCAL_ENABLED` | `false` | lokales Backend aktivieren |
+| `LOCAL_ROOT` | `/var/lib/dockweave/local` | Agenten-Bäume |
+| `LOCAL_BASE_ROOTFS` | `/var/lib/dockweave/local/rootfs` | vorbereitetes Rootfs |
+| `LOCAL_UID_START/END` | `200000`/`299999` | rootful-Identitätsbereich |
+| `LOCAL_HELPER_PATH` | `/usr/local/bin/dockweave-local-init` | Init-Helper |
+| `LOCAL_CGROUP_ROOT` | `/sys/fs/cgroup/dockweave` | cgroup-v2-Eltern |
+| `LOCAL_BROKER_SOCKET` | `/var/lib/dockweave/broker/broker.sock` | Broker-Proxy |
+| `LOCAL_REQUIRE_CGROUP` | `true` | Start scheitert ohne Limits |
+
+Netzprofil pro Agent: `offline` (Default lokal), `broker-only`,
+`restricted-development` (fail closed), `unrestricted-legacy` (Host-Netz,
+explizit unsicher).
+
+## Anlegen und starten
+
+```bash
+dockweave agent create local-01 --type custom --image unused \
+  --backend local --local-isolation rootless \
+  --exec 'exec sh'
+dockweave grant create myproject local-01 --mode rw
+dockweave agent start local-01
+dockweave agent stop local-01
+```
+
+Rootless ist für Tests und Hosts ohne root geeignet. Rootful ergänzt
+Bind-Mounts und das Base-Rootfs.
+
+## Base-Rootfs (rootful)
+
+```bash
+sudo ./scripts/prepare-local-rootfs.sh dockweave/agent-runtime:local
+```
+
+Exportiert das Image einmalig nach `LOCAL_BASE_ROOTFS` und schreibt
+`.dockweave-rootfs.json`. Beim Start mountet der Helper das Rootfs read-only,
+legt ein per-Agent-Overlay an (`run/overlay/{upper,work,merged}`), bindet
+`/agent`, `/memory`, `/workspace`, `/notes`, `/tmp` und chrootet.
+
+Fehlt das Default-Rootfs, nutzt rootful den dokumentierten „reduced“-Modus
+(Host-Dateisystem, `/agent` read-only, Landlock), sofern der Agent kein
+Rootfs explizit verlangt.
+
+## Sicherheit und Grenzen
+
+- Schwächer als ein Container; kein Schutz gegen Host-Root/Kernel-Bugs.
+- Landlock beschränkt Schreiben auf die Agent-Roots; Lesen bleibt offen.
+- seccomp blockt Mount/Namespace/Ptrace/Module/BPF.
+- `offline`/`broker-only` haben keine Host-Route.
+- `broker-only` startet einen Loopback-Forwarder zum Broker-Unix-Socket und
+  setzt `DOCKWEAVE_BROKER_BASE_URL=http://127.0.0.1:8787`.
+- Run-State wird persistiert; Reconcile meldet running/stale/PID-Reuse und
+  killt nie Prozesse.
+
+## Fehlersuche
+
+```bash
+dockweave local check
+dockweave agent inspect local-01
+ls /var/lib/dockweave/local/<agent>/run/output.log
+```
+
+- `local backend not ready`: Userns/Landlock/seccomp/cgroup fehlen.
+- `bind mounts require the rootful local mode`: rootful nutzen oder rootless
+  ohne Mounts.
+- `broker-only ... socket unavailable`: Broker starten oder
+  `LOCAL_BROKER_SOCKET` setzen.
+- `restricted-development ... not implemented`: `offline`/`broker-only`
+  verwenden.

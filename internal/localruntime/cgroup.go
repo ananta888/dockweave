@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 )
 
 // CgroupManager manages cgroup v2 groups for local agents.
@@ -98,6 +99,33 @@ func (m *CgroupManager) RemoveAgent(agentID string) error {
 		return nil
 	}
 	return err
+}
+
+// Metrics is a snapshot of the agent's cgroup.
+type Metrics struct {
+	CPUUsageUsec uint64 `json:"cpu_usage_usec"`
+	MemoryBytes  int64  `json:"memory_bytes"`
+	PIDs         int64  `json:"pids"`
+}
+
+// Metrics reads the cgroup counters. Missing files yield zero values.
+func (c *Cgroup) Metrics() (Metrics, error) {
+	var m Metrics
+	if b, err := os.ReadFile(filepath.Join(c.Path, "cpu.stat")); err == nil {
+		for _, line := range strings.Split(string(b), "\n") {
+			f := strings.Fields(line)
+			if len(f) == 2 && f[0] == "usage_usec" {
+				m.CPUUsageUsec, _ = strconv.ParseUint(f[1], 10, 64)
+			}
+		}
+	}
+	if b, err := os.ReadFile(filepath.Join(c.Path, "memory.current")); err == nil {
+		m.MemoryBytes, _ = strconv.ParseInt(strings.TrimSpace(string(b)), 10, 64)
+	}
+	if b, err := os.ReadFile(filepath.Join(c.Path, "pids.current")); err == nil {
+		m.PIDs, _ = strconv.ParseInt(strings.TrimSpace(string(b)), 10, 64)
+	}
+	return m, nil
 }
 
 // cpuMax renders a cpu.max value with a 100ms period.

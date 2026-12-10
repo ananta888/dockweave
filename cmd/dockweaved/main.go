@@ -140,6 +140,13 @@ func run(cfgPath string) error {
 		agentSvc.LocalBrokerSocket = cfg.LocalBrokerSocket
 		agentSvc.LocalRequireCgroup = cfg.LocalRequireCgroup
 		log.Printf("local backend enabled (root=%s, uid=%d..%d)", cfg.LocalRoot, cfg.LocalUIDStart, cfg.LocalUIDEnd)
+		if res, err := localruntime.Reconcile(cfg.LocalRoot); err != nil {
+			log.Printf("local reconcile: %v", err)
+		} else {
+			for _, r := range res {
+				log.Printf("local reconcile: agent %s pid=%d status=%s %s", r.AgentID, r.PID, r.Status, r.Detail)
+			}
+		}
 	}
 	// Optional host-side nftables enforcement for broker-only agents
 	// (egress-003). Off by default; fail-closed when enabled.

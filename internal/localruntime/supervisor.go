@@ -114,6 +114,16 @@ func (s *Supervisor) Start(opts StartOptions) error {
 	}
 	s.proc = proc
 	s.log = log
+	state := RunState{
+		AgentID:  filepath.Base(s.Layout.Root),
+		PID:      proc.PID(),
+		Started:  time.Now().UTC(),
+		Rootless: opts.Rootless,
+	}
+	if tick, ok := procStartTick(proc.PID()); ok {
+		state.StartTick = tick
+	}
+	_ = writeRunState(s.Layout, state)
 	return nil
 }
 
@@ -174,6 +184,7 @@ func (s *Supervisor) Stop(grace time.Duration) error {
 	if log != nil {
 		_ = log.Close()
 	}
+	removeRunState(s.Layout)
 	return errors.Join(errs...)
 }
 

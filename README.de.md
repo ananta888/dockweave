@@ -31,6 +31,9 @@ jeder Member erhält eigene `/members/<name>/{agent,memory}`-Verzeichnisse,
 `/workspace` bleibt geteilt. Siehe
 [docs/multi-agent-container.de.md](docs/multi-agent-container.de.md).
 
+Opt-in **lokales Prozess-Backend** ohne Docker-in-Docker:
+[docs/local-backend.de.md](docs/local-backend.de.md), ADR 0004.
+
 ## Schnellstart
 
 ### Automatische Installation (empfohlen)
