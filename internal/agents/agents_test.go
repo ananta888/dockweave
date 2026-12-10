@@ -1046,7 +1046,7 @@ func TestLocalAgentOfflineNetwork(t *testing.T) {
 		Backend:        model.BackendLocal,
 		Local:          model.LocalSpec{Isolation: "rootless"},
 		NetworkProfile: model.NetProfileOffline,
-		Command:        []string{"sh", "-c", "cat /proc/net/dev; sleep 3"},
+		Command:        []string{"sh", "-c", "cat /proc/net/dev; echo ROUTES; cat /proc/net/route; sleep 3"},
 	}
 	created, err := svc.Create(context.Background(), a, "tester")
 	if err != nil {
@@ -1070,6 +1070,9 @@ func TestLocalAgentOfflineNetwork(t *testing.T) {
 	}
 	if strings.Contains(out, "eth0") {
 		t.Fatalf("host interface leaked into netns: %q", out)
+	}
+	if strings.Contains(out, "00000000") {
+		t.Fatalf("default route leaked into netns: %q", out)
 	}
 	if err := svc.Stop(context.Background(), created.ID, "tester"); err != nil {
 		t.Fatal(err)
@@ -1101,5 +1104,61 @@ func TestLocalMetricsReadsCgroupFiles(t *testing.T) {
 	}
 	if m.CPUUsageUsec != 99 || m.MemoryBytes != 1234 || m.PIDs != 2 {
 		t.Fatalf("metrics = %+v", m)
+	}
+}
+
+func TestStartLocalPTY(t *testing.T) {
+	if !localruntime.Detect().UserNamespaces {
+		t.Skip("user namespaces unavailable")
+	}
+	goBin, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go toolchain unavailable")
+	}
+	bin := filepath.Join(t.TempDir(), "dockweave-local-init")
+	if out, err := exec.Command(goBin, "build", "-o", bin, "github.com/ananta888/dockweave/cmd/dockweave-local-init").CombinedOutput(); err != nil {
+		t.Fatalf("build local-init: %v\n%s", err, out)
+	}
+	svc, fm, _, _ := setup(t)
+	svc.LocalEnabled = true
+	svc.LocalRoot = filepath.Join(fm.root, "local")
+	svc.LocalHelperPath = bin
+	svc.LocalRequireCgroup = false
+	a := &model.Agent{Name: "loc-pty", Type: "custom", Image: "img", Backend: model.BackendLocal, Local: model.LocalSpec{Isolation: "rootless"}}
+	created, err := svc.Create(context.Background(), a, "tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, _, err := svc.StartLocalPTY(context.Background(), created.ID, []string{"sh", "-c", "echo pty-agent"}, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	out := make(chan string, 1)
+	go func() {
+		buf := make([]byte, 1024)
+		var sb strings.Builder
+		for {
+			n, err := stream.Read(buf)
+			if n > 0 {
+				sb.Write(buf[:n])
+				if strings.Contains(sb.String(), "pty-agent") {
+					out <- sb.String()
+					return
+				}
+			}
+			if err != nil {
+				out <- sb.String()
+				return
+			}
+		}
+	}()
+	select {
+	case s := <-out:
+		if !strings.Contains(s, "pty-agent") {
+			t.Fatalf("pty output = %q", s)
+		}
+	case <-time.After(6 * time.Second):
+		t.Fatal("pty timeout")
 	}
 }

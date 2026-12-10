@@ -282,9 +282,10 @@ func run(cfgPath string) error {
 	// Terminal stream server (interactive PTY sessions; separate raw socket).
 	termSock := filepath.Join(filepath.Dir(cfg.SocketPath), "dockweaved.term.sock")
 	termSrv := api.NewTermServer(api.TermConfig{
-		SocketPath: termSock,
-		Docker:     docker,
-		Auth:       authPolicy,
+		SocketPath:  termSock,
+		Docker:      docker,
+		Auth:        authPolicy,
+		LocalAttach: agentSvc.StartLocalPTY,
 		FindContainer: func(ctx context.Context, idOrName string) (string, error) {
 			a, err := store.GetAgent(ctx, idOrName)
 			if err != nil {

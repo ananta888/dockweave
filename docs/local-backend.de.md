@@ -139,3 +139,15 @@ Start+Stop auf dem Referenzhost. Aufruf:
 ```bash
 go test ./internal/localruntime -run '^$' -bench BenchmarkSupervisorStartStop -benchtime=10x
 ```
+
+## Runtime-Support
+
+Das lokale Backend unterstützt nur den einfachen `docker`-Runtime-Adapter.
+Agenten mit `runtime=herdr` oder `runtime=paperclip` werden bei der
+Validierung abgelehnt; diese Runtimes bleiben Docker-only.
+
+## Gates
+
+Die Gate-Ausführung nutzt derzeit Docker-Sandbox-Container. Für lokale Agenten
+verweigert der Runner fail-closed (`gates for local agents are not implemented`).
+Eine namespace-basierte Gate-Sandbox ist ein Folgeschritt (LB-062).

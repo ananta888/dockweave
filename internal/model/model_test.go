@@ -124,3 +124,18 @@ func TestBackendAndLocalSpecValidation(t *testing.T) {
 		t.Fatalf("valid local spec rejected: %v", err)
 	}
 }
+
+func TestLocalBackendRejectsOtherRuntimes(t *testing.T) {
+	for _, rt := range []RuntimeType{RuntimeDocker, ""} {
+		a := &Agent{Name: "a", Image: "img", Backend: BackendLocal, Runtime: rt}
+		if err := a.Validate(); err != nil {
+			t.Errorf("runtime %q rejected: %v", rt, err)
+		}
+	}
+	for _, rt := range []RuntimeType{RuntimeHerdr, RuntimePaperclip} {
+		a := &Agent{Name: "a", Image: "img", Backend: BackendLocal, Runtime: rt}
+		if err := a.Validate(); err == nil {
+			t.Errorf("runtime %q accepted for local backend", rt)
+		}
+	}
+}

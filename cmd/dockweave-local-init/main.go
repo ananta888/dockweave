@@ -13,8 +13,18 @@ import (
 )
 
 func main() {
+	var r = os.Stdin
+	if p := os.Getenv("DOCKWEAVE_INIT_SPEC"); p != "" {
+		f, err := os.Open(p)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "dockweave-local-init: open spec: %v\n", err)
+			os.Exit(1)
+		}
+		defer f.Close()
+		r = f
+	}
 	var spec localruntime.InitSpec
-	if err := json.NewDecoder(os.Stdin).Decode(&spec); err != nil {
+	if err := json.NewDecoder(r).Decode(&spec); err != nil {
 		fmt.Fprintf(os.Stderr, "dockweave-local-init: decode spec: %v\n", err)
 		os.Exit(1)
 	}

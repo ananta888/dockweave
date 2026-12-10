@@ -34,6 +34,9 @@ type TermConfig struct {
 	Docker     *dockerclient.Client
 	// FindContainer resolves an agent ID or name to a running container ID.
 	FindContainer func(ctx context.Context, idOrName string) (string, error)
+	// LocalAttach starts an interactive PTY for a local (non-Docker) agent.
+	// cmd may be nil to run the agent's own command in a new session.
+	LocalAttach func(ctx context.Context, agent string, cmd []string, rows, cols int) (io.ReadWriteCloser, func(int, int), error)
 	// Auth authorizes peers. Terminal access requires the admin role
 	// (an interactive agent shell is never read-only).
 	Auth AuthPolicy
@@ -143,10 +146,29 @@ func (s *TermServer) handle(conn net.Conn) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	cid, err := s.cfg.FindContainer(ctx, agent)
 	cancel()
-	if err != nil || cid == "" {
-		fmt.Fprintf(conn, "ERR agent %q not running\n", agent)
+	if err != nil {
+		fmt.Fprintf(conn, "ERR %v\n", err)
 		return
 	}
+	if cid != "" {
+		if err := s.attachDocker(conn, br, cid, cmd); err != nil {
+			fmt.Fprintf(conn, "ERR attach: %v\n", err)
+		}
+		return
+	}
+	if s.cfg.LocalAttach != nil {
+		stream, resize, lerr := s.cfg.LocalAttach(context.Background(), agent, cmd, 0, 0)
+		if lerr != nil {
+			fmt.Fprintf(conn, "ERR attach: %v\n", lerr)
+			return
+		}
+		s.bridge(conn, br, stream, resize)
+		return
+	}
+	fmt.Fprintf(conn, "ERR agent %q not running\n", agent)
+}
+
+func (s *TermServer) attachDocker(conn net.Conn, br *bufio.Reader, cid string, cmd []string) error {
 	sctx, scancel := context.WithCancel(context.Background())
 	defer scancel()
 	// No command: join the agent's *main* TTY — the user wants to see the
@@ -154,6 +176,7 @@ func (s *TermServer) handle(conn net.Conn) {
 	// command: a separate exec session (shell, tools, …).
 	var stream io.ReadWriteCloser
 	var resize func(rows, cols int)
+	var err error
 	if len(cmd) == 0 {
 		stream, err = s.cfg.Docker.Attach(sctx, cid)
 		resize = func(rows, cols int) {
@@ -171,11 +194,14 @@ func (s *TermServer) handle(conn net.Conn) {
 		}
 	}
 	if err != nil {
-		fmt.Fprintf(conn, "ERR attach: %v\n", err)
-		return
+		return err
 	}
-	defer stream.Close()
+	s.bridge(conn, br, stream, resize)
+	return nil
+}
 
+func (s *TermServer) bridge(conn net.Conn, br *bufio.Reader, stream io.ReadWriteCloser, resize func(int, int)) {
+	defer stream.Close()
 	done := make(chan error, 2)
 	go func() {
 		done <- pumpInput(conn, br, stream, resize)

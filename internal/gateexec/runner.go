@@ -76,6 +76,13 @@ const (
 // (missing workspace, unreadable config) return an error; a failing gate is a
 // normal result with Status failed.
 func (r *Runner) Run(ctx context.Context, req Request) (result *model.GateRun, retErr error) {
+	// Gates run in Docker sandbox containers. Local agents are fail-closed
+	// until a namespace-based gate runner exists (ADR 0004, LB-062).
+	if r.Store != nil && req.UpstreamAgentID != "" {
+		if a, err := r.Store.GetAgent(ctx, req.UpstreamAgentID); err == nil && a.Backend == model.BackendLocal {
+			return nil, fmt.Errorf("gates for local agents are not implemented; refusing fail-closed (agent %s)", a.Name)
+		}
+	}
 	workspace, err := r.ValidateWorkspace(req.Workspace)
 	if err != nil {
 		return nil, err

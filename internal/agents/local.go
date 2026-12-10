@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -196,6 +197,103 @@ func (s *Service) LocalMetrics(ctx context.Context, idOrName string) (localrunti
 		return localruntime.Metrics{}, errors.New("local cgroup root is not configured")
 	}
 	return localruntime.NewCgroupManager(s.LocalCgroupRoot).Metrics(a.ID)
+}
+
+// StartLocalPTY starts an interactive PTY session for a local agent. A
+// command starts a new session; without a command the agent's own command runs
+// in a fresh session (it does not join the already running main process).
+func (s *Service) StartLocalPTY(ctx context.Context, idOrName string, command []string, rows, cols int) (io.ReadWriteCloser, func(int, int), error) {
+	a, err := s.Store.GetAgent(ctx, idOrName)
+	if err != nil {
+		return nil, nil, err
+	}
+	if a.Backend != model.BackendLocal || !s.LocalEnabled {
+		return nil, nil, errors.New("agent is not a local agent or local backend is disabled")
+	}
+	if len(command) == 0 {
+		command = a.Command
+	}
+	rootless := a.Local.Isolation == "rootless"
+	layout := localruntime.NewLayout(s.LocalRoot, a.ID)
+	uid, gid := a.UID, a.GID
+	if rootless {
+		uid, gid = os.Getuid(), os.Getgid()
+	}
+	if err := layout.Ensure(uid, gid); err != nil {
+		return nil, nil, err
+	}
+	if err := s.Mounts.PrepareAgentTree(a.ID); err != nil {
+		return nil, nil, err
+	}
+	workspace := s.Mounts.WorkspaceTree(a.ID)
+	if err := s.materializeConfigInto(ctx, a, layout.Agent, layout.Memory); err != nil {
+		return nil, nil, err
+	}
+	helper := s.LocalHelperPath
+	if helper == "" {
+		helper = "dockweave-local-init"
+	}
+	if p, err := exec.LookPath(helper); err == nil {
+		helper = p
+	} else if _, err := os.Stat(helper); err != nil {
+		return nil, nil, fmt.Errorf("local init helper not found: %s", helper)
+	}
+	env := appendDefaultEnv(a.Env, "TERM", "xterm-256color")
+	netProfile := localruntime.NormalizeNetwork(string(a.NetworkProfile))
+	spec := &localruntime.InitSpec{
+		Command: command, Env: env, UID: a.UID, GID: a.GID,
+		Rootless: rootless, Seccomp: true, Network: netProfile,
+	}
+	opts := localruntime.ProcessSpec{
+		Command: command, Env: env, Rootless: rootless, UID: a.UID, GID: a.GID,
+		HelperPath: helper, HelperSpec: spec, Network: netProfile,
+	}
+	if rootless {
+		spec.Dirs = localruntime.HostWritePaths(layout, workspace)
+		spec.Dir = workspace
+		opts.Dir = workspace
+		opts.UID, opts.GID = 0, 0
+		spec.Env = appendDefaultEnv(env, "HOME", layout.Memory)
+	} else {
+		spec.Dirs = localruntime.WritePaths()
+		spec.Dir = "/workspace"
+		spec.Mounts = localruntime.Mounts(layout, workspace)
+		spec.Env = appendDefaultEnv(env, "HOME", "/memory")
+		opts.Dir = "/workspace"
+		rootfs := a.Local.Rootfs
+		if rootfs == "" {
+			rootfs = s.LocalBaseRootfs
+		}
+		if rootfs != "" {
+			if _, err := os.Stat(rootfs); err == nil {
+				rf := localruntime.Rootfs{Dir: rootfs}
+				if err := rf.Validate(); err != nil {
+					return nil, nil, err
+				}
+				spec.Rootfs = rootfs
+				spec.OverlayDir = filepath.Join(layout.Run, "overlay-pty")
+			} else if a.Local.Rootfs != "" {
+				return nil, nil, fmt.Errorf("requested local rootfs %q is missing", rootfs)
+			}
+		}
+	}
+	p, err := localruntime.StartPTY(opts)
+	if err != nil {
+		return nil, nil, err
+	}
+	if rows > 0 && cols > 0 {
+		_ = p.Resize(rows, cols)
+	}
+	return &localPTYSession{p: p}, func(rows, cols int) { _ = p.Resize(rows, cols) }, nil
+}
+
+type localPTYSession struct{ p *localruntime.PTY }
+
+func (s *localPTYSession) Read(b []byte) (int, error)  { return s.p.Read(b) }
+func (s *localPTYSession) Write(b []byte) (int, error) { return s.p.Write(b) }
+func (s *localPTYSession) Close() error {
+	_ = s.p.Stop(2 * time.Second)
+	return nil
 }
 
 func localPID(cid string) int {

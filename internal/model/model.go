@@ -284,6 +284,11 @@ func (a *Agent) Validate() error {
 		if err := a.Local.Validate(); err != nil {
 			return err
 		}
+		switch a.Runtime {
+		case "", RuntimeDocker:
+		default:
+			return fmt.Errorf("local backend supports runtime docker only (got %q)", a.Runtime)
+		}
 	}
 	if !ValidContinuity(a.Continuity) {
 		return fmt.Errorf("unsupported continuity %q (allowed: daemon, harness, named, passthrough)", a.Continuity)
