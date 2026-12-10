@@ -106,6 +106,7 @@ import { Agent, AgentPaths, BrokerGrant, EgressStatus, Grant, MemoryInfo, Memory
             <label>Local rootfs
               <input [value]="agent.local?.rootfs || '(default)'" readonly />
             </label>
+            <p class="muted">Lokales Backend: schwächer als ein Container; Opt-in mit eigener Isolation.</p>
           }
           <label>Runtime adapter
             <select [(ngModel)]="runtime">
