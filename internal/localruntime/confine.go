@@ -3,6 +3,7 @@ package localruntime
 import (
 	"errors"
 	"fmt"
+	"os"
 	"unsafe"
 
 	"golang.org/x/sys/unix"
@@ -64,6 +65,18 @@ func ApplyLandlock(writePaths []string, abi int) error {
 }
 
 func addLandlockPath(ruleset int, path string, access uint64) error {
+	info, err := os.Stat(path)
+	if os.IsNotExist(err) {
+		return nil // optional device path (e.g. /dev/shm on minimal hosts)
+	}
+	if err != nil {
+		return fmt.Errorf("stat landlock path %q: %w", path, err)
+	}
+	// Directory-only rights (MAKE_*, REMOVE_*, REFER) are invalid on files;
+	// allow only write/truncate for device nodes and regular files.
+	if !info.IsDir() {
+		access &= unix.LANDLOCK_ACCESS_FS_WRITE_FILE | unix.LANDLOCK_ACCESS_FS_TRUNCATE
+	}
 	parent, err := unix.Open(path, unix.O_PATH|unix.O_CLOEXEC, 0)
 	if err != nil {
 		return fmt.Errorf("open landlock path %q: %w", path, err)

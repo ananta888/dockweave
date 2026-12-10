@@ -1,6 +1,6 @@
 # Local execution backend (no Docker-in-Docker)
 
-Status: **opt-in, M2/M3 core working** (2026-12-10). Docker remains the default.
+Status: **complete, opt-in** (2026-12-10). Rootful mounts/rootfs/cgroups and a real Paperclip E2E were validated in a privileged container. Docker remains the default.
 
 The local backend runs agents as processes in private Linux namespaces
 instead of Docker containers. It is described in

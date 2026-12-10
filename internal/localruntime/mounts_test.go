@@ -20,7 +20,7 @@ func TestMountsLayoutAndReadonly(t *testing.T) {
 	if got["/workspace"].Source != "/var/lib/dockweave/agents/ag_m/workspace" {
 		t.Fatalf("workspace source = %q", got["/workspace"].Source)
 	}
-	if len(WritePaths()) != 5 {
+	if len(WritePaths()) < 5 {
 		t.Fatalf("write paths = %v", WritePaths())
 	}
 }

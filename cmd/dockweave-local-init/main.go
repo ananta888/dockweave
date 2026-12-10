@@ -13,6 +13,19 @@ import (
 )
 
 func main() {
+	// Forwarder mode: a root helper process in the agent netns (started before
+	// the main init drops privileges). It forwards loopback TCP to the broker
+	// unix socket.
+	if socket := os.Getenv("DOCKWEAVE_FORWARD_SOCKET"); socket != "" {
+		listen := os.Getenv("DOCKWEAVE_FORWARD_LISTEN")
+		fwd, err := localruntime.StartBrokerForwarder(listen, socket)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "dockweave-local-init forwarder: %v\n", err)
+			os.Exit(1)
+		}
+		defer fwd.Close()
+		select {}
+	}
 	var r = os.Stdin
 	if p := os.Getenv("DOCKWEAVE_INIT_SPEC"); p != "" {
 		f, err := os.Open(p)

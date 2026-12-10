@@ -23,19 +23,22 @@ func RunInit(spec InitSpec) (int, error) {
 	if err := setupNetwork(spec.Network); err != nil {
 		return 0, err
 	}
+	var brokerFwd *exec.Cmd
 	if spec.BrokerSocket != "" {
-		fwd, err := StartBrokerForwarder(spec.BrokerListen, spec.BrokerSocket)
+		// The forwarder must dial the broker socket with root privileges; the
+		// main init process drops to the agent UID later. Run it as a separate
+		// root helper in the same netns, before the mount/chroot changes.
+		var err error
+		brokerFwd, err = startForwarderChild(spec.BrokerListen, spec.BrokerSocket)
 		if err != nil {
 			return 0, err
 		}
-		defer fwd.Close()
-	}
-	for _, f := range spec.Forwards {
-		fwd, err := StartUnixForwarder(f.Socket, f.Target)
-		if err != nil {
-			return 0, err
-		}
-		defer fwd.Close()
+		defer func() {
+			if brokerFwd.Process != nil {
+				_ = brokerFwd.Process.Kill()
+				_, _ = brokerFwd.Process.Wait()
+			}
+		}()
 	}
 	prefix, err := setupRootfs(spec)
 	if err != nil {
@@ -51,6 +54,15 @@ func RunInit(spec InitSpec) (int, error) {
 		if err := unix.Chdir("/"); err != nil {
 			return 0, fmt.Errorf("chdir / after chroot: %w", err)
 		}
+	}
+	// Start filesystem forwarders after mounts/chroot: their unix sockets must
+	// live in the final /memory view, not the pre-mount root.
+	for _, f := range spec.Forwards {
+		fwd, err := StartUnixForwarder(f.Socket, f.Target)
+		if err != nil {
+			return 0, err
+		}
+		defer fwd.Close()
 	}
 	if err := SetNoNewPrivs(); err != nil {
 		return 0, err
@@ -143,6 +155,23 @@ func checkMountTarget(target string) error {
 		return fmt.Errorf("unsafe bind mount target %q", target)
 	}
 	return nil
+}
+
+func startForwarderChild(listen, socket string) (*exec.Cmd, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.Command(exe)
+	cmd.Env = append(os.Environ(),
+		"DOCKWEAVE_FORWARD_LISTEN="+listen,
+		"DOCKWEAVE_FORWARD_SOCKET="+socket)
+	cmd.Stdout = os.Stderr
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		return nil, fmt.Errorf("start broker forwarder: %w", err)
+	}
+	return cmd, nil
 }
 
 // setupRootfs mounts a read-only base rootfs with a per-agent overlay and

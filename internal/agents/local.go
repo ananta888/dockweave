@@ -47,6 +47,10 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 		return nil, fmt.Errorf("prepare workspace tree: %w", err)
 	}
 	workspace := s.Mounts.WorkspaceTree(a.ID)
+	// The workspace tree root is created daemon-owned; the local agent needs
+	// to create files in /workspace (project grants keep their own perms).
+	_ = os.Chown(workspace, uid, gid)
+	_ = os.Chmod(workspace, 0o755)
 	if err := s.materializeConfigInto(ctx, a, layout.Agent, layout.Memory); err != nil {
 		return nil, fmt.Errorf("materialize local config: %w", err)
 	}
@@ -259,6 +263,8 @@ func (s *Service) StartLocalPTY(ctx context.Context, idOrName string, command []
 		return nil, nil, err
 	}
 	workspace := s.Mounts.WorkspaceTree(a.ID)
+	_ = os.Chown(workspace, uid, gid)
+	_ = os.Chmod(workspace, 0o755)
 	if err := s.materializeConfigInto(ctx, a, layout.Agent, layout.Memory); err != nil {
 		return nil, nil, err
 	}

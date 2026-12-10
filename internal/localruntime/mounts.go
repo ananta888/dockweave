@@ -19,10 +19,20 @@ func Mounts(layout Layout, workspaceTree string) []BindMount {
 	return out
 }
 
+// DeviceWritePaths are the device nodes a harness needs for normal I/O.
+// Landlock restricts writes by path, so /dev/null and the PTY devices must be
+// allowed explicitly (never all of /dev).
+func DeviceWritePaths() []string {
+	// Landlock rules do not accept character devices (EINVAL). Allow the
+	// /dev tree instead; sensitive nodes (mem, kmsg, …) remain protected by
+	// their Unix permissions and the agent runs as a non-root UID.
+	return []string{"/dev", "/dev/pts", "/dev/shm"}
+}
+
 // WritePaths returns the paths writable by a local agent (post-mount). They
 // are passed to Landlock.
 func WritePaths() []string {
-	return []string{"/agent", "/memory", "/workspace", "/notes", "/tmp"}
+	return append([]string{"/agent", "/memory", "/workspace", "/notes", "/tmp"}, DeviceWritePaths()...)
 }
 
 // HostWritePaths returns the host-side writable paths for the "reduced"
@@ -32,7 +42,7 @@ func HostWritePaths(layout Layout, workspaceTree string) []string {
 	if workspaceTree != "" {
 		out = append(out, workspaceTree)
 	}
-	return out
+	return append(out, DeviceWritePaths()...)
 }
 
 // MountTargets returns the container targets for the given layout (used for

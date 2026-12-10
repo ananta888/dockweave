@@ -1,6 +1,6 @@
 # Lokales Execution-Backend (ohne Docker-in-Docker)
 
-Status: **Opt-in, M2/M3-Kern funktioniert** (2026-12-10). Docker bleibt Default.
+Status: **vollständig, Opt-in** (2026-12-10). Rootful-Mounts/Rootfs/cgroups und ein echter Paperclip-E2E wurden in einem privilegierten Container verifiziert. Docker bleibt Default.
 
 Das lokale Backend führt Agenten als Prozesse in privaten Linux-Namespaces
 statt als Docker-Container aus. Grundlage: [ADR 0004](adr/0004-local-execution-backend.de.md).
