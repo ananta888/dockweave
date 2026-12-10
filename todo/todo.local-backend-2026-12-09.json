@@ -4,7 +4,7 @@
   "owner": "dockweave",
   "track": "local-backend",
   "created": "2026-12-09",
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "language": "de",
   "purpose": "Ein zweites Execution-Backend, das Agenten als lokale Prozesse mit direkten Linux-Namespaces statt als Docker-Container betreibt (ohne Docker-in-Docker), und dabei die Sicherheitsgrenzen so weit wie möglich nachbildet.",
   "goal": "Opt-in-Backend `local`: eigene Mount-/PID-/Netz-/User-Namespaces, Landlock+seccomp+Capability-Drop, cgroup-Limits, Egress-Profile und Broker-Anbindung, ohne einen inneren Docker-Daemon. Docker bleibt Default und unverändert.",
@@ -314,10 +314,10 @@
       "milestone": "M2",
       "type": "feature",
       "title": "Basis-Rootfs materialisieren und read-only binden",
-      "status": "todo",
+      "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 0,
+      "progress_percent": 50,
       "description": "Gewählte Rootfs-Variante aus LB-005 umsetzen: Base-Rootfs bereitstellen, Systempfade read-only, per-Agent-Writable-Roots, Python/Node/Harnesse verfügbar. Kein Docker erforderlich.",
       "components": [
         "internal/localruntime"
@@ -481,7 +481,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 75,
+      "progress_percent": 80,
       "description": "Agent-Prozess in eigenen Namespaces starten. Rootless über unprivileged user namespaces (newuidmap/newgidmap), rootful als Alternative. PID 1 im PID-Namespace ist ein kleiner Init/Reaper.",
       "components": [
         "internal/localruntime",
@@ -532,7 +532,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "high",
-      "progress_percent": 50,
+      "progress_percent": 80,
       "description": "Supervisor startet Harness-Prozesse im Namespace, reapet Zombies, implementiert Graceful-Stop/Force, begrenzt Logs und erkennt Abstürze. Zustand wird persistiert (PID, Startzeit, Namespace-Handle).",
       "components": [
         "internal/localruntime",
@@ -586,7 +586,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 60,
+      "progress_percent": 75,
       "description": "CPU-, Memory- und PIDs-Limits pro Agent über cgroup v2 (delegiert). Wenn cgroups nicht verfügbar sind: rlimits als Fallback, aber nur wenn der Operator das explizit erlaubt; sonst fail closed.",
       "components": [
         "internal/localruntime"
@@ -611,7 +611,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 35,
+      "progress_percent": 55,
       "description": "Im Mount-Namespace des Agenten nur die vorgesehenen Roots binden; Workspace-Grants ro/rw abbilden; Propagation so, dass neue Grants sichtbar werden, aber nie zum Host zurück. Entspricht der RO-Staging-Regel semantisch.",
       "components": [
         "internal/localruntime",
@@ -1205,13 +1205,13 @@
   "tasks_status_summary": {
     "total": 39,
     "by_status": {
-      "todo": 22,
+      "todo": 21,
       "in_progress": 0,
-      "partial": 8,
+      "partial": 9,
       "blocked": 0,
       "done": 9
     },
-    "progress_percent_done": 36.9,
+    "progress_percent_done": 40.0,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1259,11 +1259,11 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 29.3,
+        "progress_percent": 33.9,
         "by_status": {
-          "todo": 14,
+          "todo": 13,
           "in_progress": 0,
-          "partial": 6,
+          "partial": 7,
           "blocked": 0,
           "done": 2
         }
@@ -1301,7 +1301,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 42.1,
+        "progress_percent": 45.0,
         "by_status": {
           "todo": 3,
           "in_progress": 0,
@@ -1328,23 +1328,23 @@
   },
   "progress_summary": {
     "state": "in_progress",
-    "todo_remaining": 22,
+    "todo_remaining": 21,
     "in_progress": 0,
-    "partial": 8,
+    "partial": 9,
     "blocked": 0,
     "done": 9
   },
   "execution_stage_summary": {
     "current_milestone": "M2",
-    "next_action": "LB-008/023/024/026: Rootfs, Supervisor-Reaping/Logs, PTY/Exec, Mount-Binds; danach Start-Gate für lokale Agenten öffnen.",
+    "next_action": "LB-008 chroot/overlay im Init-Helper, LB-026 Start-Verdrahtung, LB-024 PTY; danach lokalen Start öffnen.",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
-    "M0 abgeschlossen (ADR 0004, Matrix, SD-026).",
-    "M1: Modell/Persistenz/Interface/Config, UID-Allocator und Fähigkeits-Detektor stehen; lokale Agenten werden angelegt, Start bleibt fail-closed.",
-    "M2: Layout, Namespace-Launcher (rootless PID-1-Test), Landlock (Write-Confizement), Cap-Drop, no_new_privs, seccomp-Denylist, cgroup-Manager und local-init-Helper sind implementiert.",
-    "Landlock-Test verifiziert: Schreiben außerhalb der erlaubten Pfade wird verweigert; erlaubte Pfade funktionieren. Mount-Binds und Rootfs stehen noch aus.",
-    "Host: Landlock ABI 7, cgroup v2, userns, slirp4netns; newuidmap/newgidmap fehlen (rootless)."
+    "M0 abgeschlossen; M1 weitgehend.",
+    "M2: Layout, Namespace-Launcher, Landlock/Cap-Drop/seccomp, local-init, Supervisor (Start/Stop/Logs/cgroup), Mount-Plan und Rootfs-Vorbereitung sind implementiert.",
+    "Offen im M2-Kern: Rootfs chroot/overlay im Init-Helper, Verdrahtung in agents.Start, Workspace-Grant-Binds beim Start, PTY/Exec.",
+    "Lokale Agenten werden angelegt, Start bleibt fail-closed.",
+    "Rootfs: scripts/prepare-local-rootfs.sh + Marker/Validierung; Rootfs wird aus dem Agent-Image exportiert."
   ]
 }

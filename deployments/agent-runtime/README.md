@@ -22,6 +22,18 @@ If npm cannot fetch the OpenCode platform binary, `make agent-images` falls
 back to `Dockerfile.allinone`, which derives the agent image from the locally
 built `dockweave/allinone:local` image (Python/Node/harnesses already inside).
 
+## Local backend rootfs
+
+The local execution backend uses a prepared read-only base rootfs:
+
+```bash
+sudo ./scripts/prepare-local-rootfs.sh dockweave/agent-runtime:local
+# -> /var/lib/dockweave/local/rootfs (+ .dockweave-rootfs.json marker)
+```
+
+The rootfs is exported from the image once; agent runtime does not need a
+Docker daemon. ADR 0004 describes the overlay/chroot design.
+
 The all-in-one container builds this image automatically on first start (see
 `../allinone/README.md`).
 
