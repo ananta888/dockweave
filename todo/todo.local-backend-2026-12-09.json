@@ -77,7 +77,7 @@
         "LB-032",
         "LB-033"
       ],
-      "status": "todo"
+      "status": "in_progress"
     },
     {
       "id": "M4",
@@ -88,7 +88,7 @@
         "LB-042",
         "LB-043"
       ],
-      "status": "todo"
+      "status": "in_progress"
     },
     {
       "id": "M5",
@@ -611,7 +611,7 @@
       "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 80,
+      "progress_percent": 85,
       "description": "Im Mount-Namespace des Agenten nur die vorgesehenen Roots binden; Workspace-Grants ro/rw abbilden; Propagation so, dass neue Grants sichtbar werden, aber nie zum Host zurück. Entspricht der RO-Staging-Regel semantisch.",
       "components": [
         "internal/localruntime",
@@ -664,10 +664,10 @@
       "milestone": "M3",
       "type": "feature",
       "title": "Members/Pods im lokalen Modus",
-      "status": "todo",
+      "status": "partial",
       "priority": "P2",
       "risk": "medium",
-      "progress_percent": 0,
+      "progress_percent": 85,
       "description": "Mehrere Harnesses unter einem lokalen Agenten: eigener HOME pro Member, gemeinsamer Workspace, ein Supervisor mit mehreren Kindern. Nutzt die vorhandene Members- und Launcher-Struktur.",
       "components": [
         "internal/localruntime",
@@ -717,10 +717,10 @@
       "milestone": "M3",
       "type": "feature",
       "title": "Agent-Konfiguration, Skills und MCP in lokale Roots materialisieren",
-      "status": "todo",
+      "status": "partial",
       "priority": "P2",
       "risk": "medium",
-      "progress_percent": 0,
+      "progress_percent": 85,
       "description": "AGENTS.md/CLAUDE.md, Skills und MCP-Konfiguration werden in die lokalen Home-/Agent-Verzeichnisse geschrieben, identisch zum Docker-Pfad.",
       "components": [
         "internal/agentconfig",
@@ -745,10 +745,10 @@
       "milestone": "M4",
       "type": "feature",
       "title": "Netzwerk-Namespace pro Agent",
-      "status": "todo",
+      "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 0,
+      "progress_percent": 85,
       "description": "Rootful: veth-Paar + Bridge + nftables. Rootless: pasta/slirp4netns. Jeder Agent bekommt ein eigenes Netns ohne Sicht auf Host- oder Nachbar-Agent-Netze.",
       "components": [
         "internal/localruntime",
@@ -771,10 +771,10 @@
       "milestone": "M4",
       "type": "security",
       "title": "Egress-Profile offline/broker-only/restricted paritätisch",
-      "status": "todo",
+      "status": "partial",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 0,
+      "progress_percent": 80,
       "description": "Profile auf Netns abbilden: offline nur `lo`; broker-only nur Unix-Socket/Loopback zum Broker; restricted-development per Allowlist; unrestricted nur mit Warnung. Kein stiller Fallback.",
       "components": [
         "internal/localruntime",
@@ -798,10 +798,10 @@
       "milestone": "M4",
       "type": "security",
       "title": "Broker-Zugriff ohne Docker-Gateway",
-      "status": "todo",
+      "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 70,
       "description": "Der lokale Agent erreicht den Broker über Unix-Socket oder ein sicheres FD; `DOCKWEAVE_BROKER_BASE_URL`/`..._SOCKET` wird entsprechend gesetzt. Keine Annahme eines Docker-Bridge-Gateways.",
       "components": [
         "internal/brokerclient",
@@ -1205,13 +1205,13 @@
   "tasks_status_summary": {
     "total": 39,
     "by_status": {
-      "todo": 21,
+      "todo": 16,
       "in_progress": 0,
-      "partial": 8,
+      "partial": 13,
       "blocked": 0,
       "done": 10
     },
-    "progress_percent_done": 42.8,
+    "progress_percent_done": 53.3,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1231,8 +1231,8 @@
     },
     "milestones": {
       "total": 8,
-      "todo": 5,
-      "in_progress": 2,
+      "todo": 3,
+      "in_progress": 4,
       "blocked": 0,
       "done": 1
     }
@@ -1259,11 +1259,11 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 37.5,
+        "progress_percent": 49.1,
         "by_status": {
-          "todo": 13,
+          "todo": 10,
           "in_progress": 0,
-          "partial": 6,
+          "partial": 9,
           "blocked": 0,
           "done": 3
         }
@@ -1301,11 +1301,11 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 49.3,
+        "progress_percent": 71.4,
         "by_status": {
-          "todo": 3,
+          "todo": 1,
           "in_progress": 0,
-          "partial": 2,
+          "partial": 4,
           "blocked": 0,
           "done": 2
         }
@@ -1328,23 +1328,23 @@
   },
   "progress_summary": {
     "state": "in_progress",
-    "todo_remaining": 21,
+    "todo_remaining": 16,
     "in_progress": 0,
-    "partial": 8,
+    "partial": 13,
     "blocked": 0,
     "done": 10
   },
   "execution_stage_summary": {
-    "current_milestone": "M2",
-    "next_action": "LB-024 PTY/Exec, M3 Sessions/Skills, M4 Netns/Egress; privilegierter Rootfs/Mount-Test.",
+    "current_milestone": "M3/M4",
+    "next_action": "LB-024 PTY/Exec, M4 restricted/broker parity, M5 Monitoring, M6 Paperclip/Gates, M7 Tests/Doku.",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
-    "M0 abgeschlossen; M1 weitgehend.",
-    "M2: lokale Agenten starten/stop (rootless end-to-end getestet) über Supervisor + local-init; Rootfs/Overlay/Chroot, Mount-Plan und cgroup sind implementiert (privilegierte Pfade ungetestet).",
-    "Rootfs-Prep: scripts/prepare-local-rootfs.sh.",
-    "Offen: PTY/Exec, native Sessions/Skills, Netns/Egress, Monitoring/Konflikte, Paperclip/UI/Gates, Security-CI.",
-    "Docker bleibt Default; lokales Backend ist Opt-in."
+    "M0 done, M1 weitgehend, M2-Kern done (lokaler Start/Stop rootless getestet).",
+    "M3: Config/Skills/MCP in lokale Roots, Members lokal (rootless getestet).",
+    "M4: Netns pro Agent + offline (rootless getestet), broker-forwarder, restricted fail-closed.",
+    "Offen: native Sessions, PTY/Exec, restricted-egress, Monitoring/Konflikte, Paperclip/UI/Gates, Security-CI.",
+    "Docker bleibt Default; lokales Backend Opt-in."
   ]
 }
