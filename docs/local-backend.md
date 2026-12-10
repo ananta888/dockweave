@@ -155,3 +155,20 @@ runtimes remain Docker-only.
 Gate execution currently uses Docker sandbox containers. For local agents the
 runner refuses fail-closed (`gates for local agents are not implemented`).
 A namespace-based gate sandbox is a follow-up (LB-062).
+
+## Single container without Docker-in-Docker
+
+Run the all-in-one image with `DOCKWEAVE_DIND=0` and `LOCAL_ENABLED=true`:
+the daemon starts without a Docker engine and agents run as local processes in
+the same container. `--privileged` is still required for rootful mounts
+(namespaces/bind mounts); without it use the rootless isolation level where
+the host allows unprivileged user namespaces.
+
+```bash
+docker run -d --name dockweave-local --privileged \
+  -e DOCKWEAVE_DIND=0 -e DOCKWEAVE_LOCAL_ENABLED=true \
+  -e DOCKWEAVE_LOCAL_CGROUP_ROOT= -e DOCKWEAVE_LOCAL_REQUIRE_CGROUP=false \
+  -e DOCKWEAVE_WEB=1 -e DOCKWEAVE_WEB_LISTEN=0.0.0.0:8788 \
+  -p 127.0.0.1:8789:8788 -v dw-local-state:/var/lib/dockweave \
+  dockweave/allinone:local
+```

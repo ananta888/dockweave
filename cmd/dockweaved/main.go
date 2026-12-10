@@ -102,7 +102,10 @@ func run(cfgPath string) error {
 	err = docker.Ping(pingCtx)
 	cancel()
 	if err != nil {
-		return fmt.Errorf("docker engine unavailable: %w", err)
+		if !cfg.LocalEnabled {
+			return fmt.Errorf("docker engine unavailable: %w", err)
+		}
+		log.Printf("docker engine unavailable; continuing in local-only mode: %v", err)
 	}
 
 	// Register known workspace paths as allowed mount sources.
