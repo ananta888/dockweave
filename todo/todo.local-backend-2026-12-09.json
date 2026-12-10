@@ -639,7 +639,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 35,
+      "progress_percent": 70,
       "description": "HOME pro Agent auf das lokale Memory-Root; nativeagent-Pfade (opencode service/session, codex thread/rollout, claude transcript) funktionieren gegen den lokalen Prozess statt `docker exec`.",
       "components": [
         "internal/nativeagent",
@@ -962,7 +962,7 @@
       "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 10,
+      "progress_percent": 60,
       "description": "`dockweave-run.sh` und der Prozess-Adapter nutzen im lokalen Modus Exec über den Supervisor/Endpoint statt `docker exec`. Der OpenAI-kompatible Daemon-Endpoint bleibt der bevorzugte Weg.",
       "components": [
         "deployments/paperclip",
@@ -990,7 +990,7 @@
       "status": "partial",
       "priority": "P2",
       "risk": "medium",
-      "progress_percent": 55,
+      "progress_percent": 60,
       "description": "Agentenliste/Detail zeigen Backend und Isolationsstufe; Terminal nutzt den PTY-Pfad; keine Docker-spezifischen Annahmen in Status/Attach.",
       "components": [
         "ui/web",
@@ -1211,7 +1211,7 @@
       "blocked": 0,
       "done": 25
     },
-    "progress_percent_done": 90.1,
+    "progress_percent_done": 92.4,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1259,7 +1259,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 87.5,
+        "progress_percent": 91.6,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
@@ -1336,16 +1336,16 @@
   },
   "execution_stage_summary": {
     "current_milestone": "M3/M6",
-    "next_action": "LB-030 native Sessions (blockiert LB-060), LB-061 UI-Badge, LB-020 openat2, privilegierte Rootfull-Tests.",
+    "next_action": "LB-030 codex/opencode lokal, LB-060 Paperclip-E2E, LB-061 UI-Badge, LB-020 openat2, privilegierte Rootfull-Tests.",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
     "M0-M2 done; lokaler Start/Stop/PTY/Netns rootless getestet.",
-    "M3: Members/Config done; native Sessions offen (LB-030).",
-    "M4: Netns-Profile, Broker-Forwarder, offline-Route-Test done.",
-    "M5: Metriken/Reconcile; Konflikt-Erkennung über /proc-FD.",
-    "M6: PTY/Terminal done; Gates fail-closed; Paperclip blockiert durch LB-030.",
-    "M7: Security-Tests, CI, Benchmark, Doku/Rollout done (rootful-Validierung offen)."
+    "M3: Members/Config done; lokale Native-Sessions: Claude end-to-end getestet, Codex implementiert, OpenCode offen.",
+    "M4: Netns-Profile/Broker/Offline-Route done.",
+    "M5: Metriken/Reconcile/Konflikte.",
+    "M6: PTY/Terminal done; lokale Native-Prompt-Route im OpenAI-Endpoint; Paperclip damit für Claude/Codex lokal, OpenCode offen.",
+    "M7: Security/CI/Benchmark/Doku; rootful-Validierung offen."
   ]
 }
