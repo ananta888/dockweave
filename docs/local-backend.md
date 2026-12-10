@@ -170,3 +170,9 @@ docker compose up -d --build
 See [deployments/local/README.md](../deployments/local/README.md). The
 all-in-one image (`deployments/allinone`, with `DOCKWEAVE_DIND=0`) can also run
 without starting its nested daemon, but still ships the Docker binaries.
+
+## Terminal attach
+
+For local agents the web terminal / `dockweave attach` opens an interactive
+shell in the agent's namespaces (the main harness TUI is retained for native
+sessions but not shared as the attach TTY yet).

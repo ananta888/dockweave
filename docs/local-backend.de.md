@@ -167,3 +167,9 @@ Siehe [deployments/local/README.de.md](../deployments/local/README.de.md). Das
 All-in-One-Image (`deployments/allinone`, `DOCKWEAVE_DIND=0`) kann ebenfalls
 ohne gestarteten inneren Daemon laufen, enthält aber weiterhin die
 Docker-Binaries.
+
+## Terminal-Attach
+
+Bei lokalen Agenten öffnet das Web-Terminal / `dockweave attach` eine
+interaktive Shell in den Namespaces des Agenten (die Haupt-TUI bleibt für
+native Sessions reserviert, wird aber noch nicht als Attach-TTY geteilt).

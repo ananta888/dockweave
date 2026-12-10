@@ -295,6 +295,9 @@ func run(cfgPath string) error {
 			if err != nil {
 				return "", err
 			}
+			if a.Backend == model.BackendLocal {
+				return "", nil
+			}
 			cid, err := docker.FindByAgent(ctx, a.ID)
 			if err != nil || cid == "" {
 				return "", err
@@ -349,6 +352,9 @@ func (l *containerLookup) ContainerID(ctx context.Context, agentID string) (stri
 	a, err := l.store.GetAgent(ctx, agentID)
 	if err != nil {
 		return "", err
+	}
+	if a.Backend == model.BackendLocal {
+		return "", nil
 	}
 	if a.ContainerID != "" {
 		return a.ContainerID, nil

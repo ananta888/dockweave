@@ -248,7 +248,9 @@ func (s *Service) StartLocalPTY(ctx context.Context, idOrName string, command []
 		return nil, nil, errors.New("agent is not a local agent or local backend is disabled")
 	}
 	if len(command) == 0 {
-		command = a.Command
+		// Local agents do not retain a shareable main TTY yet; attach opens an
+		// interactive shell in the agent's namespaces instead.
+		command = []string{"/bin/sh"}
 	}
 	rootless := a.Local.Isolation == "rootless"
 	layout := localruntime.NewLayout(s.LocalRoot, a.ID)
