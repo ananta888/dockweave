@@ -120,6 +120,35 @@ jobs:
       - name: Local backend benchmark (informational)
         run: go test ./internal/localruntime -run '^$' -bench BenchmarkSupervisorStartStop -benchtime=5x
 
+  local-rootful:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build all-in-one image
+        run: docker build -t dockweave/allinone:ci -f deployments/allinone/Dockerfile .
+      - name: Start privileged test container
+        run: |
+          docker run -d --name dw-rootful-ci --privileged \
+            -e DOCKWEAVE_LOCAL_ENABLED=true \
+            -e DOCKWEAVE_LOCAL_ROOT=/var/lib/dockweave/local \
+            -e DOCKWEAVE_LOCAL_HELPER_PATH=/usr/local/bin/dockweave-local-init \
+            -e DOCKWEAVE_LOCAL_CGROUP_ROOT= \
+            -e DOCKWEAVE_LOCAL_REQUIRE_CGROUP=false \
+            -e DOCKWEAVE_WEB=0 -e DOCKWEAVE_PAPERCLIP=0 \
+            -e DOCKWEAVE_BUILD_AGENT_IMAGE=0 \
+            dockweave/allinone:ci
+          for i in $(seq 1 40); do
+            docker exec dw-rootful-ci test -S /run/dockweave/dockweaved.sock 2>/dev/null && break
+            sleep 2
+          done
+      - name: Rootful validation (mounts, Landlock, overlay/chroot)
+        run: |
+          docker cp scripts/validate-local-rootful.sh dw-rootful-ci:/tmp/validate.sh
+          docker exec dw-rootful-ci bash /tmp/validate.sh
+      - name: Cleanup
+        if: always()
+        run: docker rm -f dw-rootful-ci || true
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest

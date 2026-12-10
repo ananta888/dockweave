@@ -2,6 +2,7 @@ package localruntime
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -29,4 +30,25 @@ func TestCgroupCreateIfWritable(t *testing.T) {
 	if err := c.Remove(); err != nil {
 		t.Logf("remove cgroup: %v", err)
 	}
+}
+
+func TestCgroupManagerWritesLimits(t *testing.T) {
+	root := t.TempDir()
+	m := NewCgroupManager(root)
+	c, err := m.Create("ag_test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetLimits(1.5, 64, 32); err != nil {
+		t.Fatal(err)
+	}
+	cpu, _ := os.ReadFile(filepath.Join(c.Path, "cpu.max"))
+	mem, _ := os.ReadFile(filepath.Join(c.Path, "memory.max"))
+	pids, _ := os.ReadFile(filepath.Join(c.Path, "pids.max"))
+	if string(cpu) != "150000 100000" || string(mem) != "67108864" || string(pids) != "32" {
+		t.Fatalf("limits = cpu=%q mem=%q pids=%q", cpu, mem, pids)
+	}
+	// A real cgroup has virtual files; the temp-dir fake does not. Removal
+	// behavior is covered by the writable-hierarchy test.
+	_ = m.RemoveAgent("ag_test")
 }

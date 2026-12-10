@@ -75,7 +75,7 @@ func StartPTY(spec ProcessSpec) (*PTY, error) {
 		specFile = f.Name()
 		cmd = exec.Command(spec.HelperPath)
 		cmd.Env = append(os.Environ(), "DOCKWEAVE_INIT_SPEC="+specFile)
-		cmd.Dir = spec.Dir
+		// spec.Dir is created/mounted inside the helper's namespace.
 	} else {
 		cmd = exec.Command(spec.Command[0], spec.Command[1:]...)
 		cmd.Env = spec.Env

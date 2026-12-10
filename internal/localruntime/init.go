@@ -65,13 +65,12 @@ func RunInit(spec InitSpec) (int, error) {
 			return 0, err
 		}
 	}
-	if err := DropCapabilities(); err != nil {
-		return 0, err
-	}
 	if !spec.Rootless {
 		if spec.UID <= 0 || spec.GID <= 0 {
 			return 0, errors.New("init spec: rootful mode requires uid/gid")
 		}
+		// setgroups/setgid/setuid need CAP_SETGID/CAP_SETUID, so they must run
+		// before the capability drop.
 		if err := unix.Setgroups(nil); err != nil {
 			return 0, fmt.Errorf("setgroups: %w", err)
 		}
@@ -81,6 +80,9 @@ func RunInit(spec InitSpec) (int, error) {
 		if err := unix.Setuid(spec.UID); err != nil {
 			return 0, fmt.Errorf("setuid: %w", err)
 		}
+	}
+	if err := DropCapabilities(); err != nil {
+		return 0, err
 	}
 	if spec.Dir != "" {
 		if err := os.Chdir(spec.Dir); err != nil {
@@ -166,9 +168,18 @@ func setupRootfs(spec InitSpec) (string, error) {
 	upper := filepath.Join(spec.OverlayDir, "upper")
 	work := filepath.Join(spec.OverlayDir, "work")
 	merged := filepath.Join(spec.OverlayDir, "merged")
+	// The merged root must be traversable by the agent after chroot (0755).
+	// upper/work stay private to the helper.
 	for _, d := range []string{upper, work, merged} {
-		if err := os.MkdirAll(d, 0o700); err != nil {
+		mode := os.FileMode(0o700)
+		if d != work {
+			mode = 0o755
+		}
+		if err := os.MkdirAll(d, mode); err != nil {
 			return "", fmt.Errorf("create overlay dir %q: %w", d, err)
+		}
+		if err := os.Chmod(d, mode); err != nil {
+			return "", fmt.Errorf("chmod overlay dir %q: %w", d, err)
 		}
 	}
 	opts := fmt.Sprintf("lowerdir=%s,upperdir=%s,workdir=%s", spec.Rootfs, upper, work)

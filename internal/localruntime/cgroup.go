@@ -39,6 +39,10 @@ func (m *CgroupManager) Create(agentID string) (*Cgroup, error) {
 	if err := os.MkdirAll(m.Root, 0o755); err != nil {
 		return nil, fmt.Errorf("create cgroup root %q: %w", m.Root, err)
 	}
+	// Enable the controllers for children of the root. This is required on
+	// cgroup v2 before a child can expose cpu.max/memory.max/pids.max.
+	_ = os.WriteFile(filepath.Join(m.Root, "cgroup.subtree_control"),
+		[]byte("+cpu +memory +pids"), 0o644)
 	path := filepath.Join(m.Root, agentID)
 	if err := os.Mkdir(path, 0o755); err != nil {
 		if errors.Is(err, os.ErrExist) {

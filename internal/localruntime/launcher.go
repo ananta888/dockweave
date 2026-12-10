@@ -60,7 +60,8 @@ func Start(spec ProcessSpec) (*Process, error) {
 		}
 		cmd = exec.Command(spec.HelperPath)
 		cmd.Stdin = bytes.NewReader(data)
-		cmd.Dir = spec.Dir
+		// The helper sets up mounts/chroot and chdirs to spec.Dir itself; the
+		// parent must not require that path to exist yet.
 	} else {
 		cmd = exec.Command(spec.Command[0], spec.Command[1:]...)
 		cmd.Dir = spec.Dir
