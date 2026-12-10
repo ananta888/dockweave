@@ -1,10 +1,15 @@
 package agents
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,13 +33,16 @@ func (s *Service) PromptLocal(ctx context.Context, idOrName, prompt string) (str
 	if a.Backend != model.BackendLocal {
 		return "", ErrLocalNativeUnsupported
 	}
+	layout := localruntime.NewLayout(s.LocalRoot, a.ID)
+	if a.Type == "opencode" {
+		return promptLocalOpenCode(ctx, layout.Memory, prompt)
+	}
 	s.localMu.Lock()
 	inter := s.localSessions[a.ID]
 	s.localMu.Unlock()
 	if inter == nil {
 		return "", localruntime.ErrNoInteractiveSession
 	}
-	layout := localruntime.NewLayout(s.LocalRoot, a.ID)
 	switch a.Type {
 	case "claude":
 		return promptLocalClaude(ctx, inter, layout.Memory, prompt, 3*time.Minute)
@@ -219,4 +227,149 @@ func codexTaskComplete(out string) (string, string, bool) {
 		}
 	}
 	return msg, errMsg, found
+}
+
+// promptLocalOpenCode talks to the OpenCode HTTP API through the unix socket
+// forwarder that runs inside the agent's network namespace.
+func promptLocalOpenCode(ctx context.Context, home, prompt string) (string, error) {
+	svcRaw, err := os.ReadFile(filepath.Join(home, ".local", "state", "opencode", "service.json"))
+	if err != nil {
+		return "", fmt.Errorf("read opencode service: %w", err)
+	}
+	var svc struct {
+		URL      string `json:"url"`
+		Password string `json:"password"`
+	}
+	if err := json.Unmarshal(svcRaw, &svc); err != nil || svc.Password == "" {
+		return "", errors.New("opencode service has no native API password")
+	}
+	sid := ""
+	if b, err := os.ReadFile(filepath.Join(home, ".dockweave", "opencode-session")); err == nil {
+		sid = strings.TrimSpace(string(b))
+	}
+	sock := filepath.Join(home, ".dockweave", "opencode.sock")
+	transport := &http.Transport{
+		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			var d net.Dialer
+			return d.DialContext(ctx, "unix", sock)
+		},
+	}
+	client := &http.Client{Transport: transport}
+	auth := "Basic " + base64.StdEncoding.EncodeToString([]byte("opencode:"+svc.Password))
+
+	do := func(method, path string, body any) (map[string]any, error) {
+		var r io.Reader
+		if body != nil {
+			b, err := json.Marshal(body)
+			if err != nil {
+				return nil, err
+			}
+			r = bytes.NewReader(b)
+		}
+		req, err := http.NewRequestWithContext(ctx, method, "http://unix"+path, r)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Authorization", auth)
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := client.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		defer resp.Body.Close()
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+		if resp.StatusCode >= 300 {
+			return nil, fmt.Errorf("opencode API %s: %s", resp.Status, strings.TrimSpace(string(raw)))
+		}
+		if len(raw) == 0 {
+			return map[string]any{}, nil
+		}
+		var out map[string]any
+		if err := json.Unmarshal(raw, &out); err != nil {
+			return nil, fmt.Errorf("opencode API JSON: %w", err)
+		}
+		return out, nil
+	}
+
+	if sid == "" {
+		list, err := do(http.MethodGet, "/api/session", nil)
+		if err != nil {
+			return "", err
+		}
+		data, _ := list["data"].([]any)
+		if len(data) == 0 {
+			return "", errors.New("opencode: no session")
+		}
+		if m, ok := data[0].(map[string]any); ok {
+			sid, _ = m["id"].(string)
+		}
+		if sid == "" {
+			return "", errors.New("opencode: session id missing")
+		}
+	}
+	res, err := do(http.MethodPost, "/api/session/"+sid+"/prompt", map[string]any{"text": prompt})
+	if err != nil {
+		return "", err
+	}
+	started := jsonNumber(res, "data", "time", "created")
+	deadline := time.Now().Add(3 * time.Minute)
+	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
+		deadline = d
+	}
+	for time.Now().Before(deadline) {
+		st, err := do(http.MethodGet, "/api/session/"+sid, nil)
+		if err == nil {
+			idle := jsonNumber(st, "data", "time", "idle")
+			if idle > 0 && idle >= started {
+				break
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(300 * time.Millisecond):
+		}
+	}
+	msgs, err := do(http.MethodGet, "/api/session/"+sid+"/message", nil)
+	if err != nil {
+		return "", err
+	}
+	data, _ := msgs["data"].([]any)
+	type msg struct {
+		Type string `json:"type"`
+		Time struct {
+			Created float64 `json:"created"`
+		} `json:"time"`
+		Content []struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+		} `json:"content"`
+	}
+	var parts []string
+	for _, raw := range data {
+		b, _ := json.Marshal(raw)
+		var m msg
+		if json.Unmarshal(b, &m) != nil || m.Type != "assistant" || m.Time.Created < started {
+			continue
+		}
+		for _, c := range m.Content {
+			if c.Type == "text" && c.Text != "" {
+				parts = append(parts, c.Text)
+			}
+		}
+	}
+	return strings.TrimSpace(strings.Join(parts, "\n")), nil
+}
+
+func jsonNumber(m map[string]any, path ...string) float64 {
+	var cur any = m
+	for _, p := range path {
+		mm, ok := cur.(map[string]any)
+		if !ok {
+			return 0
+		}
+		cur = mm[p]
+	}
+	v, _ := cur.(float64)
+	return v
 }

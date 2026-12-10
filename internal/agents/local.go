@@ -144,6 +144,18 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 		spec.BrokerListen = "127.0.0.1:8787"
 		spec.Env = append(spec.Env, "DOCKWEAVE_BROKER_BASE_URL=http://127.0.0.1:8787")
 	}
+	if a.Type == "opencode" {
+		hostSock := filepath.Join(layout.Memory, ".dockweave", "opencode.sock")
+		if err := os.MkdirAll(filepath.Dir(hostSock), 0o755); err != nil {
+			return nil, err
+		}
+		_ = os.Remove(hostSock)
+		sock := hostSock
+		if !rootless {
+			sock = "/memory/.dockweave/opencode.sock"
+		}
+		spec.Forwards = append(spec.Forwards, localruntime.ForwardSpec{Socket: sock, Target: "127.0.0.1:4096"})
+	}
 
 	sup := &localruntime.Supervisor{Layout: layout}
 	opts.Env = spec.Env

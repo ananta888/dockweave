@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1245,6 +1247,60 @@ func TestPromptLocalCodexRollout(t *testing.T) {
 		t.Fatalf("PromptLocal: %v", err)
 	}
 	if out != "codex-answer" {
+		t.Fatalf("answer = %q", out)
+	}
+}
+
+func TestPromptLocalOpenCodeAPI(t *testing.T) {
+	svc, _, _, _ := setup(t)
+	shortRoot, err := os.MkdirTemp("", "dwoc-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(shortRoot) })
+	svc.LocalEnabled = true
+	svc.LocalRoot = shortRoot
+	a := &model.Agent{Name: "loc-opencode", Type: "opencode", Image: "img", Backend: model.BackendLocal, Local: model.LocalSpec{Isolation: "rootless"}}
+	created, err := svc.Create(context.Background(), a, "tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	layout := localruntime.NewLayout(svc.LocalRoot, created.ID)
+	if err := os.MkdirAll(filepath.Join(layout.Memory, ".local", "state", "opencode"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(layout.Memory, ".dockweave"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(filepath.Join(layout.Memory, ".local", "state", "opencode", "service.json"),
+		[]byte(`{"url":"http://127.0.0.1:4096","password":"pw"}`), 0o644)
+	_ = os.WriteFile(filepath.Join(layout.Memory, ".dockweave", "opencode-session"), []byte("s1"), 0o644)
+	sock := filepath.Join(layout.Memory, ".dockweave", "opencode.sock")
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/session/s1/prompt", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"time":{"created":100}}}`))
+	})
+	mux.HandleFunc("/api/session/s1", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"time":{"idle":200}}}`))
+	})
+	mux.HandleFunc("/api/session/s1/message", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"data":[{"type":"assistant","time":{"created":150},"content":[{"type":"text","text":"opencode-answer"}]}]}`))
+	})
+	srv := &http.Server{Handler: mux}
+	go srv.Serve(ln)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	out, err := svc.PromptLocal(ctx, created.ID, "hello")
+	if err != nil {
+		t.Fatalf("PromptLocal: %v", err)
+	}
+	if out != "opencode-answer" {
 		t.Fatalf("answer = %q", out)
 	}
 }

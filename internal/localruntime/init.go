@@ -30,6 +30,13 @@ func RunInit(spec InitSpec) (int, error) {
 		}
 		defer fwd.Close()
 	}
+	for _, f := range spec.Forwards {
+		fwd, err := StartUnixForwarder(f.Socket, f.Target)
+		if err != nil {
+			return 0, err
+		}
+		defer fwd.Close()
+	}
 	prefix, err := setupRootfs(spec)
 	if err != nil {
 		return 0, err

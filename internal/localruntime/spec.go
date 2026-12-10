@@ -30,6 +30,8 @@ type InitSpec struct {
 	Rootfs string `json:"rootfs,omitempty"`
 	// OverlayDir is the host directory for upper/work/merged of the overlay.
 	OverlayDir string `json:"overlay_dir,omitempty"`
+	// Forwards expose TCP targets inside the netns through unix sockets.
+	Forwards []ForwardSpec `json:"forwards,omitempty"`
 }
 
 // BindMount mounts Source at Target. ReadOnly remounts it read-only.
