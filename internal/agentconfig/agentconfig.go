@@ -38,7 +38,11 @@ fi
 BIN="$HOME/.local/bin/opencode"
 rm -f "$HOME/.local/bin/opencode2"
 if [ ! -x "$BIN" ]; then
-  npm install -g --prefix "$HOME/.local" @opencode/cli@2.2.6
+  if command -v opencode >/dev/null 2>&1; then
+    BIN=$(command -v opencode)
+  else
+    npm install -g --prefix "$HOME/.local" @opencode/cli@2.2.6
+  fi
 fi
 "$BIN" service set hostname 127.0.0.1 || true
 "$BIN" service set port 4096 || true
@@ -80,7 +84,11 @@ if command -v git >/dev/null 2>&1; then
 fi
 BIN="$HOME/.local/bin/codex"
 if [ ! -x "$BIN" ]; then
-  npm install -g --prefix "$HOME/.local" @openai/codex
+  if command -v codex >/dev/null 2>&1; then
+    BIN=$(command -v codex)
+  else
+    npm install -g --prefix "$HOME/.local" @openai/codex
+  fi
 fi
 THREAD_FILE="$HOME/.dockweave/codex-thread"
 THREAD=""
@@ -113,7 +121,11 @@ if command -v git >/dev/null 2>&1; then
 fi
 BIN="$HOME/.local/bin/claude"
 if [ ! -x "$BIN" ]; then
-  npm install -g --prefix "$HOME/.local" @anthropic-ai/claude-code
+  if command -v claude >/dev/null 2>&1; then
+    BIN=$(command -v claude)
+  else
+    npm install -g --prefix "$HOME/.local" @anthropic-ai/claude-code
+  fi
 fi
 exec "$BIN" --dangerously-skip-permissions
 `
