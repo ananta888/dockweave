@@ -96,6 +96,9 @@ import { Agent, AgentPaths, BrokerGrant, EgressStatus, Grant, MemoryInfo, Memory
               @for (t of types; track t) { <option [value]="t">{{ t }}</option> }
             </select>
           </label>
+          <label>Backend
+            <input [value]="agent.backend || 'docker'" readonly />
+          </label>
           <label>Runtime adapter
             <select [(ngModel)]="runtime">
               <option value="docker">docker (direct)</option>

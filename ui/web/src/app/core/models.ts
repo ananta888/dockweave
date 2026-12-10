@@ -20,6 +20,8 @@ export interface Agent {
   network_mode: string;
   network_profile?: string;
   runtime?: string;
+  backend?: string;
+  local?: { isolation?: string; uid?: number; gid?: number; rootfs?: string };
   state: string;
   container_id?: string;
   created_at: string;

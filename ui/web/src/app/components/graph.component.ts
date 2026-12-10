@@ -387,7 +387,7 @@ const HARNESS_EXEC: Record<string, string> = {
               @if (avatarError()) { <div class="notice error">{{ avatarError() }}</div> }
             </div>
             <div class="inspector-row">
-              <span class="muted">{{ a.type }} · {{ a.state }}</span>
+              <span class="muted">{{ a.type }} · {{ a.state }} · {{ a.backend || 'docker' }}</span>
               <span class="spacer"></span>
               <button class="small" (click)="startAgent(a)" [disabled]="a.state === 'running' || busy()">Start</button>
               <button class="small" (click)="stopAgent(a)" [disabled]="a.state !== 'running' || busy()">Stop</button>

@@ -34,8 +34,7 @@ func (r Rootfs) Validate() error {
 		return fmt.Errorf("rootfs %q is not a directory", r.Dir)
 	}
 	for _, rel := range []string{"bin/sh", "usr/local/bin"} {
-		p := filepath.Join(r.Dir, rel)
-		if _, err := os.Stat(p); err != nil {
+		if !ExistsBeneath(r.Dir, rel) {
 			return fmt.Errorf("rootfs %q is incomplete: missing %s", r.Dir, rel)
 		}
 	}
