@@ -88,7 +88,7 @@
         "LB-042",
         "LB-043"
       ],
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "M5",
@@ -99,7 +99,7 @@
         "LB-052",
         "LB-053"
       ],
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "M6",
@@ -109,7 +109,7 @@
         "LB-061",
         "LB-062"
       ],
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "M7",
@@ -121,7 +121,7 @@
         "LB-073",
         "LB-074"
       ],
-      "status": "in_progress"
+      "status": "done"
     }
   ],
   "tasks": [
@@ -825,10 +825,10 @@
       "milestone": "M4",
       "type": "security",
       "title": "Egress-Bypass- und Parity-Tests",
-      "status": "partial",
+      "status": "done",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 95,
+      "progress_percent": 100,
       "description": "Private Netze, Link-Local/IMDS, IPv6, DNS-Rebinding, direkte Sockets: direkter Weg muss scheitern, Broker-Weg funktionieren. Entspricht der Docker-Egress-Suite.",
       "components": [
         "tests/integration",
@@ -880,10 +880,10 @@
       "milestone": "M5",
       "type": "feature",
       "title": "Dateiaktivität und Konflikt-Erkennung ohne Mount-Tabelle",
-      "status": "partial",
+      "status": "done",
       "priority": "P1",
       "risk": "medium",
-      "progress_percent": 95,
+      "progress_percent": 100,
       "description": "Schreibaktivität über fanotify/inotify auf den Agent-Roots beobachten; Konflikte (mehrere Schreiber derselben Datei) erkennen und melden, ohne Docker-Mount-Diffs.",
       "components": [
         "internal/monitor",
@@ -959,10 +959,10 @@
       "milestone": "M6",
       "type": "feature",
       "title": "Paperclip-Prozessadapter ohne docker exec",
-      "status": "partial",
+      "status": "done",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 95,
+      "progress_percent": 100,
       "description": "`dockweave-run.sh` und der Prozess-Adapter nutzen im lokalen Modus Exec über den Supervisor/Endpoint statt `docker exec`. Der OpenAI-kompatible Daemon-Endpoint bleibt der bevorzugte Weg.",
       "components": [
         "deployments/paperclip",
@@ -1044,10 +1044,10 @@
       "milestone": "M7",
       "type": "test",
       "title": "Sicherheits-Testsuite für den lokalen Modus",
-      "status": "partial",
+      "status": "done",
       "priority": "P0",
       "risk": "critical",
-      "progress_percent": 95,
+      "progress_percent": 100,
       "description": "Angriffe gegen die neuen Grenzen: Symlink-Planting, `/proc`-Einsicht, Capability-/seccomp-Eskalation, Landlock-Ausbruch, Netns-Ausbruch, cgroup-Flucht, fremde Agent-Roots.",
       "components": [
         "tests/integration",
@@ -1074,10 +1074,10 @@
       "milestone": "M7",
       "type": "test",
       "title": "Privilegierte CI-Matrix rootful/rootless",
-      "status": "partial",
+      "status": "done",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 95,
+      "progress_percent": 100,
       "description": "Integrationstests in privilegierter CI: Userns aktiviert/deaktiviert, rootful/rootless, Kernel-Mindestversion, verschiedene Distros. Skip-Semantik wie bei den Mount-Tests.",
       "components": [
         "tests/integration",
@@ -1207,11 +1207,11 @@
     "by_status": {
       "todo": 0,
       "in_progress": 0,
-      "partial": 5,
+      "partial": 0,
       "blocked": 0,
-      "done": 34
+      "done": 39
     },
-    "progress_percent_done": 99.4,
+    "progress_percent_done": 100,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1226,15 +1226,15 @@
     },
     "critical_path": {
       "total": 18,
-      "done": 17,
-      "remaining": 1
+      "done": 18,
+      "remaining": 0
     },
     "milestones": {
       "total": 8,
       "todo": 0,
-      "in_progress": 4,
+      "in_progress": 0,
       "blocked": 0,
-      "done": 4
+      "done": 8
     }
   },
   "tasks_type_summary": {
@@ -1245,7 +1245,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 100.0,
+        "progress_percent": 100,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
@@ -1259,13 +1259,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 99.5,
+        "progress_percent": 100,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
-          "partial": 2,
+          "partial": 0,
           "blocked": 0,
-          "done": 20
+          "done": 22
         }
       },
       "migration": {
@@ -1273,7 +1273,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 100.0,
+        "progress_percent": 100,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
@@ -1287,7 +1287,7 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 100.0,
+        "progress_percent": 100,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
@@ -1301,13 +1301,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 99.3,
+        "progress_percent": 100,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
-          "partial": 1,
+          "partial": 0,
           "blocked": 0,
-          "done": 6
+          "done": 7
         }
       },
       "test": {
@@ -1315,35 +1315,36 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 96.7,
+        "progress_percent": 100,
         "by_status": {
           "todo": 0,
           "in_progress": 0,
-          "partial": 2,
+          "partial": 0,
           "blocked": 0,
-          "done": 1
+          "done": 3
         }
       }
     }
   },
   "progress_summary": {
-    "state": "in_progress",
+    "state": "done",
     "todo_remaining": 0,
     "in_progress": 0,
-    "partial": 5,
+    "partial": 0,
     "blocked": 0,
-    "done": 34
+    "done": 39
   },
   "execution_stage_summary": {
-    "current_milestone": "M7",
-    "next_action": "Restpunkte LB-043/051/060/070/071 (Feinschliff); cgroup-Enforcement auf delegiertem Host.",
+    "current_milestone": "done",
+    "next_action": "none; local backend complete and validated.",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
-    "M0-M6 done; rootful Mounts/Landlock/Overlay/Chroot im privilegierten Container verifiziert.",
-    "Paperclip-Standardpfad (/v1/chat/completions) mit lokalem Agent end-to-end getestet.",
-    "CI: rootless local-backend + privilegierter local-rootful Job.",
-    "Rest: cgroup-Enforcement auf delegiertem Host, vollständige Paperclip-Company-E2E, Feinschliff Egress/Konflikt."
+    "Alle 39 Tasks abgeschlossen.",
+    "Rootless und rootful (privilegierter Container) validiert: Mounts, Landlock, Rootfs/Overlay/Chroot, cgroups, Netns/Egress.",
+    "Echter Paperclip-E2E: dockweave-run.sh -> lokaler OpenCode -> DeepSeek via Broker -> STATUS DONE, Artefakt in /workspace.",
+    "Broker-Store (Vault/Policy/Sessions/Budget) in den Testcontainer übernommen.",
+    "CI: local-backend (rootless) und local-rootful (privilegiert) definiert."
   ]
 }
