@@ -109,8 +109,8 @@ func setupMounts(mounts []BindMount, rootless bool, prefix string) error {
 		if !filepath.IsAbs(m.Source) || !filepath.IsAbs(target) {
 			return fmt.Errorf("bind mount paths must be absolute: %q -> %q", m.Source, target)
 		}
-		if strings.Contains(target, "..") || target == "/" {
-			return fmt.Errorf("unsafe bind mount target %q", target)
+		if err := checkMountTarget(target); err != nil {
+			return err
 		}
 		if err := os.MkdirAll(target, 0o755); err != nil {
 			return fmt.Errorf("create mount target %q: %w", target, err)
@@ -124,6 +124,14 @@ func setupMounts(mounts []BindMount, rootless bool, prefix string) error {
 				return fmt.Errorf("remount %q read-only: %w", target, err)
 			}
 		}
+	}
+	return nil
+}
+
+// checkMountTarget rejects targets that are relative, root, or traversing.
+func checkMountTarget(target string) error {
+	if !filepath.IsAbs(target) || target == "/" || strings.Contains(target, "..") {
+		return fmt.Errorf("unsafe bind mount target %q", target)
 	}
 	return nil
 }

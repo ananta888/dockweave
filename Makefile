@@ -6,7 +6,7 @@ GOFLAGS   ?=
 BIN_DIR   := bin
 VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
-.PHONY: all build web install test test-wrapper test-race test-integration vet lint openapi-check clean docker-image install-tools agent-images
+.PHONY: all build web install test test-wrapper test-local test-race test-integration vet lint openapi-check clean docker-image install-tools agent-images
 
 all: build
 
@@ -58,6 +58,10 @@ agent-images:
 
 test: test-wrapper
 	$(GO) test ./...
+
+# Rootless/local backend tests (skip cleanly on hosts without userns/Landlock).
+test-local:
+	$(GO) test ./internal/localruntime ./internal/agents -run 'Local|Landlock|Network|Reconcile|Cgroup|MountTarget'
 
 # Paperclip wrapper helpers (pipeline precheck/routing, blocked-check) with
 # faked dockweave/paperclipai/curl binaries; needs only python3 and sh.
