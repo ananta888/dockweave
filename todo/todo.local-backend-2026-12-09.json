@@ -99,7 +99,7 @@
         "LB-052",
         "LB-053"
       ],
-      "status": "todo"
+      "status": "in_progress"
     },
     {
       "id": "M6",
@@ -121,7 +121,7 @@
         "LB-073",
         "LB-074"
       ],
-      "status": "todo"
+      "status": "in_progress"
     }
   ],
   "tasks": [
@@ -636,10 +636,10 @@
       "milestone": "M3",
       "type": "feature",
       "title": "Harness-Homes und Native-Session-Adapter",
-      "status": "todo",
+      "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 35,
       "description": "HOME pro Agent auf das lokale Memory-Root; nativeagent-Pfade (opencode service/session, codex thread/rollout, claude transcript) funktionieren gegen den lokalen Prozess statt `docker exec`.",
       "components": [
         "internal/nativeagent",
@@ -825,10 +825,10 @@
       "milestone": "M4",
       "type": "security",
       "title": "Egress-Bypass- und Parity-Tests",
-      "status": "todo",
+      "status": "partial",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 45,
       "description": "Private Netze, Link-Local/IMDS, IPv6, DNS-Rebinding, direkte Sockets: direkter Weg muss scheitern, Broker-Weg funktionieren. Entspricht der Docker-Egress-Suite.",
       "components": [
         "tests/integration",
@@ -852,10 +852,10 @@
       "milestone": "M5",
       "type": "feature",
       "title": "Monitoring über cgroups/Prozessbaum",
-      "status": "todo",
+      "status": "partial",
       "priority": "P1",
       "risk": "medium",
-      "progress_percent": 0,
+      "progress_percent": 60,
       "description": "CPU/Memory/PIDs pro lokalem Agenten aus cgroup v2 und dem PID-Namespace; keine Host-Prozesse zählen. API/TUI/Web zeigen dieselben Felder wie beim Docker-Backend.",
       "components": [
         "internal/monitor",
@@ -906,10 +906,10 @@
       "milestone": "M5",
       "type": "feature",
       "title": "Supervisor-Reconcile und Crash-Recovery",
-      "status": "todo",
+      "status": "done",
       "priority": "P1",
       "risk": "high",
-      "progress_percent": 0,
+      "progress_percent": 100,
       "description": "Nach Daemon-Neustart: laufende lokale Agenten erkennen (PID+Startzeit+cgroup), Zustand reparieren, verwaiste Prozesse nur melden, nie fremde Prozesse beenden. Entspricht der Supervisor-Regel für Mounts.",
       "components": [
         "internal/supervisor",
@@ -932,10 +932,10 @@
       "milestone": "M5",
       "type": "feature",
       "title": "Event-/Audit-Parität",
-      "status": "todo",
+      "status": "partial",
       "priority": "P2",
       "risk": "medium",
-      "progress_percent": 0,
+      "progress_percent": 40,
       "description": "Start/Stop/Restart/Deny/Conflict/Security-Events für lokale Agenten mit denselben Typen und Feldern wie im Docker-Backend; nichts Sensibles loggen.",
       "components": [
         "internal/model",
@@ -1101,10 +1101,10 @@
       "milestone": "M7",
       "type": "docs",
       "title": "Operator-Doku und Vergleich Docker vs. lokal",
-      "status": "todo",
+      "status": "done",
       "priority": "P1",
       "risk": "medium",
-      "progress_percent": 0,
+      "progress_percent": 100,
       "description": "Betriebsanleitung (DE/EN): Voraussetzungen, Opt-in, Isolation, Grenzen, Troubleshooting, Migration, gemischter Betrieb. Vergleichstabelle mit dem Container-Backend.",
       "components": [
         "docs",
@@ -1205,13 +1205,13 @@
   "tasks_status_summary": {
     "total": 39,
     "by_status": {
-      "todo": 16,
+      "todo": 10,
       "in_progress": 0,
-      "partial": 13,
+      "partial": 17,
       "blocked": 0,
-      "done": 10
+      "done": 12
     },
-    "progress_percent_done": 53.3,
+    "progress_percent_done": 63.1,
     "by_priority": {
       "P0": 16,
       "P1": 16,
@@ -1226,13 +1226,13 @@
     },
     "critical_path": {
       "total": 18,
-      "done": 9,
-      "remaining": 9
+      "done": 10,
+      "remaining": 8
     },
     "milestones": {
       "total": 8,
-      "todo": 3,
-      "in_progress": 4,
+      "todo": 1,
+      "in_progress": 6,
       "blocked": 0,
       "done": 1
     }
@@ -1245,13 +1245,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 80.0,
+        "progress_percent": 100.0,
         "by_status": {
-          "todo": 1,
+          "todo": 0,
           "in_progress": 0,
           "partial": 0,
           "blocked": 0,
-          "done": 4
+          "done": 5
         }
       },
       "feature": {
@@ -1259,13 +1259,13 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 49.1,
+        "progress_percent": 59.8,
         "by_status": {
-          "todo": 10,
+          "todo": 6,
           "in_progress": 0,
-          "partial": 9,
+          "partial": 12,
           "blocked": 0,
-          "done": 3
+          "done": 4
         }
       },
       "migration": {
@@ -1301,11 +1301,11 @@
         "done": 0,
         "partial": 0,
         "blocked": 0,
-        "progress_percent": 71.4,
+        "progress_percent": 77.9,
         "by_status": {
-          "todo": 1,
+          "todo": 0,
           "in_progress": 0,
-          "partial": 4,
+          "partial": 5,
           "blocked": 0,
           "done": 2
         }
@@ -1328,23 +1328,24 @@
   },
   "progress_summary": {
     "state": "in_progress",
-    "todo_remaining": 16,
+    "todo_remaining": 10,
     "in_progress": 0,
-    "partial": 13,
+    "partial": 17,
     "blocked": 0,
-    "done": 10
+    "done": 12
   },
   "execution_stage_summary": {
-    "current_milestone": "M3/M4",
-    "next_action": "LB-024 PTY/Exec, M4 restricted/broker parity, M5 Monitoring, M6 Paperclip/Gates, M7 Tests/Doku.",
+    "current_milestone": "M4/M5",
+    "next_action": "LB-024 PTY/Exec, LB-030 native Sessions, LB-051 Konflikte, LB-060 Paperclip, LB-070 Security-CI.",
     "default_backend": "docker",
     "local_backend_default": "off"
   },
   "summary_notes": [
-    "M0 done, M1 weitgehend, M2-Kern done (lokaler Start/Stop rootless getestet).",
-    "M3: Config/Skills/MCP in lokale Roots, Members lokal (rootless getestet).",
-    "M4: Netns pro Agent + offline (rootless getestet), broker-forwarder, restricted fail-closed.",
-    "Offen: native Sessions, PTY/Exec, restricted-egress, Monitoring/Konflikte, Paperclip/UI/Gates, Security-CI.",
+    "M0/M1 weitgehend; M2-Kern mit lokalem Start/Stop (rootless getestet).",
+    "M3: Config/Skills/MCP + Members lokal; native Sessions offen.",
+    "M4: Netns offline/broker-only + Forwarder; restricted fail closed; Bypass-Suite offen.",
+    "M5: cgroup-Metriken und Run-State/Reconcile implementiert; Konflikt-Erkennung offen.",
+    "M7-Doku: docs/local-backend.md (DE/EN) + README-Links.",
     "Docker bleibt Default; lokales Backend Opt-in."
   ]
 }
