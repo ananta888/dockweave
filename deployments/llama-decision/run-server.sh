@@ -33,7 +33,7 @@ exec "$BIN" \
   -m "$DIR/Inkling-2-Mini-IQ4_NL.gguf" --mmproj "$DIR/mmproj-Inkling-2-Mini-Q8_0.gguf" \
   -a "${MODEL_ALIAS:-inkling-2-mini-agent}" \
   -c "${CTX:-163840}" --parallel 1 --decision-seqs "${DECISION_SEQS:-8}" \
-  -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --jinja \
+  -ngl 99 -fa on -ctk "${KV_TYPE:-q8_0}" -ctv "${KV_TYPE:-q8_0}" --jinja \
   -b "$UB" -ub "$UB" --load-mode none \
   -ot "${OT:-blk\.([0-5]|1[7-9]|2[0-3])\.ffn_.*_exps\.=CPU}" \
   --host "${HOST:-172.17.0.1}" --port "${PORT:-8085}" "$@"
