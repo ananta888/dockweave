@@ -309,7 +309,9 @@ if [ "$MODE" != "orchestrate" ] && [ -z "$REVIEW_MODE" ]; then
 
 Abschluss-Protokoll: Pruefe deine Arbeit (Build/Tests, falls vorhanden), lege dein
 Ergebnis als Datei im Projekt ab (z. B. artifacts/aufgabe.md oder results/aufgabe.md),
-damit die anderen Rollen es lesen koennen, und beende deine Antwort mit genau einer Statuszeile:
+damit die anderen Rollen es lesen koennen. Ist das Projektverzeichnis read-only, lege
+keine Datei an (das ist kein BLOCKED-Grund) und liefere den vollstaendigen Bericht als
+Antwort. Beende deine Antwort mit genau einer Statuszeile:
   STATUS: DONE        - Aufgabe vollstaendig umgesetzt und geprueft
   STATUS: BLOCKED     - du brauchst eine Entscheidung oder fehlende Rechte
   STATUS: IN_PROGRESS - Teilarbeit erledigt, Rest offen
@@ -322,9 +324,9 @@ except Exception:
   if [ -n "${PAPERCLIP_AGENT_ID:-}" ] && [ "$PAPERCLIP_AGENT_ID" = "$REVIEWER_ID" ]; then
     PROMPT="$PROMPT
 
-Review-Vertrag: Pruefe die Arbeit der anderen Rollen. Lies deren Berichte aus den
-Dateien im Projekt (z. B. artifacts/, results/, docs/) - wenn keine Dateien
-vorliegen, ist das ein FAIL mit klarer Begruendung.
+Review-Vertrag: Pruefe die Arbeit der anderen Rollen. Lies deren Berichte aus dem
+Issue-Text, den Dateien im Projekt (z. B. artifacts/, results/, docs/) oder
+Paperclip-Kommentaren - wenn keine Berichte vorliegen, ist das ein FAIL mit klarer Begruendung.
 Beende deine Antwort zusaetzlich mit:
   VERDICT: PASS   - freigegeben
   VERDICT: FAIL   - nicht freigegeben
@@ -553,9 +555,14 @@ print(m.group(1).strip() if m else "Review FAIL")' 2>/dev/null)
     [ "$STATUS" = "done" ] && STATUS=in_progress
   fi
 
-  UPD_OUT=$("$PAPERCLIPAI" issue update "$ISSUE_ID" --status "$STATUS" --comment "$COMMENT" --json 2>&1)
-  if [ $? -ne 0 ]; then
+  if ! UPD_OUT=$("$PAPERCLIPAI" issue update "$ISSUE_ID" --status "$STATUS" --comment "$COMMENT" --json 2>&1); then
     echo "[dockweave-run] could not update paperclip issue $ISSUE_ID: $(printf '%s' "$UPD_OUT" | tr '\n' ' ' | cut -c1-300)" >&2
+    if [ "$STATUS" = "blocked" ]; then
+      # Paperclip rejects 'blocked' without an unresolved blocker; keep the
+      # report comment by falling back to in_progress.
+      UPD_OUT=$("$PAPERCLIPAI" issue update "$ISSUE_ID" --status in_progress --comment "$COMMENT" --json 2>&1) || \
+        echo "[dockweave-run] fallback update failed: $(printf '%s' "$UPD_OUT" | tr '\n' ' ' | cut -c1-300)" >&2
+    fi
   fi
 
   # Unblock dependents, then close the parent if every gate agrees.
