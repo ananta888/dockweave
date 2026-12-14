@@ -97,15 +97,6 @@ def run_sandbox(root, timeout_sec, phases=""):
         return {"ok": False, "skipped": False,
                 "results": [{"id": "gate-runner", "ok": False, "output": str(exc)[:2000]}]}
     if proc.returncode != 0:
-        err = (proc.stderr or "") + "\n" + (proc.stdout or "")
-        if "gates for local agents are not implemented" in err:
-            # Local-only container: there is no sandbox gate runner. Do not
-            # fail-closed here; the agent runs the project tests itself and
-            # reports the result. Docker gate runs are unaffected.
-            return {"ok": True, "skipped": True, "status": "skipped",
-                    "source": "dockweave-gate-runner",
-                    "reason": "gate runner not available for local agents; tests are run by the agent",
-                    "results": []}
         return {"ok": False, "skipped": False,
                 "results": [{"id": "gate-runner", "ok": False,
                              "output": tail(proc.stderr or proc.stdout, 20)}]}
@@ -247,7 +238,21 @@ def main():
     if os.environ.get("DOCKWEAVE_GATE_HOST_FALLBACK", "") in ("1", "true", "yes"):
         result = run_host_fallback(root, phases)
     else:
-        result = run_sandbox(root, timeout, phases)
+        cfg, path = load_config(root)
+        if cfg.get("error"):
+            result = {"ok": False, "skipped": False, "config": path,
+                      "results": [{"id": "config", "ok": False, "output": cfg["error"]}]}
+        else:
+            wanted = [p.strip() for p in (phases or "after_run").split(",") if p.strip()]
+            title = os.environ.get("DOCKWEAVE_ISSUE_TITLE", "").strip()
+            gates = [g for g in cfg.get("gates") or []
+                     if (g.get("when") or "after_run") in wanted and applies(g, title)]
+            if not gates:
+                result = {"ok": True, "skipped": True, "results": [],
+                          "source": "dockweave-gate-runner", "config": path,
+                          "reason": "no gates configured for this workspace/issue/phase"}
+            else:
+                result = run_sandbox(root, timeout, phases)
         if result is None:
             result = {
                 "ok": False, "skipped": False, "source": "dockweave-gate-runner",
