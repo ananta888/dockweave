@@ -62,6 +62,16 @@ RUN npm install -g \
       @opencode/cli@2.2.6 \
       "paperclipai@${PAPERCLIP_VERSION}"
 
+# The web UI runs as root but the Paperclip CLI only works as the paperclip
+# user (uid 1001) against a local-trusted instance. Delegate root invocations.
+RUN printf '%s\n' \
+      '#!/bin/sh' \
+      'if [ "$(id -u)" = "0" ]; then' \
+      '  exec setpriv --reuid=1001 --regid=1001 --init-groups env HOME="${DOCKWEAVE_PAPERCLIP_DATA_DIR:-/var/lib/dockweave/paperclip}" /usr/bin/paperclipai "$@"' \
+      'fi' \
+      'exec /usr/bin/paperclipai "$@"' > /usr/local/bin/paperclipai \
+ && chmod 0755 /usr/local/bin/paperclipai
+
 COPY --from=build /out/ /usr/local/bin/
 COPY deployments/paperclip/ /opt/dockweave/deployments/paperclip/
 COPY deployments/local/entrypoint.sh /usr/local/bin/dockweave-local-entrypoint
