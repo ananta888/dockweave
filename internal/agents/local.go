@@ -163,7 +163,7 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 		// network namespace and therefore 127.0.0.1.
 		ocPort := 4096
 		if !rootless && a.UID >= 200000 {
-			ocPort += a.UID - 200000
+			ocPort = 14096 + a.UID - 200000
 		}
 		spec.Forwards = append(spec.Forwards, localruntime.ForwardSpec{Socket: sock, Target: fmt.Sprintf("127.0.0.1:%d", ocPort)})
 	}
