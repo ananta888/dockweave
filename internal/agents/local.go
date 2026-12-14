@@ -158,7 +158,14 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 		if !rootless {
 			sock = "/memory/.dockweave/opencode.sock"
 		}
-		spec.Forwards = append(spec.Forwards, localruntime.ForwardSpec{Socket: sock, Target: "127.0.0.1:4096"})
+		// Each local agent has its own opencode service port (4096 + uid - 200000)
+		// because agents using the unrestricted-legacy profile share the host
+		// network namespace and therefore 127.0.0.1.
+		ocPort := 4096
+		if !rootless && a.UID >= 200000 {
+			ocPort += a.UID - 200000
+		}
+		spec.Forwards = append(spec.Forwards, localruntime.ForwardSpec{Socket: sock, Target: fmt.Sprintf("127.0.0.1:%d", ocPort)})
 	}
 
 	sup := &localruntime.Supervisor{Layout: layout}
