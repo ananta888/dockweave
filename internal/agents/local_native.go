@@ -312,8 +312,10 @@ func promptLocalOpenCode(ctx context.Context, home, prompt string) (string, erro
 		return "", err
 	}
 	started := jsonNumber(res, "data", "time", "created")
-	deadline := time.Now().Add(3 * time.Minute)
-	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
+	// Respect the caller's timeout (X-DockWeave-Timeout / Paperclip runs need
+	// more than three minutes for long analysis answers); default to 30 min.
+	deadline := time.Now().Add(30 * time.Minute)
+	if d, ok := ctx.Deadline(); ok {
 		deadline = d
 	}
 	for time.Now().Before(deadline) {
