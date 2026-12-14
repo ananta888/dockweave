@@ -52,6 +52,11 @@ if __name__ == "__main__":
 class OldCliFallbackTest(unittest.TestCase):
     def test_old_cli_without_issue_title_runs_all_gates(self):
         tmp = tempfile.mkdtemp()
+        os.makedirs(os.path.join(tmp, ".paperclip"))
+        with open(os.path.join(tmp, ".paperclip", "gates.json"), "w") as fh:
+            json.dump({"version": 1, "gates": [
+                {"id": "t", "when": "after_run", "command": "true"},
+            ]}, fh)
         cli = os.path.join(tmp, "dockweave")
         log = os.path.join(tmp, "calls")
         with open(cli, "w") as fh:

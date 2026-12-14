@@ -19,7 +19,12 @@ class WrapperModeTest(unittest.TestCase):
         self.addCleanup(self.f.close)
         write_exe(os.path.join(self.f.bin, "docker"), FAKE_DOCKER)
         self.ws = os.path.join(self.f.dir, "ws")
-        os.makedirs(self.ws)
+        os.makedirs(os.path.join(self.ws, ".paperclip"))
+        import json
+        with open(os.path.join(self.ws, ".paperclip", "gates.json"), "w") as fh:
+            json.dump({"version": 1, "gates": [
+                {"id": "pre", "when": "pre_run", "command": "true"},
+            ]}, fh)
         self.f.set("curl", {"response": {"choices": [{"message": {"content": "ok\nSTATUS: IN_PROGRESS"}}]}})
         self.f.set("dw", {"admissions": {"beta": adm("beta", "ag_b", True)}})
 

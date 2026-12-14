@@ -402,7 +402,11 @@ class WrapperTest(unittest.TestCase):
 
     def test_failing_pre_run_gate_prevents_turn(self):
         ws = os.path.join(self.f.dir, "ws")
-        os.makedirs(ws)
+        os.makedirs(os.path.join(ws, ".paperclip"))
+        with open(os.path.join(ws, ".paperclip", "gates.json"), "w") as fh:
+            json.dump({"version": 1, "gates": [
+                {"id": "pre", "when": "pre_run", "command": "true"},
+            ]}, fh)
         self.f.set("dw", {"admissions": {"beta": adm("beta", "ag_b", True)},
                           "gate_run": {"status": "failed", "id": "g", "results": [{"id": "pre", "status": "failed"}]}})
         p = self.run_wrapper(DOCKWEAVE_HOST_WORKSPACE=ws)
