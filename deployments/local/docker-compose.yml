@@ -16,6 +16,10 @@ services:
       DOCKWEAVE_LOCAL_ENABLED: "true"
       DOCKWEAVE_LOCAL_CGROUP_ROOT: ""
       DOCKWEAVE_LOCAL_REQUIRE_CGROUP: "false"
+      # The web gateway runs as uid 0 in this container and is the only peer
+      # allowed to forward signed-in OIDC humans (group permissions such as
+      # terminal.takeover are evaluated by the daemon).
+      DOCKWEAVE_GATEWAY_UIDS: "0"
       DOCKWEAVE_WEB: "1"
       DOCKWEAVE_WEB_LISTEN: "0.0.0.0:8788"
       DOCKWEAVE_PAPERCLIP: "1"

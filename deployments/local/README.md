@@ -45,6 +45,14 @@ installed.
   and set `DOCKWEAVE_LOCAL_CGROUP_ROOT=/sys/fs/cgroup/dw-local` plus
   `DOCKWEAVE_LOCAL_REQUIRE_CGROUP=true` to enforce limits.
 
+## OIDC and human permissions
+
+The web gateway runs as root (uid 0) in this container. `DOCKWEAVE_GATEWAY_UIDS=0`
+(set in `docker-compose.yml`) makes the daemon honour the gateway-forwarded OIDC
+human (`X-DockWeave-Actor`), so group-based permissions such as
+`terminal.takeover` for `/ws/term` work. Only the gateway UID belongs there; do
+not add agent or CLI UIDs.
+
 ## What is not in this image
 
 - Docker Engine / containerd / Docker CLI

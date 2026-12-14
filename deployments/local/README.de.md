@@ -44,6 +44,15 @@ und die gängigen Harnesses (Claude Code, Codex, OpenCode) sind installiert.
   `DOCKWEAVE_LOCAL_CGROUP_ROOT=/sys/fs/cgroup/dw-local` +
   `DOCKWEAVE_LOCAL_REQUIRE_CGROUP=true` werden Limits erzwungen.
 
+## OIDC und menschliche Berechtigungen
+
+Das Web-Gateway läuft in diesem Container als root (UID 0).
+`DOCKWEAVE_GATEWAY_UIDS=0` (in `docker-compose.yml` gesetzt) sorgt dafür, dass
+der Daemon den vom Gateway weitergereichten OIDC-Menschen
+(`X-DockWeave-Actor`) beachtet; damit funktionieren gruppenbasierte Rechte wie
+`terminal.takeover` für `/ws/term`. Nur die Gateway-UID gehört dorthin, keine
+Agenten- oder CLI-UIDs.
+
 ## Was in diesem Image fehlt
 
 - Docker Engine / containerd / Docker-CLI

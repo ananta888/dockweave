@@ -40,6 +40,24 @@ ALLOW_ROOT_CONTAINER=false
 	}
 }
 
+func TestLoadGatewayUIDs(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "dockweaved.conf")
+	body := "ADMIN_UIDS=0:1001\nGATEWAY_UIDS=0\n"
+	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.GatewayUIDs) != 1 || cfg.GatewayUIDs[0] != 0 {
+		t.Fatalf("gateway uids = %v, want [0]", cfg.GatewayUIDs)
+	}
+	if len(Default().GatewayUIDs) != 0 {
+		t.Fatalf("gateway uids must be opt-in, got %v", Default().GatewayUIDs)
+	}
+}
+
 func TestSocketGroupOverride(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "dockweaved.conf")
 	if err := os.WriteFile(p, []byte("SOCKET_GROUP=ops\n"), 0o644); err != nil {
