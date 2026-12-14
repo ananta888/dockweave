@@ -28,6 +28,12 @@ import (
 // the session that the daemon's native backend drives over HTTP.
 const openCodeNativeScript = `#!/bin/sh
 set -eu
+# Optional per-agent working directory (e.g. a granted project workspace) so
+# opencode opens the same project/location as previous sessions.
+if [ -f "$HOME/.dockweave/workdir" ]; then
+  WD=$(cat "$HOME/.dockweave/workdir" 2>/dev/null || true)
+  if [ -n "$WD" ] && [ -d "$WD" ]; then cd "$WD"; fi
+fi
 # Give the agent a deterministic bot identity so it can commit without being
 # blocked on "who am I". This is a generic identity (no real user, no secret);
 # it lives in $HOME/.gitconfig (= /memory) and persists. See AGENTS.md rule 9.
