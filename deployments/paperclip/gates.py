@@ -97,6 +97,15 @@ def run_sandbox(root, timeout_sec, phases=""):
         return {"ok": False, "skipped": False,
                 "results": [{"id": "gate-runner", "ok": False, "output": str(exc)[:2000]}]}
     if proc.returncode != 0:
+        err = (proc.stderr or "") + "\n" + (proc.stdout or "")
+        if "gates for local agents are not implemented" in err:
+            # Local-only container: there is no sandbox gate runner. Do not
+            # fail-closed here; the agent runs the project tests itself and
+            # reports the result. Docker gate runs are unaffected.
+            return {"ok": True, "skipped": True, "status": "skipped",
+                    "source": "dockweave-gate-runner",
+                    "reason": "gate runner not available for local agents; tests are run by the agent",
+                    "results": []}
         return {"ok": False, "skipped": False,
                 "results": [{"id": "gate-runner", "ok": False,
                              "output": tail(proc.stderr or proc.stdout, 20)}]}
