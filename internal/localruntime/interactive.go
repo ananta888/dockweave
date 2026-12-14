@@ -2,6 +2,7 @@ package localruntime
 
 import (
 	"errors"
+	"io"
 	"os"
 	"sync"
 	"time"
@@ -17,6 +18,7 @@ type Interactive struct {
 	mu   sync.Mutex
 	ring []byte
 	max  int
+	subs map[chan []byte]struct{}
 	done chan struct{}
 }
 
@@ -32,19 +34,23 @@ func StartInteractive(spec ProcessSpec, logPath string) (*Interactive, error) {
 		log.Close()
 		return nil, err
 	}
-	i := &Interactive{pty: p, log: log, max: 64 << 10, done: make(chan struct{})}
+	i := &Interactive{pty: p, log: log, max: 64 << 10, done: make(chan struct{}), subs: map[chan []byte]struct{}{}}
 	go i.drain()
 	return i, nil
 }
 
 func (i *Interactive) drain() {
-	defer close(i.done)
+	defer func() {
+		close(i.done)
+		i.closeSubs()
+	}()
 	buf := make([]byte, 4096)
 	for {
 		n, err := i.pty.Read(buf)
 		if n > 0 {
 			_, _ = i.log.Write(buf[:n])
 			i.append(buf[:n])
+			i.broadcast(buf[:n])
 		}
 		if err != nil {
 			return
@@ -59,6 +65,100 @@ func (i *Interactive) append(b []byte) {
 	if len(i.ring) > i.max {
 		i.ring = i.ring[len(i.ring)-i.max:]
 	}
+}
+
+func (i *Interactive) broadcast(b []byte) {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	for ch := range i.subs {
+		cp := append([]byte(nil), b...)
+		select {
+		case ch <- cp:
+		default:
+		}
+	}
+}
+
+func (i *Interactive) closeSubs() {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	for ch := range i.subs {
+		close(ch)
+		delete(i.subs, ch)
+	}
+}
+
+// Attach returns a live view of the retained PTY: the recent screen output is
+// replayed first, then new output streams in; writes go to the harness input.
+// This is what lets the Web UI/CLI show the running TUI for a local agent.
+func (i *Interactive) Attach() (io.ReadWriteCloser, func(rows, cols int), error) {
+	if i.Exited() {
+		return nil, nil, ErrNoInteractiveSession
+	}
+	ch := make(chan []byte, 1024)
+	i.mu.Lock()
+	if i.subs == nil {
+		i.subs = map[chan []byte]struct{}{}
+	}
+	i.subs[ch] = struct{}{}
+	replay := append([]byte(nil), i.ring...)
+	i.mu.Unlock()
+	a := &interactiveAttachment{inter: i, ch: ch, quit: make(chan struct{}), pending: replay}
+	resize := func(rows, cols int) {
+		if rows > 0 && cols > 0 {
+			_ = i.Resize(rows, cols)
+		}
+	}
+	return a, resize, nil
+}
+
+type interactiveAttachment struct {
+	inter     *Interactive
+	ch        chan []byte
+	quit      chan struct{}
+	closeOnce sync.Once
+	pending   []byte
+}
+
+func (a *interactiveAttachment) Read(p []byte) (int, error) {
+	for len(a.pending) == 0 {
+		select {
+		case b, ok := <-a.ch:
+			if !ok {
+				return 0, io.EOF
+			}
+			if len(b) > 0 {
+				a.pending = b
+			}
+		case <-a.quit:
+			return 0, io.EOF
+		case <-a.inter.done:
+			select {
+			case b, ok := <-a.ch:
+				if !ok || len(b) == 0 {
+					return 0, io.EOF
+				}
+				a.pending = b
+			default:
+				return 0, io.EOF
+			}
+		}
+	}
+	n := copy(p, a.pending)
+	a.pending = a.pending[n:]
+	return n, nil
+}
+
+func (a *interactiveAttachment) Write(p []byte) (int, error) { return a.inter.Write(p) }
+
+func (a *interactiveAttachment) Close() error {
+	a.closeOnce.Do(func() {
+		a.inter.mu.Lock()
+		delete(a.inter.subs, a.ch)
+		a.inter.mu.Unlock()
+		close(a.quit)
+	})
+	return nil
 }
 
 // Write sends input to the harness PTY.

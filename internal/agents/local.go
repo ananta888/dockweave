@@ -255,8 +255,22 @@ func (s *Service) StartLocalPTY(ctx context.Context, idOrName string, command []
 		return nil, nil, errors.New("agent is not a local agent or local backend is disabled")
 	}
 	if len(command) == 0 {
-		// Local agents do not retain a shareable main TTY yet; attach opens an
-		// interactive shell in the agent's namespaces instead.
+		// Join the agent's running main TUI when this daemon owns the session.
+		s.localMu.Lock()
+		inter := s.localSessions[a.ID]
+		s.localMu.Unlock()
+		if inter != nil && !inter.Exited() {
+			if rows > 0 && cols > 0 {
+				_ = inter.Resize(rows, cols)
+			}
+			stream, resize, err := inter.Attach()
+			if err != nil {
+				return nil, nil, err
+			}
+			return stream, resize, nil
+		}
+		// No live session (e.g. daemon restarted): fall back to a shell in the
+		// agent's namespaces.
 		command = []string{"/bin/sh"}
 	}
 	rootless := a.Local.Isolation == "rootless"
