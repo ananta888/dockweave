@@ -45,7 +45,11 @@ if [ ! -x "$BIN" ]; then
   fi
 fi
 "$BIN" service set hostname 127.0.0.1 || true
-"$BIN" service set port 4096 || true
+# Local agents share the host network namespace when unrestricted-legacy is
+# used; give each local UID its own opencode service port (4096, 4097, ...).
+PPORT=4096
+if [ "$(id -u)" -ge 200000 ]; then PPORT=$((4096 + $(id -u) - 200000)); fi
+"$BIN" service set port "$PPORT" || true
 "$BIN" service start || "$BIN" service restart || true
 i=0
 while [ "$i" -lt 100 ]; do
