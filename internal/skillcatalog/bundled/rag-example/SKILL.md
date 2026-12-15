@@ -54,6 +54,25 @@ python3 scripts/rag.py search --store /memory/rag/index.json --query "..." \
 
 Alternativ Umgebungsvariablen `DOCKWEAVE_RAG_EMBEDDINGS_URL` und `DOCKWEAVE_RAG_EMBEDDINGS_MODEL` (optional `DOCKWEAVE_RAG_EMBEDDINGS_API_KEY`; niemals in Dateien oder Antworten ausgeben). Der Endpunkt erhält die Chunk-Texte; nur konfigurieren, wenn das datenschutz-/berufsrechtlich zulässig ist. Ohne `--embeddings-*` werden keine Inhalte über das Netz gesendet.
 
+## Optionaler Qdrant-Backend-Adapter
+
+Für größere Bestände kann derselbe Workflow optional gegen Qdrant laufen; Voraussetzung ist ein Embeddings-Endpunkt (dichte Vektoren). Der lokale JSON-Modus bleibt Standard und Fallback.
+
+```sh
+# Collection anlegen/aktualisieren (destruktives Neuaufbauen nur mit --recreate)
+python3 scripts/rag.py index --backend qdrant \
+  --qdrant-url http://127.0.0.1:6333 --collection dockweave_rag \
+  --embeddings-url http://127.0.0.1:8080/v1 --embeddings-model text-embedding-model \
+  --root /workspace/docs
+
+python3 scripts/rag.py context --backend qdrant \
+  --qdrant-url http://127.0.0.1:6333 --collection dockweave_rag \
+  --embeddings-url http://127.0.0.1:8080/v1 --embeddings-model text-embedding-model \
+  --query "Vertragsfrist Kündigung"
+```
+
+Umgebungsvariablen: `DOCKWEAVE_RAG_QDRANT_URL`, `DOCKWEAVE_RAG_QDRANT_COLLECTION` (Standard `dockweave_rag`), optional `DOCKWEAVE_RAG_QDRANT_API_KEY` (wird nur als `api-key`-Header gesendet). Der Adapter nutzt die Qdrant-HTTP-API (`/collections`, `/points`, `/points/search` mit Fallback `/points/query`); ohne `--recreate` werden bestehende Collections nicht gelöscht, neue Chunks werden per Upsert ergänzt. Für das lokale Compose-Setup gibt es ein optionales Profil `rag` (`deployments/local/docker-compose.yml`), startbar mit `docker compose --profile rag up -d qdrant`; Qdrant sollte nur auf Loopback/privatem Netz erreichbar sein. Bei `--backend qdrant` wird kein BM25 verwendet (`--mode lexical` ist dort nicht verfügbar); die Suche ist dicht/vektoriell.
+
 ## Sicherheit und Grenzen
 
 - Kein externer Provider-Zwang, keine Secrets in Index oder Antworten; `.env*`/Schlüsseldateien werden nicht indexiert.

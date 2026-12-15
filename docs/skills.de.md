@@ -30,7 +30,11 @@ in den Agenten kopiert, nicht nur ein Stub.
   prompt-fertigen Kontext mit Pfad und Zeilenbereich für `[n]`-Quellenangaben.
   Die Antwort generiert der Agent aus dem Kontext; ohne Embeddings-Konfiguration
   gibt es keine Netzwerkaufrufe. Funktioniert für jeden Agententyp nach der
-  Zuweisung im Skills-Tab (oder über die Agent-Type-Skills-API).
+  Zuweisung im Skills-Tab (oder über die Agent-Type-Skills-API). Optionales
+  Qdrant-Backend: `--backend qdrant` nutzt die Qdrant-REST-API (dichte
+  Embeddings erforderlich; kein BM25) für größere Bestände; der eingebettete
+  JSON-Store bleibt Standard/Fallback. Die lokale Compose-Datei bietet dafür
+  ein optionales Profil `rag` für einen Loopback-only-Qdrant-Sidecar.
 
 ## Stores
 

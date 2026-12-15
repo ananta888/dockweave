@@ -7,6 +7,8 @@ A small, dependency-free RAG example for all DockWeave agents. The bundled
 - BM25 retrieval (works offline, no model/endpoint required)
 - optional hybrid/vector retrieval with an explicitly configured
   OpenAI-compatible `/embeddings` endpoint
+- optional Qdrant HTTP backend (`--backend qdrant`, Qdrant REST API, dense
+  embeddings required; local JSON remains the default/fallback)
 - `context` output with source paths and line ranges for citations
 - safe defaults: skips hidden dirs, `node_modules`, `.git`, `.env*`, key files
   and binary/large files; no network calls unless embeddings are configured

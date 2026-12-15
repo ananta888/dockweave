@@ -29,7 +29,10 @@ license notices) are copied into the agent, not just a stub.
   line ranges for `[n]` citations. The agent generates the answer from the
   retrieved context; no network calls happen unless embeddings are configured.
   Works for any agent type once assigned from the Skills tab (or via the
-  agent-type skills API).
+  agent-type skills API). Optional Qdrant backend: `--backend qdrant` uses the
+  Qdrant REST API (dense embeddings required; no BM25) for larger collections;
+  the embedded JSON store remains the default/fallback. The local Compose file
+  offers an optional `rag` profile for a loopback-only Qdrant sidecar.
 
 ## Stores
 

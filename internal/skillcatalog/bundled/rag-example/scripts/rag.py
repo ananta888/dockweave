@@ -7,11 +7,18 @@ The script does retrieval; the calling agent performs the generation step:
   2. python3 rag.py context --store /memory/rag/index.json --query "..." > context.md
   3. Answer using only the retrieved context and cite [n] sources.
 
-Retrieval is local BM25 by default. Optional hybrid/vector retrieval uses an
-OpenAI-compatible /embeddings endpoint, but only when explicitly configured
-(--embeddings-url + --embeddings-model or DOCKWEAVE_RAG_EMBEDDINGS_URL /
-DOCKWEAVE_RAG_EMBEDDINGS_MODEL). No data leaves the machine unless that endpoint
-is configured by the operator.
+Backends:
+  * embedded (default): local JSON file store; BM25 offline and optional
+    hybrid/vector retrieval with an embeddings endpoint.
+  * qdrant: optional HTTP REST vector store (dense vectors; requires an
+    embeddings endpoint). Point to a local/private Qdrant via --qdrant-url or
+    DOCKWEAVE_RAG_QDRANT_URL, collection via --collection or
+    DOCKWEAVE_RAG_QDRANT_COLLECTION (optional DOCKWEAVE_RAG_QDRANT_API_KEY).
+
+Optional embeddings use an OpenAI-compatible /embeddings endpoint, but only
+when explicitly configured (--embeddings-url + --embeddings-model or
+DOCKWEAVE_RAG_EMBEDDINGS_URL / DOCKWEAVE_RAG_EMBEDDINGS_MODEL). No data leaves
+the machine unless that endpoint (or Qdrant) is configured by the operator.
 """
 import argparse
 import datetime as dt
@@ -221,22 +228,110 @@ def load_index(path):
     return data
 
 
+def qdrant_config(args):
+    url = (getattr(args, "qdrant_url", "") or os.environ.get("DOCKWEAVE_RAG_QDRANT_URL", "")).rstrip("/")
+    if not url:
+        raise RagError("--qdrant-url or DOCKWEAVE_RAG_QDRANT_URL is required for --backend qdrant")
+    collection = getattr(args, "collection", "") or os.environ.get("DOCKWEAVE_RAG_QDRANT_COLLECTION", "dockweave_rag")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,120}", collection):
+        raise RagError(f"invalid qdrant collection name: {collection!r}")
+    key = os.environ.get("DOCKWEAVE_RAG_QDRANT_API_KEY", "")
+    return url, collection, key
+
+
+def qdrant_http(base, method, path, body=None, api_key=None):
+    """Perform one Qdrant REST call. Returns (status, parsed_json_or_{})."""
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    headers = {"User-Agent": "dockweave-rag-example/1.0"}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    if api_key:
+        headers["api-key"] = api_key
+    req = urllib.request.Request(base + path, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            raw = resp.read(64 * 1024 * 1024)
+            status = resp.status
+    except urllib.error.HTTPError as exc:
+        raw = exc.read(2048)
+        status = exc.code
+    except Exception as exc:
+        raise RagError(f"qdrant request failed: {exc}") from None
+    if not raw:
+        return status, {}
+    try:
+        return status, json.loads(raw.decode("utf-8"))
+    except Exception:
+        if status >= 300:
+            return status, {"raw": raw.decode("utf-8", "replace")[:500]}
+        raise RagError("qdrant returned invalid JSON") from None
+
+
+def qdrant_index(args, files, chunks, vectors, model):
+    qurl, collection, key = qdrant_config(args)
+    dim = len(vectors[0]) if vectors else 0
+    if args.recreate:
+        st, data = qdrant_http(qurl, "DELETE", f"/collections/{collection}", api_key=key)
+        if st not in (200, 404):
+            raise RagError(f"qdrant delete collection failed: HTTP {st} {str(data)[:200]}")
+    st, data = qdrant_http(qurl, "GET", f"/collections/{collection}", api_key=key)
+    if st == 404:
+        st, data = qdrant_http(qurl, "PUT", f"/collections/{collection}",
+                               {"vectors": {"size": dim, "distance": "Cosine"}}, api_key=key)
+        if st not in (200, 201):
+            raise RagError(f"qdrant create collection failed: HTTP {st} {str(data)[:200]}")
+    elif st == 200:
+        try:
+            size = ((data.get("result") or {}).get("config") or {}).get("params", {}).get("vectors", {}).get("size")
+        except Exception:
+            size = None
+        if isinstance(size, int) and size != dim:
+            raise RagError(f"qdrant collection {collection!r} has vector size {size}, expected {dim}; use --recreate")
+    else:
+        raise RagError(f"qdrant collection check failed: HTTP {st} {str(data)[:200]}")
+    points = []
+    for i, (chunk, vec) in enumerate(zip(chunks, vectors), 1):
+        payload = {k: chunk.get(k, "") for k in ("path", "start_line", "end_line", "heading", "text")}
+        points.append({"id": i, "vector": vec, "payload": payload})
+    for start in range(0, len(points), 64):
+        st, data = qdrant_http(qurl, "PUT", f"/collections/{collection}/points?wait=true",
+                               {"points": points[start:start + 64]}, api_key=key)
+        if st not in (200, 201):
+            raise RagError(f"qdrant upsert failed: HTTP {st} {str(data)[:200]}")
+    print(f"indexed {len(files)} files -> {len(points)} chunks (qdrant {qurl} collection={collection})")
+    print(f"embeddings: {model} dim={dim}")
+    return 0
+
+
 def cmd_index(args):
     if args.chunk_chars < 100 or args.overlap < 0 or args.overlap >= args.chunk_chars:
         raise RagError("require chunk_chars >= 100 and 0 <= overlap < chunk_chars")
+    backend = args.backend
     url = args.embeddings_url or os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_URL", "")
     model = args.embeddings_model or os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_MODEL", "")
-    if bool(url) != bool(model):
-        raise RagError("set both embeddings URL and model (or neither)")
+    if backend == "embedded":
+        if not args.store:
+            raise RagError("--store is required for --backend embedded")
+        if args.recreate:
+            raise RagError("--recreate is only supported with --backend qdrant")
+        if bool(url) != bool(model):
+            raise RagError("set both embeddings URL and model (or neither)")
+    else:
+        if not url or not model:
+            raise RagError("--backend qdrant requires --embeddings-url and --embeddings-model (dense vectors)")
     files = collect_files(args.root)
     chunks = []
     for path, text in files:
         chunks.extend(chunk_document(path, text, args.chunk_chars, args.overlap))
     if not chunks:
         raise RagError("no indexable text files found")
+    vectors = None
     if url and model:
         vectors = embed_texts(url, model, [c["text"] for c in chunks],
                               os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_API_KEY"))
+    if backend == "qdrant":
+        return qdrant_index(args, files, chunks, vectors, model)
+    if vectors:
         for chunk, vec in zip(chunks, vectors):
             chunk["embedding"] = vec
         emb = {"model": model, "dim": len(vectors[0]) if vectors else 0}
@@ -349,12 +444,60 @@ def search_index(index, query, top, mode, url="", model="", api_key=None):
     return results[:max(1, top)], mode
 
 
-def cmd_search(args):
+def qdrant_search(args, query, top):
+    qurl, collection, key = qdrant_config(args)
+    emb_url = args.embeddings_url or os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_URL", "")
+    emb_model = args.embeddings_model or os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_MODEL", "")
+    if not emb_url or not emb_model:
+        raise RagError("qdrant search requires --embeddings-url and --embeddings-model (or DOCKWEAVE_RAG_EMBEDDINGS_*)")
+    qvec = embed_texts(emb_url, emb_model, [query], os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_API_KEY"))[0]
+    body = {"vector": qvec, "limit": max(1, top), "with_payload": True, "with_vector": False}
+    st, data = qdrant_http(qurl, "POST", f"/collections/{collection}/points/search", body, api_key=key)
+    items = None
+    if st == 200:
+        items = data.get("result")
+    elif st == 404:
+        # Newer Qdrant query API fallback.
+        st, data = qdrant_http(qurl, "POST", f"/collections/{collection}/points/query",
+                               {"query": qvec, "limit": max(1, top), "with_payload": True}, api_key=key)
+        if st == 200:
+            res = data.get("result")
+            items = res.get("points") if isinstance(res, dict) else res
+    if st != 200 or not isinstance(items, list):
+        raise RagError(f"qdrant search failed: HTTP {st} {str(data)[:200]}")
+    results = []
+    for item in items:
+        payload = item.get("payload") or {}
+        score = float(item.get("score", 0.0))
+        results.append({
+            "score": round(score, 6),
+            "lexical_score": 0.0,
+            "vector_score": round(score, 6),
+            "path": payload.get("path", ""),
+            "start_line": payload.get("start_line", 0),
+            "end_line": payload.get("end_line", 0),
+            "heading": payload.get("heading", ""),
+            "text": payload.get("text", ""),
+        })
+    return results, "vector(qdrant)"
+
+
+def retrieve(args, query, top):
+    if args.backend == "qdrant":
+        if args.mode == "lexical":
+            raise RagError("lexical mode requires --backend embedded; qdrant uses dense vectors")
+        return qdrant_search(args, query, top)
+    if not args.store:
+        raise RagError("--store is required for --backend embedded")
     index = load_index(args.store)
     url = args.embeddings_url or os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_URL", "")
     model = args.embeddings_model or os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_MODEL", "")
-    results, mode = search_index(index, args.query, args.top, args.mode, url, model,
-                                 os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_API_KEY"))
+    return search_index(index, query, top, args.mode, url, model,
+                        os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_API_KEY"))
+
+
+def cmd_search(args):
+    results, mode = retrieve(args, args.query, args.top)
     if args.json:
         print(json.dumps({"query": args.query, "mode": mode, "results": results}, ensure_ascii=False, indent=1))
         return 0
@@ -369,11 +512,7 @@ def cmd_search(args):
 
 
 def cmd_context(args):
-    index = load_index(args.store)
-    url = args.embeddings_url or os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_URL", "")
-    model = args.embeddings_model or os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_MODEL", "")
-    results, mode = search_index(index, args.query, args.top, args.mode, url, model,
-                                 os.environ.get("DOCKWEAVE_RAG_EMBEDDINGS_API_KEY"))
+    results, mode = retrieve(args, args.query, args.top)
     print("# RAG context (rag-example)")
     print(f"query: {args.query}")
     print(f"retrieval: {mode}")
@@ -399,8 +538,25 @@ def cmd_context(args):
 
 
 def cmd_stats(args):
+    if args.backend == "qdrant":
+        qurl, collection, key = qdrant_config(args)
+        st, data = qdrant_http(qurl, "GET", f"/collections/{collection}", api_key=key)
+        if st != 200:
+            raise RagError(f"qdrant collection stats failed: HTTP {st} {str(data)[:200]}")
+        result = data.get("result") or {}
+        print(json.dumps({
+            "backend": "qdrant",
+            "collection": collection,
+            "points_count": result.get("points_count"),
+            "vectors_count": result.get("vectors_count"),
+            "config": result.get("config"),
+        }, ensure_ascii=False, indent=1))
+        return 0
+    if not args.store:
+        raise RagError("--store is required for --backend embedded")
     index = load_index(args.store)
     print(json.dumps({
+        "backend": "embedded",
         "format": index.get("format"),
         "created_at": index.get("created_at"),
         "roots": index.get("roots"),
@@ -413,27 +569,37 @@ def cmd_stats(args):
     return 0
 
 
+def add_backend_args(p):
+    p.add_argument("--backend", choices=["embedded", "qdrant"], default="embedded",
+                   help="embedded JSON store (default) or optional Qdrant HTTP vector store")
+    p.add_argument("--qdrant-url", default="", help="Qdrant base URL, e.g. http://127.0.0.1:6333")
+    p.add_argument("--collection", default="", help="Qdrant collection name (default: DOCKWEAVE_RAG_QDRANT_COLLECTION or dockweave_rag)")
+
+
 def build_parser():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    idx = sub.add_parser("index", help="index files into a local JSON store")
+    idx = sub.add_parser("index", help="index files into a local JSON store or Qdrant")
     idx.add_argument("--root", action="append", required=True, help="file or directory to index (repeatable)")
-    idx.add_argument("--store", required=True, help="index-JSON file, e.g. /memory/rag/index.json")
+    idx.add_argument("--store", help="embedded index-JSON file, e.g. /memory/rag/index.json")
     idx.add_argument("--chunk-chars", type=int, default=DEFAULT_CHUNK_CHARS)
     idx.add_argument("--overlap", type=int, default=DEFAULT_OVERLAP)
-    idx.add_argument("--embeddings-url", default="", help="optional OpenAI-compatible base URL, e.g. http://host/v1")
+    idx.add_argument("--embeddings-url", default="", help="OpenAI-compatible base URL, e.g. http://host/v1")
     idx.add_argument("--embeddings-model", default="")
+    idx.add_argument("--recreate", action="store_true", help="qdrant only: delete and recreate the collection (destructive)")
+    add_backend_args(idx)
     idx.set_defaults(func=cmd_index)
 
     for name, fn in (("search", cmd_search), ("context", cmd_context)):
         p = sub.add_parser(name)
-        p.add_argument("--store", required=True)
+        p.add_argument("--store", help="embedded index-JSON file")
         p.add_argument("--query", required=True)
         p.add_argument("--top", type=int, default=5)
         p.add_argument("--mode", choices=["auto", "lexical", "hybrid", "vector"], default="auto")
         p.add_argument("--embeddings-url", default="")
         p.add_argument("--embeddings-model", default="")
+        add_backend_args(p)
         if name == "search":
             p.add_argument("--json", action="store_true")
         else:
@@ -441,7 +607,8 @@ def build_parser():
         p.set_defaults(func=fn)
 
     st = sub.add_parser("stats", help="show index metadata")
-    st.add_argument("--store", required=True)
+    st.add_argument("--store", help="embedded index-JSON file")
+    add_backend_args(st)
     st.set_defaults(func=cmd_stats)
     return ap
 

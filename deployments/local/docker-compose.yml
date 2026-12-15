@@ -40,6 +40,20 @@ services:
       retries: 10
       start_period: 45s
 
+  # Optional RAG vector store for the bundled `rag-example` skill; only starts
+  # with `docker compose --profile rag up -d`. Keep it on loopback; optionally
+  # enable Qdrant API-key auth via QDRANT__SERVICE__API_KEY and pass the same
+  # value to the skill as DOCKWEAVE_RAG_QDRANT_API_KEY.
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    profiles: ["rag"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+
 volumes:
   dockweave-state:
   dockweave-run:
+  qdrant-data:
