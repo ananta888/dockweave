@@ -19,14 +19,41 @@ func TestBundledStandardSkill(t *testing.T) {
 		t.Fatal(err)
 	}
 	snap := c.Snapshot()
-	if len(snap.Bundled) != 1 || snap.Bundled[0].Name != "keycloak-oidc-human-guide" {
+	if len(snap.Bundled) != 2 {
 		t.Fatalf("bundled = %+v", snap.Bundled)
 	}
-	if !strings.Contains(snap.Bundled[0].Description, "Keycloak") {
-		t.Errorf("description = %q", snap.Bundled[0].Description)
+	byName := map[string]Entry{}
+	for _, e := range snap.Bundled {
+		byName[e.Name] = e
 	}
-	if _, err := os.Stat(filepath.Join(snap.Bundled[0].Path, "references", "foundations.md")); err != nil {
+	kc, ok := byName["keycloak-oidc-human-guide"]
+	if !ok {
+		t.Fatalf("keycloak standard skill missing: %+v", snap.Bundled)
+	}
+	if !strings.Contains(kc.Description, "Keycloak") || kc.Repo != "ananta888/keycloak-oidc-human-guide" {
+		t.Errorf("keycloak entry = %+v", kc)
+	}
+	if _, err := os.Stat(filepath.Join(kc.Path, "references", "foundations.md")); err != nil {
 		t.Errorf("reference not materialized: %v", err)
+	}
+	legal, ok := byName["claude-fuer-deutsches-recht"]
+	if !ok {
+		t.Fatalf("legal standard skill missing: %+v", snap.Bundled)
+	}
+	if !strings.Contains(legal.Description, "Recht") || legal.Repo != "Klotzkette/claude-fuer-deutsches-recht" {
+		t.Errorf("legal entry = %+v", legal)
+	}
+	for _, rel := range []string{
+		"references/claude-rules.md",
+		"references/plugin-catalog.md",
+		"references/plugins.json",
+		"scripts/fetch_plugin.py",
+		"LICENSE",
+		"NOTICE",
+	} {
+		if _, err := os.Stat(filepath.Join(legal.Path, filepath.FromSlash(rel))); err != nil {
+			t.Errorf("legal skill file %s not materialized: %v", rel, err)
+		}
 	}
 	if len(snap.Stores) < 3 {
 		t.Errorf("stores = %d", len(snap.Stores))

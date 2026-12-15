@@ -4,12 +4,24 @@ DockWeave manages Agent Skills (`SKILL.md` + optional `references/`, `scripts/`,
 `assets/`) centrally and materializes them into each harness's skills folder at
 agent start.
 
-## Standard skill
+## Standard skills
 
-`keycloak-oidc-human-guide` is bundled with the daemon. It is written to the
-managed skills directory (`<root>/skills/`) on startup and can be assigned to
-any agent type with one click in the web UI. Its references (German and
-English) are copied into the agent, not just a stub.
+Bundled standard skills are embedded in the daemon, written to the managed
+skills directory (`<root>/skills/`) on startup and assigned to any agent type
+with one click in the web UI. All files (including references, scripts and
+license notices) are copied into the agent, not just a stub.
+
+- `keycloak-oidc-human-guide` — Keycloak/OIDC identity-data boundaries, audit
+  trails, privacy and delegated administration (German and English references).
+- `claude-fuer-deutsches-recht` — German legal practice on top of the
+  [`Klotzkette/claude-fuer-deutsches-recht`](https://github.com/Klotzkette/claude-fuer-deutsches-recht)
+  collection (315 plugins, 3198 skills): binding methodology/citation/format
+  rules, the full plugin catalog, upstream license notices (Apache-2.0 OR MIT)
+  and `scripts/fetch_plugin.py` to fetch a selected plugin from the pinned
+  upstream release (`v500.00.0`). The upstream repo is a marketplace, so
+  individual plugins are downloaded on demand and checked against the bundled
+  catalog instead of embedding gigabytes of test files. The skill is a
+  technical aid, not legal advice.
 
 ## Stores
 
@@ -25,7 +37,8 @@ Install downloads only the selected skill folder from the store's GitHub
 tarball. Downloads are restricted to the allowlisted repositories above (plus
 the bundled skill's repository), capped by size/file count, and reject path
 traversal and symlinks. `SKILL.md` is required and its frontmatter supplies the
-name and description. Origin metadata is stored in `.dockweave-skill.json`.
+name and description. Downloads are restricted to the allowlisted repositories
+above and the repositories of the bundled standard skills. Origin metadata is stored in `.dockweave-skill.json`.
 
 ## Assigning to an agent type
 

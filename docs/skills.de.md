@@ -4,13 +4,25 @@ DockWeave verwaltet Agent Skills (`SKILL.md` + optionale `references/`,
 `scripts/`, `assets/`) zentral und materialisiert sie beim Agentenstart in den
 Skills-Ordner des jeweiligen Harness.
 
-## Standard-Skill
+## Standard-Skills
 
-`keycloak-oidc-human-guide` ist im Daemon gebündelt. Er wird beim Start in das
-verwaltete Skill-Verzeichnis (`<root>/skills/`) geschrieben und kann in der
-Web-UI mit einem Klick einem beliebigen Agententyp zugewiesen werden. Die
-Referenzen (Deutsch und Englisch) werden vollständig in den Agenten kopiert,
-nicht nur ein Stub.
+Gebündelte Standard-Skills sind im Daemon eingebettet, werden beim Start in das
+verwaltete Skill-Verzeichnis (`<root>/skills/`) geschrieben und können in der
+Web-UI mit einem Klick einem beliebigen Agententyp zugewiesen werden. Alle
+Dateien (inklusive Referenzen, Skripten und Lizenzhinweisen) werden vollständig
+in den Agenten kopiert, nicht nur ein Stub.
+
+- `keycloak-oidc-human-guide` — Keycloak-/OIDC-Identitätsgrenzen, Audit-Trails,
+  Datenschutz und delegierte Administration (deutsche und englische Referenzen).
+- `claude-fuer-deutsches-recht` — deutsche Rechtspraxis auf Basis der Sammlung
+  [`Klotzkette/claude-fuer-deutsches-recht`](https://github.com/Klotzkette/claude-fuer-deutsches-recht)
+  (315 Plugins, 3198 Skills): verbindliche Methodik-/Zitier-/Formatregeln, der
+  vollständige Plugin-Katalog, Upstream-Lizenzhinweise (Apache-2.0 OR MIT) und
+  `scripts/fetch_plugin.py`, um ein ausgewähltes Plugin aus dem gepinnten
+  Upstream-Release (`v500.00.0`) nachzuladen. Das Upstream-Repository ist ein
+  Marketplace; einzelne Plugins werden daher bei Bedarf anhand des gebündelten
+  Katalogs geladen, statt Gigabytes an Testakten einzubetten. Der Skill ist ein
+  technisches Hilfsmittel, keine Rechtsberatung.
 
 ## Stores
 
@@ -23,9 +35,9 @@ Der **Skills**-Tab der Web-UI listet kuratierte Stores:
 | Cross-Agent Skills (TerminalSkills) | `TerminalSkills/skills` |
 
 Die Installation lädt nur den gewählten Skill-Ordner aus dem GitHub-Tarball des
-Stores. Downloads sind auf die allowlisteten Repositories (plus das Repository
-des gebündelten Skills) beschränkt, nach Größe/Dateizahl begrenzt und lehnen
-Pfad-Traversal sowie Symlinks ab. `SKILL.md` ist Pflicht; Name und Beschreibung
+Stores. Downloads sind auf die allowlisteten Repositories sowie die
+Repositories der gebündelten Standard-Skills beschränkt, nach Größe/Dateizahl
+begrenzt und lehnen Pfad-Traversal sowie Symlinks ab. `SKILL.md` ist Pflicht; Name und Beschreibung
 kommen aus dem Frontmatter. Herkunftsdaten stehen in `.dockweave-skill.json`.
 
 ## Einem Agententyp zuweisen

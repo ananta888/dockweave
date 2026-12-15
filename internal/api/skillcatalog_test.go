@@ -23,6 +23,9 @@ func TestSkillCatalogHandler(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), "keycloak-oidc-human-guide") {
 		t.Fatalf("catalog missing bundled skill: %s", rec.Body.String())
 	}
+	if !strings.Contains(rec.Body.String(), "claude-fuer-deutsches-recht") {
+		t.Fatalf("catalog missing legal standard skill: %s", rec.Body.String())
+	}
 	if !strings.Contains(rec.Body.String(), "anthropics/skills") {
 		t.Fatal("catalog missing Claude store")
 	}

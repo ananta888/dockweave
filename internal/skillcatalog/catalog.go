@@ -32,6 +32,17 @@ const bundledRoot = "bundled"
 const maxSkillBytes = 32 << 20
 const maxSkillFiles = 800
 
+// bundledSources records the upstream origin of each embedded standard skill.
+// The files themselves live under bundled/<name>/; the origin is shown in the
+// catalog and allowlisted for explicit installs.
+var bundledSources = map[string]struct {
+	Repo string
+	Ref  string
+}{
+	"keycloak-oidc-human-guide":   {Repo: "ananta888/keycloak-oidc-human-guide", Ref: "main"},
+	"claude-fuer-deutsches-recht": {Repo: "Klotzkette/claude-fuer-deutsches-recht", Ref: "main"},
+}
+
 // Entry is one skill available to DockWeave.
 type Entry struct {
 	Name        string    `json:"name"`
@@ -146,8 +157,10 @@ func (c *Catalog) List() ([]Entry, error) {
 		if isBundledName(name) {
 			e.Bundled = true
 			e.Store = "bundled"
-			e.Repo = "ananta888/keycloak-oidc-human-guide"
-			e.Ref = "main"
+			if src, ok := bundledSources[name]; ok {
+				e.Repo = src.Repo
+				e.Ref = src.Ref
+			}
 		}
 		out = append(out, e)
 	}
@@ -578,5 +591,10 @@ func allowedRepo(repo string) bool {
 			return true
 		}
 	}
-	return repo == "ananta888/keycloak-oidc-human-guide"
+	for _, src := range bundledSources {
+		if repo == src.Repo {
+			return true
+		}
+	}
+	return false
 }

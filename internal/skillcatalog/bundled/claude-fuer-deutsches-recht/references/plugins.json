@@ -1,0 +1,1892 @@
+[
+ {
+  "name": "agb-recht-pruefer",
+  "source": "agb-recht-pruefer",
+  "version": "445.36.9",
+  "description": "Gigantischer AGB-Rechtsprüfer und Klausel-Entwerfer für deutsches Recht: §§ 305 bis 310 BGB, UKlaG, B2C/B2B, Branchen-AGB, Redlining, Klauselrisiko und rechtssichere Entwurfsworkflows."
+ },
+ {
+  "name": "agb-werkstatt",
+  "source": "agb-werkstatt",
+  "version": "445.36.9",
+  "description": "AGB fuer Shop, Werkstatt, Handel, Banken und Darlehen entwerfen und pruefen. Zehn Fachskills und ein Hauptskill verbinden aktuelle Quellen, Interessenlage, vollstaendige Klauseln und konkrete Einfuehrung."
+ },
+ {
+  "name": "aktenanleger",
+  "source": "aktenanleger",
+  "version": "445.36.10",
+  "description": "Bereitet Aktenanlagen in Anwaltskanzlei, Anwaltsnotariat und Nurnotariat vor. Ordnet Eingangspost, Beteiligte, Auftrag, Fristen, Vorbefassung und getrennte Zugriffsrechte zu."
+ },
+ {
+  "name": "aktenaufbereiter-strafrecht",
+  "source": "aktenaufbereiter-strafrecht",
+  "version": "445.36.9",
+  "description": "Aktenaufbereiter für die Strafverteidigung. Sechs Excel-fähige Übersichten — Aktenvorblatt; Personenverzeichnis; Tatkomplexe; Beziehungen; Chronologie; Fristen. Fortlaufend ergaenzbar. Erkennt Luecken und Widersprueche. Kein Ersatz für Aktenlektuere."
+ },
+ {
+  "name": "aktenauszug-gerichtsverfahren",
+  "source": "aktenauszug-gerichtsverfahren",
+  "version": "445.36.9",
+  "description": "Strukturierter Aktenauszug für deutsche Gerichtsverfahren: Verfahrensidentifikation Einleitungssatz Verfahrenszusammenfassung Sachverhaltschronologie Verfahrensgeschichte tabellarische Gegenüberstellung der Parteivortraege Beweismittel und Rechtsargumente für schnelle Einarbeitung in Akten."
+ },
+ {
+  "name": "aktienrecht-hauptversammlung-ag-se",
+  "source": "aktienrecht-hauptversammlung-ag-se",
+  "version": "445.36.9",
+  "description": "Hauptversammlungs-Vorbereiter, Leitfaden-Ersteller und Durchführungsplugin für kleine AG, normale AG, börsennotierte AG und SE: Einberufung, Tagesordnung, virtuelle HV, Q&A, Abstimmung, Niederschrift, Anfechtungsrisiko und Post-HV."
+ },
+ {
+  "name": "allgemeines-notariat",
+  "source": "allgemeines-notariat",
+  "version": "1.0.0",
+  "description": "Amtsgeschäfte deutscher Notarinnen und Notare von der ersten Anfrage bis zum Vollzug. Zehn Skills für Grundstücke, Nachfolge, Vorsorge, Erbausschlagung, Vereinsregister und GmbH-Anteile."
+ },
+ {
+  "name": "anlagen-zu-schriftsaetzen",
+  "source": "anlagen-zu-schriftsaetzen",
+  "version": "445.36.9",
+  "description": "Gerichtsprozess-Dokumentenproduktion bis zur beA-fertigen Versandmappe: liest Schriftsatz und Anlagenordner, fuehrt K/B/AST/AG fort, konvertiert und stempelt jede PDF-Seite, prueft ERVV, Signatur, Dateinamen, Empfaenger und Eingang und liefert Verzeichnis, Manifest und Freigabevermerk."
+ },
+ {
+  "name": "antidiskriminierung-agg",
+  "source": "antidiskriminierung-agg",
+  "version": "445.36.9",
+  "description": "Antidiskriminierung nach dem AGG: Bewerbungen, Arbeitsbedingungen, Beschwerden, Wohnraum und Dienstleistungen prüfen. Zehn Workflows verbinden Fristen, Indizien, Rechtfertigung und konkrete Schreiben mit kultursensibler Sachverhaltsaufnahme."
+ },
+ {
+  "name": "anwaltschaft-generell",
+  "source": "anwaltschaft-generell",
+  "version": "445.36.9",
+  "description": "Anwaltschaft - Mandate im Alltag: zehn Skills fuer wirtschaftsrechtliche Dokumentarbeit vom belegten Aktenstand ueber Ansprueche, Vertraege, Arbeit und Datenschutz bis zum Schreiben, Vergleich oder Schriftsatz."
+ },
+ {
+  "name": "apothekenrecht",
+  "source": "apothekenrecht",
+  "version": "445.36.9",
+  "description": "Super-Plugin für Apothekenrecht: Betriebserlaubnis, ApBetrO, Versand, E-Rezept, BtM, Retaxation, Aufsicht und Compliance."
+ },
+ {
+  "name": "arbeitsrecht",
+  "source": "arbeitsrecht",
+  "version": "445.36.9",
+  "description": "Arbeitsrechtliche Workflows für Kündigung, Befristung, Urlaub, AGG, Aufhebungsvertrag, Betriebsrat, Arbeitszeit, Lohn und Expansion. Rechtsprechung wird nur mit Gericht, Datum, Aktenzeichen und verifizierbarer Quelle verwendet."
+ },
+ {
+  "name": "arbeitsrecht-kuendigungsschutzklagewerkstatt",
+  "source": "arbeitsrecht-kuendigungsschutzklagewerkstatt",
+  "version": "445.36.9",
+  "description": "Kuendigungsschutzmandate und Berufungen vom Zugang bis zum begruendeten Rechtsmittel: zehn Fachskills und ein Hauptskill fuer Fristen, Kuendigungsgruende, Sozialauswahl, Beweise, Weiterbeschaeftigung und Verguetung."
+ },
+ {
+  "name": "arbeitszeugnisgenerator",
+  "source": "arbeitszeugnisgenerator",
+  "version": "445.36.9",
+  "description": "Erstellt, prueft und berichtigt einfache, qualifizierte, Zwischen- und Ausbildungszeugnisse aus vorhandenen Unterlagen. Verknuepft Taetigkeitsbild, Tatsachenbelege, Beweislast, klare Formulierungen, Vergleich und Vollstreckung zu einem verwendbaren Arbeitsprodukt."
+ },
+ {
+  "name": "arbeitszeugnispruefer",
+  "source": "arbeitszeugnispruefer",
+  "version": "445.36.11",
+  "description": "Prüft Arbeitszeugnisse, vergleicht Fassungen und formuliert belegte Berichtigungen und Schreiben. Acht Arbeitswege verbinden Zeugnisanalyse und Rechtsprüfung mit Ausbildungs- und Führungsfällen, beiden Testaktenbeständen und einer vollständigen Fachbibliothek."
+ },
+ {
+  "name": "aufsichtsrat-ag-se-praxis",
+  "source": "aufsichtsrat-ag-se-praxis",
+  "version": "445.36.9",
+  "description": "Praxisplugin für Aufsichtsräte in AG und SE: Überwachung, Informationsrechte, Vorstand bestellen/abberufen, Vergütung, Ausschüsse, Protokoll, Business Judgment, Haftungsvermeidung, Börse, SE und Mitbestimmung."
+ },
+ {
+  "name": "aussenwirtschaft-zoll-sanktionen",
+  "source": "aussenwirtschaft-zoll-sanktionen",
+  "version": "445.36.9",
+  "description": "Freistehendes Plugin für Außenwirtschaft, Sanktionen, Zoll, Exportkontrolle, BAFA, TARIC, CBAM, Verbrauchsteuer, AWV, AML/KYC und Ermittlungen."
+ },
+ {
+  "name": "bank-rechtsabteilung",
+  "source": "bank-rechtsabteilung",
+  "version": "445.36.9",
+  "description": "Rechtsabteilung einer mittelgroßen deutschen Bank: Aufsicht, Kredit, Avale, Bürgschaft, Garantien, Trade Finance, ZAG/PSD2, PSD3/PSR-Vorschau, eWpG, MiCAR, Tokenisierung, BaFin, Vorstand, HV und Kanzleisteuerung."
+ },
+ {
+  "name": "barrierefreiheit-web-checker",
+  "source": "barrierefreiheit-web-checker",
+  "version": "445.36.9",
+  "description": "Web-Barrierefreiheits-Checker für BFSG, BFSGV, BITV 2.0, EN 301 549 und WCAG: Scope, Audit, Tastatur, Screenreader, Formulare, PDFs, Erklärung, Roadmap und Abnahme."
+ },
+ {
+  "name": "bautraegervertrag-pruefer",
+  "source": "bautraegervertrag-pruefer",
+  "version": "445.36.11",
+  "description": "Prüft Bauträgerverträge aus Sicht von Erwerbern, Bauträgern, GdWE und Verwaltung. Zehn Arbeitswege, zwei Fachbibliotheken und Testakten erschließen Bausoll, MaBV-Raten, Sicherheiten, Eigentum, Abnahme, Mängel und Verjährung."
+ },
+ {
+  "name": "bauunternehmer-einkauf",
+  "source": "bauunternehmer-einkauf",
+  "version": "445.36.9",
+  "description": "Arbeitswerkstatt für Projekt- und Zentraleinkauf im Bau: 14 Skills von KI-Einstieg, Aktenauswertung, Leistungsverzeichnis und Preisrecherche über GAEB, Angebotsvergleich und Verhandlung bis Vertrag, Lieferung und Nachtrag. Mit zehn erhaltenen Einkaufsakten."
+ },
+ {
+  "name": "bauvergabe-bieter",
+  "source": "bauvergabe/bauvergabe-bieter",
+  "version": "445.36.9",
+  "description": "Bauvergabe Bieter für öffentliche Bauaufträge mit zehn Fachskills und einem Hauptskill vom konkreten Auftrag zum vollständigen Arbeitsergebnis."
+ },
+ {
+  "name": "bauvergabe-nachtragsmanagement",
+  "source": "bauvergabe/bauvergabe-nachtragsmanagement",
+  "version": "445.36.9",
+  "description": "Zehn Fachskills und ein Hauptskill für Auftragnehmer nach dem Zuschlag: Nachtragsgrund, Preise, Bauzeit, Abrechnung, Sicherung und getrennte Prüfung öffentlicher Auftragsänderungen."
+ },
+ {
+  "name": "bauvergabe-rechtsschutz",
+  "source": "bauvergabe/bauvergabe-rechtsschutz",
+  "version": "445.36.9",
+  "description": "Bauvergabe Rechtsschutz für öffentliche Bauaufträge mit zehn Fachskills und einem Hauptskill vom konkreten Auftrag zum vollständigen Arbeitsergebnis."
+ },
+ {
+  "name": "bauvergabe-unterlagen",
+  "source": "bauvergabe/bauvergabe-unterlagen",
+  "version": "445.36.9",
+  "description": "Zehn Fachskills und ein Hauptskill zur Erstellung von Bauvergabeunterlagen. Eigenständige Bauprüfung nach VOB/A mit Quellen und präzisen Fachschnittstellen."
+ },
+ {
+  "name": "bauvergabe-verfahren",
+  "source": "bauvergabe/bauvergabe-verfahren",
+  "version": "445.36.9",
+  "description": "Zehn Fachskills und ein Hauptskill zur Führung eines Bauvergabeverfahrens. Eigenständige Bauprüfung nach VOB/A mit Quellen und präzisen Fachschnittstellen."
+ },
+ {
+  "name": "bauwirtschaft",
+  "source": "bauwirtschaft",
+  "version": "445.36.9",
+  "description": "29 Arbeitsabläufe für Bauherren, Projektentwicklung, Bauleitung und kaufmännische Teams: neun eigene HOAI-Phasen für Gebäude und Innenräume sowie Projektsteuerung, Vergabe, Bauausführung und Buchhaltung."
+ },
+ {
+  "name": "bauwirtschaft-anfaenger",
+  "source": "bauwirtschaft-rundum/bauwirtschaft-anfaenger",
+  "version": "445.36.9",
+  "description": "Acht Skills für den Einstieg am Bau: Begehung, LV-Abgleich, Bieterfragen, Behinderungsanzeige und Baugrundgutachten. Mit sicheren Projektquellen und einem eigenen prüfbaren Bau-Baustein."
+ },
+ {
+  "name": "bauwirtschaft-fortgeschrittene",
+  "source": "bauwirtschaft-rundum/bauwirtschaft-fortgeschrittene",
+  "version": "445.36.9",
+  "description": "Acht Skills für fortgeschrittene Baupraxis: Rechnungen, VgV-Bewerbungen, Angebote, Bauzeit-Claims, Nachträge, Planänderungen und geprüfte Bürostandards mit begrenzten Dateizugriffen und menschlicher Freigabe."
+ },
+ {
+  "name": "bav-strategie-konzern",
+  "source": "bav-strategie-konzern",
+  "version": "445.36.9",
+  "description": "Betriebliche Altersversorgung im Konzern: Versorgungsordnungen und Besitzstände prüfen; Harmonisierung, Carve-out, CTA, Rentnergesellschaft und Pensionskassenkürzung anhand belegter Unterlagen gestalten."
+ },
+ {
+  "name": "bea-versand",
+  "source": "bea-versand",
+  "version": "445.36.9",
+  "description": "Ein Skill für die beA-Versandvorbereitung beliebiger Dokumente: Anlagen aus Inhalt und Kontext zuordnen, PDF-Kopien erzeugen, erste Anlagenseiten stempeln und Dateien passend benennen. Mit einem Werkstatt-Prompt und der Modefuchs-Testakte."
+ },
+ {
+  "name": "beamtenrecht",
+  "source": "beamtenrecht",
+  "version": "445.36.9",
+  "description": "Beamtenrecht für Bund, Länder und Richterdienst: Status, Laufbahn, Besoldung, Versorgung, Konkurrentenstreit, Disziplinarrecht, Dienstunfähigkeit, Richterlaufbahn, Landesrecht und verständliche Mandatsführung."
+ },
+ {
+  "name": "beratungshilfe-prozesskostenhilfe",
+  "source": "beratungshilfe-prozesskostenhilfe",
+  "version": "1.0.1",
+  "description": "Beratungshilfe, Prozess- und Verfahrenskostenhilfe für Rechtsuchende, Kanzleien, Beratungsstellen und Gerichte: Antrag, Bedürftigkeit, Rechtsbehelfe bis zur Anhörungsrüge, Vergütung und Kosten. Siebzehn Skills mit geprüften, frei zugänglichen Quellen."
+ },
+ {
+  "name": "bereicherungs-und-anfechtungsrecht-pruefer",
+  "source": "bereicherungs-und-anfechtungsrecht-pruefer",
+  "version": "445.36.9",
+  "description": "Mechanisches Durchprüfen von Bereicherungsrecht §§ 812 ff. BGB, AnfG und Insolvenzanfechtung §§ 129-147 InsO. Mit KI-Screening von Schuldnerakten, § 135 Gesellschafterdarlehen, Bargeschäft § 142 und Verteidigung des Anfechtungsgegners. Keine Rechtsberatung."
+ },
+ {
+  "name": "berichtspflichten-erlediger",
+  "source": "berichtspflichten-erlediger",
+  "version": "445.36.9",
+  "description": "Berichtspflichten-Erlediger für mittelständische Unternehmen: amtliche Statistik, Portale, Umwelt-, Produkt-, Steuer-, Sozial-, Lieferketten-, Datenschutz- und Aufsichtsmeldungen mit Fristenboard, Datenquellen, Plausibilitätscheck und Behördenkommunikation."
+ },
+ {
+  "name": "berliner-asog-polizeirecht",
+  "source": "berliner-asog-polizeirecht",
+  "version": "445.36.9",
+  "description": "Berliner Polizei- und Ordnungsrecht aus Betroffenensicht: Gefahrenabwehr, Identitätskontrolle, Platzverweis, Gewahrsam, Durchsuchung, Sicherstellung, Polizeidaten, Vollstreckung und Rechtsschutz. Zehn Fachskills und ein Hauptskill."
+ },
+ {
+  "name": "berliner-gewerbeaufsicht-betrieb",
+  "source": "berliner-gewerbeaufsicht-betrieb",
+  "version": "445.36.9",
+  "description": "Berliner Gewerbeaufsicht aus Betreiber- und Beratungssicht: Restaurant, Späti und radiologischer Betrieb. Zehn Fachskills und ein Hauptskill für Anzeigen, Erlaubnisse, Hygiene, Kontrolle, Arbeitsschutz, Strahlenschutz und konkrete Behördenantworten."
+ },
+ {
+  "name": "berliner-hochschulrecht-professoren",
+  "source": "berliner-hochschulrecht-professoren",
+  "version": "445.36.9",
+  "description": "Berliner Hochschulrecht aus Sicht von Professorinnen und Professoren: Berufung, Zusagen, Status, Forschungsfreiheit, Ausstattung, Lehre, Gremien, Drittmittel, Nachwuchs und Rechtsschutz. Zehn Fachskills und ein übergreifender Hauptproblem-Skill."
+ },
+ {
+  "name": "berliner-schulrecht-eltern-schueler",
+  "source": "berliner-schulrecht-eltern-schueler",
+  "version": "445.36.9",
+  "description": "Berliner Kita- und Schulrecht ausschließlich aus Eltern- und Schülersicht. Zehn Fachskills und ein Hauptskill führen Aufnahme, Schulwechsel, Bewertung, Förderung, Betreuung und Rechtsschutz bis zum ausformulierten Ergebnis."
+ },
+ {
+  "name": "berliner-versammlungsrecht",
+  "source": "berliner-versammlungsrecht",
+  "version": "445.36.9",
+  "description": "Berliner Versammlungsrecht für Veranstaltende und Teilnehmende: Anzeige, Kooperation, Route, Auflagen, Gegenversammlung, Protestcamp, Leitung, Polizeimaßnahmen und Rechtsschutz. Zehn Fachskills und ein Hauptskill."
+ },
+ {
+  "name": "berufsgerichtliche-verfahren-freie-berufe",
+  "source": "berufsgerichtliche-verfahren-freie-berufe",
+  "version": "445.36.9",
+  "description": "Plugin für anwaltsgerichtliche und berufsgerichtliche Verfahren gegen Anwälte, Patentanwälte, Steuerberater, Wirtschaftsprüfer und Notare: Kammeraufsicht, Rüge, Disziplinarverfahren, Zulassung, Vermögensverfall, beA, Werbung, Sachlichkeit und Rechtsmittel."
+ },
+ {
+  "name": "berufsrecht-anwaelte",
+  "source": "berufsrecht-anwaelte",
+  "version": "445.36.9",
+  "description": "Plugin für anwaltliches Berufsrecht: BRAO, BORA, FAO, beA, Kanzleisitz, Werbung, Interessenkollision, Verschwiegenheit, KI-/Cloud-Outsourcing, Schatten-KI, Berufsausübungsgesellschaft, Gebühren, Kammeraufsicht und anwaltsgerichtliche Risiken."
+ },
+ {
+  "name": "berufsrecht-ki-vertragspruefung",
+  "source": "berufsrecht-ki-vertragspruefung",
+  "version": "445.36.9",
+  "description": "Berufsrechtliche und strafrechtliche Vorprüfung von Verträgen mit Legal-AI-Anbietern: § 43e BRAO, § 203 StGB, Consumer-Tool-Abgrenzung, No-Training, Telemetrie, Drittstaat, KI-VO-Rollen, Art.-50-Transparenz, Schatten-KI und Klauselvorschläge."
+ },
+ {
+  "name": "berufsrecht-notare",
+  "source": "berufsrecht-notare",
+  "version": "445.36.9",
+  "description": "Plugin für Notarrecht: BNotO, BeurkG, DONot, Dienstaufsicht, Urkundspflichten, Neutralität, Verwahrung, Amtspflichten, Vertreter/Verwalter, Disziplinarverfahren und notarielle Berufspraxis."
+ },
+ {
+  "name": "berufsrecht-patentanwaelte",
+  "source": "berufsrecht-patentanwaelte",
+  "version": "445.36.9",
+  "description": "Plugin für Patentanwaltsrecht: PAO, Patentanwaltskammer, Vertretungsbefugnis, Schutzrechtsmandate, Verschwiegenheit, Interessenkollision, Werbung, Berufsausübungsgesellschaft und berufsgerichtliche Risiken."
+ },
+ {
+  "name": "berufsrecht-steuerberater",
+  "source": "berufsrecht-steuerberater",
+  "version": "445.36.9",
+  "description": "Plugin für Steuerberaterrecht: StBerG, BOStB, Steuerberaterkammer, Vorbehaltsaufgaben, Werbung, Verschwiegenheit, Gebühren, Geldwäsche, Berufsgericht, Berufsausübungsgesellschaft und Haftungsprävention."
+ },
+ {
+  "name": "berufsrecht-wirtschaftspruefer",
+  "source": "berufsrecht-wirtschaftspruefer",
+  "version": "445.36.9",
+  "description": "Plugin für Wirtschaftsprüferrecht: WPO, Berufssatzung, WPK, APAS, Unabhängigkeit, Qualitätskontrolle, Abschlussprüfung, Bestätigungsvermerk, PIE, Berufsaufsicht und berufsgerichtliche Risiken."
+ },
+ {
+  "name": "betaeubungsmittelrecht",
+  "source": "betaeubungsmittelrecht",
+  "version": "445.36.9",
+  "description": "Betäubungsmittelrecht-Plugin für BtMG, BtMVV, KCanG/MedCanG-Schnittstellen, Strafverfahren, Therapie, ärztliche Praxis, Apotheken und Compliance."
+ },
+ {
+  "name": "betreuungsrecht",
+  "source": "betreuungsrecht",
+  "version": "445.36.9",
+  "description": "Betreuungsrechtliche Skills für ehrenamtliche Familienbetreuer, Berufs- und Vereinsbetreuer: Kaltstart, Scan-Akte, Kalender, Gerichtskommunikation, Jahresbericht, Vermögensverzeichnis, Genehmigungspflichten, Wunschermittlung, Kontoanalyse und Schutzplan nach BtOG und BGB."
+ },
+ {
+  "name": "betriebskosten-hausverwaltung",
+  "source": "betriebskosten-hausverwaltung",
+  "version": "445.36.9",
+  "description": "Betriebskosten fuer Mietshaus und vermietete Eigentumswohnung: zehn Skills von Belegen, Kostenabgrenzung und Heizkosten bis zur nachrechenbaren Abrechnung oder zum Antwortbrief."
+ },
+ {
+  "name": "betriebsvereinbarungen",
+  "source": "betriebsvereinbarungen",
+  "version": "1.0.0",
+  "description": "Betriebsvereinbarungen für Arbeitgeber und Betriebsrat entwerfen, verhandeln und durchführen. Mit Tarif- und Zuständigkeitsprüfung, Sachverständigenauftrag, Beschäftigtendatenschutz und einer Arbeitsakte zu Microsoft 365 Copilot."
+ },
+ {
+  "name": "bgb-at-pruefer",
+  "source": "bgb-at-pruefer",
+  "version": "445.36.9",
+  "description": "Großes Prüfplugin zum BGB Allgemeiner Teil: Vertragsschluss, Willenserklärung, Zugang, Geschäftsfähigkeit, Form, qES, beA, Anfechtung, Stellvertretung, Fristen, Verjährung und Routing für digitale Elemente, Update- und Reparaturrecht."
+ },
+ {
+  "name": "bgb-bt-pruefer",
+  "source": "bgb-bt-pruefer",
+  "version": "445.36.9",
+  "description": "Großer BGB-BT-Prüfer für Schuldrecht Besonderer Teil: Kauf einschließlich Verbrauchsgüterkauf, Waren mit digitalen Elementen, Updatepflichten und Right-to-Repair-Schnittstellen, außerdem Miete, Werk, Bürgschaft, GoA, Bereicherung, Delikt und Rückabwicklung."
+ },
+ {
+  "name": "bieter-unternehmen",
+  "source": "vergaberecht-werkstatt/bieter-unternehmen",
+  "version": "445.36.19",
+  "description": "Bieter legen Vergabeunterlagen, Unternehmensdaten oder Portalexport ab und starten ohne Skillwahl. Das Plugin sichert Fristen, Nachweise, Qualitätsvorsprung, Angebotsfreeze, Upload, Rüge, VK und OLG."
+ },
+ {
+  "name": "buerokratieversteher-entbuerokratisierer",
+  "source": "buerokratieversteher-entbuerokratisierer",
+  "version": "445.36.9",
+  "description": "Allgemeiner Bürokratieversteher und Entbürokratisierer für Laien, Menschen mit Deutsch als Zweitsprache und alle, die Bescheide, Anträge, Vorladungen, Behördenbriefe, Jugendamt-, Schul-, Bau-, Sozial-, Familien- oder Kommunalverfahren verstehen und vorsichtig bearbeiten wollen."
+ },
+ {
+  "name": "bundesnetzagentur-verfahren",
+  "source": "bundesnetzagentur-verfahren",
+  "version": "445.36.9",
+  "description": "Großes Regulierungs-Plugin für anwaltliche Arbeit mit der Bundesnetzagentur in Energie, Telekommunikation, Post, Eisenbahn und Digital Services."
+ },
+ {
+  "name": "bundeswehrrecht-wehrrecht",
+  "source": "bundeswehrrecht-wehrrecht",
+  "version": "445.36.9",
+  "description": "Super-Plugin für Soldatenrecht, Wehrbeschwerde, Disziplinarrecht, Wehrpflicht, Reservisten, Versorgung und Bundeswehrverwaltung."
+ },
+ {
+  "name": "commercial-courts-deutschland",
+  "source": "commercial-courts-deutschland",
+  "version": "445.36.9",
+  "description": "Commercial-Courts-Plugin für englischsprachige Wirtschaftsverfahren in Deutschland: Zuständigkeit, Wahlklauseln, Klage, Case Management, Beweis, Geheimnisschutz, Wortprotokoll/Transcript, Rechtsmittel, BGH, Kosten, Vollstreckung und bilingualer Schriftsatz-/Hearing-Workflow."
+ },
+ {
+  "name": "common-law-kompass",
+  "source": "common-law-kompass",
+  "version": "445.36.9",
+  "description": "Freistehendes Common-Law-Plugin für deutsche Wirtschaftsjuristen: UK/US-False-Friends, Vertragsbegriffe, Consideration, Suretyship, Indemnity, UCC, Precedent, Discovery und bilinguale Drafting-Reviews."
+ },
+ {
+  "name": "compliance-abteilung-grosskonzern",
+  "source": "compliance-abteilung-grosskonzern",
+  "version": "445.36.9",
+  "description": "Interne Rechts- und Compliance-Abteilung im Industriekonzern: KI-Einsatz, Richtlinien, Meldungen, Untersuchungen, Geschäftspartner, Konzernkontrollen und Organvorlagen fallbezogen bearbeiten."
+ },
+ {
+  "name": "corporate-contract-law",
+  "source": "corporate-contract-law",
+  "version": "445.36.9",
+  "description": "Corporate Contract Law - Wirtschaftsvertraege: zwanzig Skills fuer deutsche B2B-Vertragsgestaltung vom Geschaeftsauftrag ueber den vollstaendigen Vertrag und die Verhandlung bis zum unterschriftsreifen Entwurf."
+ },
+ {
+  "name": "corporate-kanzlei",
+  "source": "corporate-kanzlei",
+  "version": "445.36.9",
+  "description": "Corporate-Kanzlei-Plugin: Deal-Kommandocenter, Datenraum, Due Diligence, SPA/APA, Umwandlung, StaRUG, Insolvenzplan, W&I, Signing/Closing, PMI."
+ },
+ {
+  "name": "datenbankrecht",
+  "source": "datenbankrecht",
+  "version": "445.36.9",
+  "description": "Großes Plugin zum deutschen und europäischen Datenbankrecht: UrhG §§ 87a ff., Datenbankrichtlinie, Investitionsschutz, automatisiertes Auslesen, API, Training digitaler Systeme, Vertrags- und Plattformkonflikte."
+ },
+ {
+  "name": "datenschutz-sanktionsverfahren-verteidigung",
+  "source": "datenschutz-sanktionsverfahren-verteidigung",
+  "version": "445.36.9",
+  "description": "Spezialplugin für Vertretung und Verteidigung in datenschutzrechtlichen Sanktionsverfahren: DSGVO-Bußgeld, OWiG/StPO, Art.-58-Anordnung, Verwaltungsgericht, Aufsichtsbehördenkommunikation, EuGH/EDPB und Behördenstrategie."
+ },
+ {
+  "name": "datenschutzrecht",
+  "source": "datenschutzrecht",
+  "version": "445.36.9",
+  "description": "DSGVO/BDSG/TDDDG – PIA/DPIA, AVV-Review, Auskunft Art. 15, Datenpanne Art. 33/34, Drittlandstransfer Art. 44 ff. inkl. US-Transfer, DPF, SCC, TIA, Behördenpaket und Brückenskills zur Sanktionsverteidigung."
+ },
+ {
+  "name": "denkmalschutzrecht",
+  "source": "denkmalschutzrecht",
+  "version": "445.36.9",
+  "description": "Denkmalschutzrecht in Deutschland: Art. 14 und Art. 70 GG als bundesstaatlicher Rahmen plus alle sechzehn Landesgesetze. Skills für Eintragung Erlaubnis Bußgeld steuerliche Förderung nach Paragraf 7i EStG und Welterbestätten — länderübergreifende Grundlagen und Landesrecht klar getrennt."
+ },
+ {
+  "name": "designrecht-geschmacksmusterrecht",
+  "source": "designrecht-geschmacksmusterrecht",
+  "version": "445.36.9",
+  "description": "Eigenständiges Plugin für deutsches und europäisches Designrecht: DesignG, EU-Design, DPMA, EUIPO, WIPO-Hague, Neuheit, Eigenart, Anmeldung, Nichtigkeit, Verletzung, Eilrechtsschutz, Zoll, Plattformen und Designverträge."
+ },
+ {
+  "name": "deutsche-rechtsgeschichte",
+  "source": "deutsche-rechtsgeschichte",
+  "version": "445.36.9",
+  "description": "Mega-Plugin zur deutschen Rechtsgeschichte: Epochen, Quellenkritik, Rezeption, Reichsrecht, BGB, Weimar, NS-Unrecht, DDR/BRD und rechtsgeschichtliche Argumentation."
+ },
+ {
+  "name": "dfg-foerderantrag",
+  "source": "dfg-foerderantrag",
+  "version": "445.36.9",
+  "description": "DFG-Förderantragssteller für Sachbeihilfe, adaptive Anfänger-/Profi-Führung, kleine schnelle Anträge, große Koselleck-Strategien, elan-Formalia, Finanzplan, Reviewer-Red-Team, Forschungsdaten, KI-/Ethik-Check und Wiedereinreichung."
+ },
+ {
+  "name": "diesel-schadensersatz",
+  "source": "diesel-schadensersatz",
+  "version": "445.36.9",
+  "description": "Schadensersatz in Dieselfällen prüfen und durchsetzen. Acht Skills und die zugehörigen Fachmodule führen von der Beweisprüfung über Klage und Replik bis zum beA-Versand und zur Vollstreckung. Ein Fünfjahreskorpus, eine Rechtsstandsübersicht und neun Testakten unterstützen die Bearbeitung."
+ },
+ {
+  "name": "dsa-dma-digitalregulierung",
+  "source": "dsa-dma-digitalregulierung",
+  "version": "445.36.9",
+  "description": "Digitalregulierung der EU: DSA (VO 2022/2065) und DMA (VO 2022/1925) plus Data Act DGA AI Act NIS-2 DORA CRA eIDAS 2.0 DDG P2B-VO und § 19a GWB. Gatekeeper-Schwellen VLOP-Einordnung Risikobewertung Art. 34 Forschungsdatenzugang Art. 40 Account-Sperre Art. 20-23 Zustellung Art. 13 DSA Klagewege."
+ },
+ {
+  "name": "due-diligence",
+  "source": "due-diligence",
+  "version": "445.36.9",
+  "description": "Due Diligence für Käufer, Investoren und Verkäufer: Unternehmen, Beteiligungen, Personal, Bilanz, Verträge und Kreditportfolios belegt prüfen und Befunde in Kaufpreis, Vertragsregelungen und Vollzugsbedingungen übersetzen."
+ },
+ {
+  "name": "e-rechnung-werkstatt",
+  "source": "e-rechnung-werkstatt",
+  "version": "445.36.9",
+  "description": "E-Rechnungen aus Word PDF Scans Tabellen E-Mails und Rechnungsdaten erstellen: ZUGFeRD mit eingebettetem XML und XRechnung. Pflichtangaben Belegabgleich Steuerlogik Formatprüfung und tatsächliche Dateiausgabe."
+ },
+ {
+  "name": "ecommerce-recht",
+  "source": "ecommerce-recht",
+  "version": "445.36.9",
+  "description": "Super-Plugin für Online-Shops, Plattformen, Marktplätze und digitale Verbraucherprozesse."
+ },
+ {
+  "name": "eigenbedarfskuendigungschecker",
+  "source": "eigenbedarfskuendigungschecker",
+  "version": "445.36.9",
+  "description": "Eigenbedarfskuendigungen fuer Mieter und Vermieter pruefen: Bedarfsperson, Nutzungswunsch, Form, Fristen, Umwandlungsschutz und Haertewiderspruch. Zehn Skills fuehren zu begruendeten Schreiben und tragfaehigen Vereinbarungen; mit zwei vollstaendigen Fallakten."
+ },
+ {
+  "name": "einfache-leichte-sprache-jura",
+  "source": "einfache-leichte-sprache-jura",
+  "version": "445.36.9",
+  "description": "Juristische Texte in Einfache Sprache oder Leichte Sprache übertragen: experimentelle Standard-Annäherung, Zielgruppe klären, Rechtsinhalt sichern und Qualitätsgate nutzen."
+ },
+ {
+  "name": "einigungsvertrag-vermoegensrecht",
+  "source": "einigungsvertrag-vermoegensrecht",
+  "version": "445.36.9",
+  "description": "Einigungsvertrag-Plugin für DDR/BRD-Übergangsrecht, Volksvermögen, Parteivermögen, Treuhand, Bodenreform, Mauergrundstücke, VermG und Restitution."
+ },
+ {
+  "name": "email-umformulierer-berufsrecht",
+  "source": "email-umformulierer-berufsrecht",
+  "version": "445.36.9",
+  "description": "Formuliert unfreundliche, emotionale oder unsachliche E-Mails in hoefliche, sachliche und berufsrechtskonform formulierte Texte um. Fokus auf BRAO/BORA-Konformität, mit Varianten für Steuerberater, Notare und allgemeine berufliche Korrespondenz."
+ },
+ {
+  "name": "energierecht",
+  "source": "energierecht",
+  "version": "445.36.9",
+  "description": "Freistehendes Energierecht-Plugin für Stadtwerke, Versorger, Wärme, Netze, Vertrieb, Industrie, EEG, KWKG, Verfahren, Transaktionen und Projektfinanzierung."
+ },
+ {
+  "name": "enteignung-artikel-14",
+  "source": "enteignung-artikel-14",
+  "version": "445.36.9",
+  "description": "Grundstücksenteignung nach Artikel 14 GG und BauGB: Aktenaufnahme, Alternativen, Erwerbsverhandlungen, Beteiligte, Entschädigung, Anhörung, Besitzeinweisung, Beschlussvollzug und Baulandsachen."
+ },
+ {
+  "name": "erbbaurecht-praxis",
+  "source": "erbbaurecht-praxis",
+  "version": "445.36.9",
+  "description": "Praxisplugin für Erbbaurecht und Erbbaugrundbuch: Erbbaurechtsvertrag, Erbbauzins, Wertsicherung, Heimfall, Zustimmung, Belastung, Finanzierung, Veräußerung, Laufzeit, Entschädigung, Zwangsversteigerung, Rang und Grundbuchvollzug."
+ },
+ {
+  "name": "eu-sanktionspruefer",
+  "source": "eu-sanktionspruefer",
+  "version": "445.36.9",
+  "description": "EU-Sanktionen fuer Unternehmen und Kanzleien: Identitaet, Eigentum, Kontrolle, Finanzmittel, Waren, Leistungen, Ausnahmen, Meldungen und Rechtsschutz. Ein Hauptskill und neun Fachskills fuehren bis zum begruendeten Schreiben oder Antrag."
+ },
+ {
+  "name": "europaeisches-prozessrecht",
+  "source": "europaeisches-prozessrecht",
+  "version": "445.36.9",
+  "description": "Europaeisches Prozessrecht vor EuGH und EuG: Klagearten, Vorlage, e-Curia, Fristen, Rechtsschutz, Rechtsmittel, Intervention, Beweis, Kosten und Strategie."
+ },
+ {
+  "name": "europarecht-kompass",
+  "source": "europarecht-kompass",
+  "version": "445.36.9",
+  "description": "Freistehendes Europarecht-Plugin gegen deutsche Denkfehler: Vorrang, unmittelbare Wirkung, Richtlinien, Verordnungen, Charta, Grundfreiheiten, Beihilfen, Vorlageverfahren und EU-Drafting."
+ },
+ {
+  "name": "fachanwalt-agrarrecht",
+  "source": "fachanwalt-agrarrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Agrarrecht. Höferecht (HöfeO Anerbenrecht Länder) Landpachtrecht BGB §§ 581 ff. GAP EU-Direktzahlungen Cross-Compliance Düngeverordnung Pflanzenschutz Tierschutz Forstrecht. Schnittstelle Plugin fachanwalt-erbrecht."
+ },
+ {
+  "name": "fachanwalt-arbeitsrecht",
+  "source": "fachanwalt-arbeitsrecht",
+  "version": "445.36.9",
+  "description": "Fachanwalt-Arbeitsrecht nach FAO Paragraf 10: KSchG, BetrVG, TzBfG, AGG, EntgTranspG, Urlaub, Betriebsrat, Befristung und Vergleichspraxis. Rechtsprechung nur mit Datum, Aktenzeichen und verifizierter Quelle."
+ },
+ {
+  "name": "fachanwalt-bank-kapitalmarktrecht",
+  "source": "fachanwalt-bank-kapitalmarktrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Bank- und Kapitalmarktrecht. KWG ZAG WpHG WpIG MiFID-II MAR MiCAR Verbraucherkredit Bürgschaft Aval Bankgarantie Vermögensanlage Beratungshaftung. Schnittstellen Plugin gesellschaftsrecht regulatorisches-recht."
+ },
+ {
+  "name": "fachanwalt-bau-architektenrecht",
+  "source": "fachanwalt-bau-architektenrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Bau- und Architektenrecht. BGB Werkvertrag VOB-A VOB-B VOB-C HOAI Bauordnungsrecht. Bauvertrag Maengelhaftung Abnahme Vergaberecht. Schnittstellen Plugin fachanwalt-vergaberecht kanzlei-allgemein."
+ },
+ {
+  "name": "fachanwalt-erbrecht",
+  "source": "fachanwalt-erbrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Erbrecht. BGB Erbrecht §§ 1922 ff. Pflichtteil Testament Erbschein Erbauseinandersetzung Erbschaftsteuer EU-ErbVO. Schnittstellen Plugin steuerrecht-anwalt-und-berater kanzlei-allgemein."
+ },
+ {
+  "name": "fachanwalt-familienrecht",
+  "source": "fachanwalt-familienrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Familienrecht. Orientierung Normen Mandate Fristen Literatur. Familiengericht FamFG Scheidung Sorge Umgang Unterhalt Zugewinn Ehevertrag eingetragene Lebenspartnerschaft. Ergaenzend zum Plugin kanzlei-allgemein."
+ },
+ {
+  "name": "fachanwalt-gewerblicher-rechtsschutz",
+  "source": "fachanwalt-gewerblicher-rechtsschutz",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für gewerblichen Rechtsschutz nach FAO § 14k. MarkenG. DesignG. UWG. PatG GebrMG. UrhG-Bezuege. Markenanmeldung DPMA EUIPO. UWG-Abmahnung §§ 8 ff. UWG. Designverletzung. Einstweilige Verfügung Verletzungsklage Lizenzanaloger Schadensersatz."
+ },
+ {
+  "name": "fachanwalt-handels-gesellschaftsrecht",
+  "source": "fachanwalt-handels-gesellschaftsrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Handels- und Gesellschaftsrecht nach FAO § 14i. HGB. AktG. GmbHG. PartGG. UmwG. Geschäftsführerhaftung §§ 43 GmbHG 93 AktG. Gesellschafterstreit Beschlussanfechtung. Handelsvertreterausgleich § 89b HGB. MoPeG GbR seit 2024. Schnittstellen kanzlei-allgemein."
+ },
+ {
+  "name": "fachanwalt-insolvenz-sanierungsrecht",
+  "source": "fachanwalt-insolvenz-sanierungsrecht",
+  "version": "445.36.10",
+  "description": "Insolvenz- und Sanierungsmandate führen. Insolvenzgründe und Antragspflichten belegen, Gläubigeranträge vorbereiten, Verfahrenswege und Sanierungsinstrumente prüfen und den passenden Entwurf erstellen."
+ },
+ {
+  "name": "fachanwalt-internationales-wirtschaftsrecht",
+  "source": "fachanwalt-internationales-wirtschaftsrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Internationales Wirtschaftsrecht. CISG Bruessel Ia Rom I Rom II Schiedsverfahren ICC UNCITRAL Investitionsschutz ICSID WTO EU-Aussenhandel LkSG. Schnittstelle Plugin kanzlei-allgemein."
+ },
+ {
+  "name": "fachanwalt-it-recht",
+  "source": "fachanwalt-it-recht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Informationstechnologierecht. SaaS Software-Lizenz DSGVO BDSG TTDSG TKG NIS2 DDG DSA DMA EU-KI-VO Open-Source. Schnittstellen Plugin datenschutzrecht ki-governance kanzlei-allgemein."
+ },
+ {
+  "name": "fachanwalt-medizinrecht",
+  "source": "fachanwalt-medizinrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Medizinrecht. Arzthaftung §§ 630a ff. BGB Patientenrechte Vertragsarztrecht Berufsrecht Aerzte SGB V Krankenversicherung MPDG Apothekenrecht. Schnittstellen Plugin fachanwalt-sozialrecht und kanzlei-allgemein."
+ },
+ {
+  "name": "fachanwalt-miet-wohnungseigentumsrecht",
+  "source": "fachanwalt-miet-wohnungseigentumsrecht",
+  "version": "445.36.9",
+  "description": "Miet- und Wohnungseigentumsrecht für Wohnraum, Gewerberaum, Betriebskosten und Hausverwaltung: Verträge, Beschlüsse, Mängel, Beweise, Fristen und Rechtsschutz in zusammenhängenden Arbeitswegen bearbeiten."
+ },
+ {
+  "name": "fachanwalt-migrationsrecht",
+  "source": "fachanwalt-migrationsrecht",
+  "version": "445.36.9",
+  "description": "Aufenthalt, Blaue Karte EU, Fachkräfte, Asyl, Dublin und GEAS, Einbürgerung und Staatenbezüge prüfen. Nachweise, Fristen und passende Schreiben ausarbeiten; bei Bedarf verständlich oder spanisch erklären."
+ },
+ {
+  "name": "fachanwalt-sozialrecht",
+  "source": "fachanwalt-sozialrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Sozialrecht nach FAO § 11. SGB I-XII und Sozialgerichtsbarkeit SGG. Widerspruch § 84 SGG Klage § 87 SGG Eilantrag § 86b SGG. Buergergeld Erwerbsminderung GdB Pflegegrad Hilfsmittel Eingliederungshilfe. Bescheidanalyse Akteneinsicht PKH Fristenbuch."
+ },
+ {
+  "name": "fachanwalt-sportrecht",
+  "source": "fachanwalt-sportrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Sportrecht. Verbandsrecht (DFB FIFA UEFA IOC DOSB) CAS Schiedsverfahren Spielerverträge Doping WADA-Code NADA Sponsoring Persönlichkeitsrechte Veranstalterhaftung. Schnittstelle Plugin gesellschaftsrecht."
+ },
+ {
+  "name": "fachanwalt-strafrecht",
+  "source": "fachanwalt-strafrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt Strafrecht: StPO/StGB, Nebenstrafrecht, Verteidigung, Ermittlungsverfahren, HV, Revision, Nebenklage und Zeugenbeistand plus Strafprozess-Cockpit für Fristen, Aktenlog, U-Haft, Akteneinsicht, HV-Tagesmappe, Antragslog und Mandanteninstruktionen."
+ },
+ {
+  "name": "fachanwalt-transport-speditionsrecht",
+  "source": "fachanwalt-transport-speditionsrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Transport- und Speditionsrecht. HGB §§ 407 ff. Frachtvertrag §§ 453 ff. Spedition CMR COTIF Montrealer Übereinkommen Haager Visby Regeln ADSp. Schnittstelle Plugin kanzlei-allgemein."
+ },
+ {
+  "name": "fachanwalt-urheber-medienrecht",
+  "source": "fachanwalt-urheber-medienrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Urheber- und Medienrecht. UrhG UWG KUG Recht am eigenen Bild Presserecht Persönlichkeitsrecht Medienstaatsvertrag. Schnittstellen Plugin gewerblicher-rechtsschutz verlagsredaktion kanzlei-allgemein."
+ },
+ {
+  "name": "fachanwalt-vergaberecht",
+  "source": "fachanwalt-vergaberecht",
+  "version": "445.36.9",
+  "description": "Fachanwalt Vergaberecht als Vergabe-Workbench: GWB 97 ff., VgV, UVgO, SektVO, KonzVgV, VOB/A, Schwellenwerte, Vergabeakte, Rüge, vorgerichtliche Abhilfe, Nachprüfungsantrag, Vergabekammer-Sachverhalt, § 168-GWB-Abstellungsanträge, TED/eForms und Wettbewerbsregister."
+ },
+ {
+  "name": "fachanwalt-verkehrsrecht",
+  "source": "fachanwalt-verkehrsrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Verkehrsrecht. StVG StVO PflVG VVG-Bezuege. Verkehrsunfall Personen- und Sachschaden Bußgeld Fahrerlaubnis Verkehrsstrafrecht (§§ 315c 316 StGB). Schnittstelle Plugin kanzlei-allgemein."
+ },
+ {
+  "name": "fachanwalt-versicherungsrecht",
+  "source": "fachanwalt-versicherungsrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Versicherungsrecht. VVG VAG Berufsunfähigkeit private Krankenversicherung Lebens- und Rentenversicherung Sachversicherung Haftpflicht D-und-O. Schnittstelle Plugin kanzlei-allgemein."
+ },
+ {
+  "name": "fachanwalt-verwaltungsrecht",
+  "source": "fachanwalt-verwaltungsrecht",
+  "version": "445.36.9",
+  "description": "Plugin Fachanwalt für Verwaltungsrecht. VwGO VwVfG. Anfechtungs- und Verpflichtungsklage Eilrechtsschutz § 80 Abs 5 VwGO einstweilige Anordnung Normenkontrolle Polizei- und Ordnungsrecht. Schnittstelle Plugin kanzlei-allgemein."
+ },
+ {
+  "name": "factoring-recht",
+  "source": "factoring-recht",
+  "version": "445.36.9",
+  "description": "Super-Plugin für Factoring, Forderungskauf, Aufsichtsrecht, Vertragsgestaltung, Debitorenkommunikation, Insolvenz- und Sanierungsfragen."
+ },
+ {
+  "name": "fahrgastrechte",
+  "source": "fahrgastrechte",
+  "version": "445.36.9",
+  "description": "Fahrgastrechte im Eisenbahnverkehr nach VO (EU) 2021/782 und EVO 2023: Verspaetung/Ausfall einordnen, Entschaedigung berechnen (25/50 Prozent), Forderung an die DB, Widerspruch, Schlichtung und Klage zum AG. Katalog DB-Ablehnungsgründe."
+ },
+ {
+  "name": "fashion-law-moderecht",
+  "source": "fashion-law-moderecht",
+  "version": "445.36.9",
+  "description": "Praxisplugin Fashion Law/Moderecht für Modeunternehmen, Designer, Händler und Kanzleien: IP, Designs, Marken, Textilkennzeichnung, Produktsicherheit, Nachhaltigkeit, Lieferkette, Plattformen, E-Commerce, Vertrieb, Influencer und Krisen."
+ },
+ {
+  "name": "festlandchina-wirtschaftsverkehr",
+  "source": "festlandchina-wirtschaftsverkehr",
+  "version": "445.36.9",
+  "description": "Mega-Plugin für wirtschaftlichen Umgang mit Festlandchina: Fabrik, Import, Export, Investition, De-Risking, Lieferkette, IP, Daten, Exportkontrolle und politisches Risiko."
+ },
+ {
+  "name": "fluggastrechte",
+  "source": "fluggastrechte",
+  "version": "445.36.9",
+  "description": "Fluggastrechte selber geltend machen nach VO (EG) Nr. 261/2004. Tickets erfassen, Annullierung oder Verspaetung prüfen, außergewoehnliche Umstaende, Distanz, Ausgleich, Forderungsschreiben, Mahnung und Klage. Rechtsprechung nur nach Live-Verifikation."
+ },
+ {
+  "name": "forderungsmanagement-klagewerkstatt",
+  "source": "forderungsmanagement-klagewerkstatt",
+  "version": "445.36.9",
+  "description": "Klagewerkstatt für Forderungsmanagement mit Zuständigkeitsprüfung, Mahnvorlauf, Inkasso-Zahlungsklage und Anspruchs-Gatekeeper: Nur klare, fällige und belegte Forderungen werden zur Klage freigegeben."
+ },
+ {
+  "name": "forschungszulage-antragstellung",
+  "source": "forschungszulage-antragstellung",
+  "version": "445.36.9",
+  "description": "Forschungszulage-Antragstellung nach FZulG: adaptiver Fördercheck, BSFZ-Portaltexte mit Zeichenbudgets, Finanzamt-Antrag, FuE-Abgrenzung, Bemessungsgrundlage 2026, Auszahlung, Verlust-/Insolvenzlage, Dokumentation, Beihilfen, Einspruch und Mehrjahresroadmap."
+ },
+ {
+  "name": "fortbestehensprognose",
+  "source": "fortbestehensprognose",
+  "version": "445.36.9",
+  "description": "Fortbestehensprognose § 19 Abs. 2 InsO als Geschäftsführer-Selbstdokumentation. Bilanzstatus Annahmen Plausibilisierung Zwoelf-Monats-Liquidität. Sanierungsbausteine Patronatserklärung Comfortletter Rangrücktritt Stundung Forderungsverzicht. IDW S 11 StaRUG. Eskalation bei negativer Prognose."
+ },
+ {
+  "name": "franchiserecht-praxis",
+  "source": "franchiserecht-praxis",
+  "version": "445.36.9",
+  "description": "Wirtschaftsrechtliches Plugin für Franchise-Systeme: vorvertragliche Aufklärung, Handbuch, Gebühren, Gebietsschutz, Kartellrecht, Kündigung, Expansion, Streit und Insolvenz."
+ },
+ {
+  "name": "gebrauchsmusterrecht",
+  "source": "gebrauchsmusterrecht",
+  "version": "445.36.9",
+  "description": "Eigenständiges Plugin für deutsches Gebrauchsmusterrecht: GebrMG, DPMA-Anmeldung, Recherche nach § 7 GebrMG, Abzweigung, Neuheitsschonfrist, Verletzung, Löschung, BPatG-Beschwerde, Lizenz, FTO und Schnellschutz für technische Produkte."
+ },
+ {
+  "name": "geldwaeschebeauftragter",
+  "source": "geldwaeschebeauftragter",
+  "version": "445.36.10",
+  "description": "Geldwäschebeauftragte im Unternehmen, in Anwaltskanzlei und Notariat: zehn Fachabläufe und ein Hauptproblem-Skill für Organisation, KYC, Kontrolle, Immobilien, FIU, Vertraulichkeit, Aufsicht und Nachverfolgung."
+ },
+ {
+  "name": "geldwaeschepraevention-aml-kyc",
+  "source": "geldwaeschepraevention-aml-kyc",
+  "version": "445.36.10",
+  "description": "Geldwaeschepruefung in Kanzlei, Unternehmen und Notariat: 20 Fachablaeufe fuer Verpflichtetenstatus, KYC, UBO, Immobilienzahlungen, FIU-Meldung, Kontrollen und EU-Umstellung. Geltendes Recht 2026 und Pflichten ab 2027 bleiben getrennt."
+ },
+ {
+  "name": "gesellschafterstreit",
+  "source": "gesellschafterstreit",
+  "version": "445.36.9",
+  "description": "Gesellschafterstreit in GmbH und UG bearbeiten: Stimmverbote, Kapitalerhöhung, Geschäftsführer, Wettbewerb, Darlehen, Einziehung und Rechtsschutz mit belegt begründeten Anträgen und Vergleich."
+ },
+ {
+  "name": "gesellschaftervereinbarung",
+  "source": "gesellschaftervereinbarung",
+  "version": "445.36.9",
+  "description": "Gesellschaftervereinbarungen fuer GmbHs entwerfen, verhandeln und aendern. Zehn Fachskills und ein Hauptskill verbinden Kapital, Mitspracherechte, Anteilsverkauf, Gruenderbindung und notariellen Vollzug."
+ },
+ {
+  "name": "gesellschaftsgruender",
+  "source": "gesellschaftsgruender",
+  "version": "445.36.9",
+  "description": "Gruendungsassistent fuer deutsche Gesellschaften: Rechtsformwahl, Satzung, Notar, Handelsregister, Bank/KYC, Steuerstart, IP, Erlaubnisse, erste Vertraege, Budget und Streitpraevention."
+ },
+ {
+  "name": "gesellschaftsrecht",
+  "source": "gesellschaftsrecht",
+  "version": "445.36.9",
+  "description": "Gesellschaftsrecht fuer GmbH, AG und Personengesellschaften: Beschluesse, Gesellschafterliste, Satzung, Organhaftung, Streit, Kapitalerhaltung, Umwandlung, Register und Transaktionen."
+ },
+ {
+  "name": "gesellschaftsrecht-legal-english",
+  "source": "gesellschaftsrecht-legal-english",
+  "version": "445.36.9",
+  "description": "Didaktisches Gesellschaftsrecht — English Business Terms: Corporate Legal English für Big-Law-Anfaenger. Dealroom: Cap Table vs Gesellschafterliste; Term Sheet; SHA; Vesting; Drag/Tag; Liquidation Preference; Anti-Dilution; SPA; DD; Notar/HR; Multi-Format-Auswertung; Frankfurt-Startup-Akte."
+ },
+ {
+  "name": "gesellschaftsrechtliche-treuepflicht",
+  "source": "gesellschaftsrechtliche-treuepflicht",
+  "version": "445.36.9",
+  "description": "Großes Prüfplugin zur gesellschaftsrechtlichen Treuepflicht in GmbH, AG, SE, Personengesellschaft, Familiengesellschaft und Konzern: Stimmrecht, Minderheitenschutz, Gesellschafterliste, Einziehung, Ausschluss, Konkurrenz, Sanierung, Treuepflichtverletzung und Rechtsfolgen."
+ },
+ {
+  "name": "gewerblicher-rechtsschutz",
+  "source": "gewerblicher-rechtsschutz",
+  "version": "445.36.9",
+  "description": "Gewerblicher Rechtsschutz – DPMA/EUIPO-Markenrecherche und -anmeldung, Freedom-to-Operate, Patentscreening, UWG- und Urheberrechts-Abmahnung (Versand und Reaktion), Open-Source-Compliance, IP-Klausel-Review, Schutzrechts-Fristen."
+ },
+ {
+  "name": "gmbh-gesellschafterversammlung",
+  "source": "gmbh-gesellschafterversammlung",
+  "version": "445.36.9",
+  "description": "Gesellschafterversammlungen für GmbH und UG: fünf Fachskills plus Hauptproblem-Skill für Unterlagen, Einladung, Nachträge, Stimmen, Leitfaden, Protokoll und Vollzug. Mit eigenständiger Werkstatt, Mini-Prompt und exaktem Stimmenprüfer."
+ },
+ {
+  "name": "goae-gebuehrenordnung-aerzte",
+  "source": "goae-gebuehrenordnung-aerzte",
+  "version": "445.36.9",
+  "description": "Super-Plugin zur GOÄ: private Arztrechnungen prüfen, erstellen, begründen, beanstanden und prozessual verwerten."
+ },
+ {
+  "name": "grosskanzlei-corporate-ma",
+  "source": "grosskanzlei-corporate-ma",
+  "version": "445.36.9",
+  "description": "Corporate/M&A-Plugin fuer Kanzlei- und Inhouse-Praxis: Deal-Intake, Datenraum, Legal DD, SPA/APA, Kaufpreis, W&I, Regulatory, Signing, Closing, Integration, Board Papers und Spezial-Workflows."
+ },
+ {
+  "name": "grundbuchamt-assistent",
+  "source": "grundbuchamt-assistent",
+  "version": "445.36.9",
+  "description": "Grundbuchvorgänge von Einsicht und Urkundennachweis über Erbberichtigung, Rang und Briefaufgebot bis zur Zwischenverfügung und zum dokumentierten Vollzug. Zehn Fachskills und ein Hauptproblem-Skill mit klaren Notar- und Zugriffsgrenzen."
+ },
+ {
+  "name": "grundbuchamt-praxis",
+  "source": "grundbuchamt-praxis",
+  "version": "445.36.9",
+  "description": "Praxisplugin für Grundbuchamt, Grundbuchauszug und grundbuchtaugliche Nachweise: Abteilung I/II/III lesen, Bewilligung, Antrag, Auflassung, Rang, Zwischenverfügung, Beschwerde, Grundschuldbrief, Aufgebot, Dienstbarkeiten, Vormerkung, Vorkaufsrecht, Teilung und Vollzug."
+ },
+ {
+  "name": "grundsteuerrecht",
+  "source": "grundsteuerrecht",
+  "version": "445.36.9",
+  "description": "Grundsteuer von der Immobilie bis zum richtigen Rechtsbehelf: zehn Arbeitswege zu Lage, Landesmodell, Wert, Messbetrag, Hebesatz, Einspruch und Eilrechtsschutz mit nachrechenbaren Ergebnissen."
+ },
+ {
+  "name": "grundstuecksrecherche",
+  "source": "grundstuecksrecherche",
+  "version": "445.36.9",
+  "description": "Lokale App für Grundstücksrecherche in deutschen Städten: amtliche Quellen entdecken, NRW-Flurstücke verifiziert auswählen oder manuell erfassen und vier Auskunftsentwürfe als DOCX und ZIP vorbereiten. Kein automatischer Versand."
+ },
+ {
+  "name": "gvb-reinigungsvergabe",
+  "source": "gvb-reinigungsvergabe",
+  "version": "445.36.9",
+  "description": "Reinigungsvergaben im Berliner Nahverkehr: zehn aufeinander abgestimmte Skills fuer Bedarf, Leistungsverzeichnis, Vertrag, Bekanntmachung, Angebote, Ruegen, Wertung, Zuschlag und Nachpruefung."
+ },
+ {
+  "name": "handelsrecht-hgb",
+  "source": "handelsrecht-hgb",
+  "version": "445.36.9",
+  "description": "Reines HGB-Plugin für Handelsrecht: Kaufmann, Handelsregister, Firma, Prokura, Handlungsvollmacht, Handelsgeschäfte, Handelskauf, Handelsvertreter, Makler, Kommission, Fracht, Spedition, Lager, Handelsbücher sowie OHG/KG einschließlich MoPeG-Statuswechsel von GbR zu OHG."
+ },
+ {
+  "name": "handelsregister-assistent",
+  "source": "handelsregister-assistent",
+  "version": "445.36.9",
+  "description": "Handelsregister recherchieren und Registervorgänge vollziehen: Auszüge, Gesellschafterlisten, Auslandsvertretung, Organwechsel, Anmeldung, Zwischenverfügung und Datenschutz. Zehn Fachworkflows und ein Hauptproblem-Skill führen zu konkreten Dokumenten und nachgewiesenem Vollzugsstand."
+ },
+ {
+  "name": "handelsregister-praxis",
+  "source": "handelsregister-praxis",
+  "version": "445.36.9",
+  "description": "Praxisplugin für den Umgang mit dem Handelsregister: Anmeldung, Registergericht, Rechtspfleger, Registerrichter, Beanstandung, Zwischenverfügung, Beschwerde, Gesellschafterliste, Kapitalmaßnahmen, Firma, Vertretung, Prokura, Löschung, Insolvenzvermerk und registerfeste Nachweise."
+ },
+ {
+  "name": "handelsvertreterrecht",
+  "source": "handelsvertreterrecht",
+  "version": "445.36.9",
+  "description": "Handelsvertreterrecht nach HGB: Status, Provision, Buchauszug, Kündigung, Ausgleich § 89b, Wettbewerbsverbot § 90a und Vertriebsmodelle."
+ },
+ {
+  "name": "hausarbeitenmacher",
+  "source": "hausarbeitenmacher",
+  "version": "445.36.9",
+  "description": "Didaktisches Plugin für juristische Hausarbeiten und Seminararbeiten. Führt sokratisch durch Zivilrecht öffentliches Recht Strafrecht mit Ausfluegen in Europarecht und Rechtstheorie. Adressaten-Strategie ohne Schleimerei. Liefert keine fertigen Lösungen sondern führt zur eigenen Subsumtion."
+ },
+ {
+  "name": "haushaltsrecht-bho-bund-laender",
+  "source": "haushaltsrecht-bho-bund-laender",
+  "version": "445.36.9",
+  "description": "Großes Haushaltsrecht-Plugin für BHO, HGrG, Bundeshaushalt, Länderhaushalte, Titelanalyse, Umschichtung, Sondervermögen, Szenarien und Dashboard."
+ },
+ {
+  "name": "hinweisgeberschutz-compliance",
+  "source": "hinweisgeberschutz-compliance",
+  "version": "445.36.9",
+  "description": "Hinweisgeberschutzgesetz in der Praxis: interne/externe Meldestelle, NDA-Konflikte, Repressalien, Untersuchungen, Datenschutz und Governance."
+ },
+ {
+  "name": "hoai-leistungsphasen-praxis",
+  "source": "hoai-leistungsphasen-praxis",
+  "version": "445.36.9",
+  "description": "Großplugin für HOAI-Leistungsphasen 1 bis 9: Grundlagenermittlung, Vorplanung, Entwurf, Genehmigung, Ausführungsplanung, Vergabe, Bauüberwachung, Objektbetreuung, Honorar, Vertrag, Haftung, Nachträge und Bauprojektsteuerung."
+ },
+ {
+  "name": "hochschulrecht-laender",
+  "source": "hochschulrecht-laender",
+  "version": "445.36.9",
+  "description": "Hochschulrecht der Länder: Hochschulgesetze, Satzungen, Gremien, Zulassung, Exmatrikulation, Berufung, Drittmittel, Promotion und Aufsicht."
+ },
+ {
+  "name": "immobilienrechtspraxis",
+  "source": "immobilienrechtspraxis",
+  "version": "445.36.9",
+  "description": "Werkzeuge für immobilienrechtliche Rechtsabteilungen: musterbasierte Vertragserstellung mit Klauselschutz, Vertragsprüfung gegen Playbook, Grundbuchanalyse, Sachverhaltsermittlung, Mieteranfragen, Case Management und AVV-Prüfung. Rechtsprechung nur nach Live-Verifikation."
+ },
+ {
+  "name": "influencer-recht",
+  "source": "influencer-recht",
+  "version": "445.36.9",
+  "description": "Plugin für Influencer, Creator, Agenturen und Unternehmen: Werbekennzeichnung, Steuer, Umsatzsteuer, Sachleistungen, Plattformrecht, Medienrecht, Marken, Urheberrecht, Datenschutz und Verträge."
+ },
+ {
+  "name": "informationsfreiheit-presseauskunft",
+  "source": "informationsfreiheit-presseauskunft",
+  "version": "445.36.9",
+  "description": "IFG-, Transparenz-, UIG-, VIG- und Presseauskunfts-Plugin für Bund, Länder und Behörden: Antrag, Kosten, Fristen, Widerspruch, Klage und Tracking."
+ },
+ {
+  "name": "insiderrecht-compliance",
+  "source": "insiderrecht-compliance",
+  "version": "445.36.9",
+  "description": "Insiderrecht- und Marktmissbrauchs-Compliance nach MAR, WpHG und BaFin-Praxis: Insiderinformationen, Ad-hoc, Insiderlisten, Handelsverbote, Aufschub, Directors Dealings, Aufklärung und Verteidigung."
+ },
+ {
+  "name": "insolvenzanfechtung",
+  "source": "insolvenzanfechtung",
+  "version": "445.36.9",
+  "description": "Insolvenzanfechtung aus Verwalter- und Empfängersicht: Zahlungsketten, Deckung, Vorsatz, Drittleistungen, Gesellschafterfinanzierung, Bargeschäft und Rückgewähr belegt prüfen. Zehn Fachskills und ein Hauptskill führen zum ausformulierten Schreiben, Schriftsatz oder Vergleich."
+ },
+ {
+  "name": "insolvenzforderungen-checker",
+  "source": "insolvenzforderungen-checker",
+  "version": "445.36.10",
+  "description": "Insolvenzforderungen aus Gläubigersicht anmelden und verfolgen. Für die Insolvenzverwaltung Belege, Rang, Sicherheiten und Widersprüche prüfen, Tabellenvorschläge erstellen und Gläubigeranschreiben entwerfen."
+ },
+ {
+  "name": "insolvenzplan-starug-planwerkstatt",
+  "source": "insolvenzplan-starug-planwerkstatt",
+  "version": "445.36.9",
+  "description": "Freistehendes Plugin für Insolvenzplan und StaRUG-Restrukturierungsplan: Intake, Sanierungskonzept, Vergleichsrechnung, Gruppen, Klassen, darstellender und gestaltender Teil, Anlagen, Abstimmung, Cram-down, Minderheitenschutz, Gericht und Planvollzug."
+ },
+ {
+  "name": "insolvenzsachbearbeitung",
+  "source": "insolvenzsachbearbeitung",
+  "version": "445.36.9",
+  "description": "Insolvenzsachbearbeitung vom Beschluss bis zur Verteilung vorbereiten. Zehn Fachskills und ein Hauptskill verbinden Forderungen, Korrespondenz, Eigentum, Sicherheiten, Massebelege, Betrieb und Verbraucherinsolvenz mit belegten, ausformulierten Arbeitsprodukten."
+ },
+ {
+  "name": "insolvenzverwaltung",
+  "source": "insolvenzverwaltung",
+  "version": "445.36.9",
+  "description": "Freistehendes Insolvenzverwaltungs-Plugin aus Sicht von Insolvenzverwalter, Sachwalter und vorläufiger Verwaltung: Regelverfahren, Eigenverwaltung, Schutzschirm, Anfechtung, § 15b InsO, Masse, Forderungsprüfung, Insolvenzplan, StaRUG-Planwerkstatt, Gutachten, Berichte und Schlussrechnung."
+ },
+ {
+  "name": "insolvenzverwaltung-berichtsersteller",
+  "source": "insolvenzverwaltung-berichtsersteller",
+  "version": "445.36.9",
+  "description": "Zwischenberichte, Schlussberichte, Schlussrechnung und Verteilung in Insolvenzverfahren belegt erstellen. Zehn Fachskills und ein Hauptskill führen Akte, Stichtage, Masse, Forderungen, Kosten, Prozesse und Freigaben zu gerichtstauglichen Produkten zusammen."
+ },
+ {
+  "name": "internal-investigations-praxis",
+  "source": "internal-investigations-praxis",
+  "version": "445.36.9",
+  "description": "Internal-Investigations-Praxisplugin für Kanzleien und Unternehmen: Untersuchungsauftrag, Scope, Interviews, Arbeitsrecht, Datenschutz, Privilege-Risiko, StPO-Beschlagnahme, HinSchG, Dokumentation und Verteidigung."
+ },
+ {
+  "name": "internationales-handelsrecht-lex-mercatoria",
+  "source": "internationales-handelsrecht-lex-mercatoria",
+  "version": "445.36.9",
+  "description": "Mega-Plugin für internationales Handelsrecht, CISG, Incoterms, UNIDROIT Principles, Lex Mercatoria, Schiedsverfahren, Trade Finance und Lieferkettenverträge."
+ },
+ {
+  "name": "jugendmedienschutz-und-medienangebote",
+  "source": "jugendmedienschutz-und-medienangebote",
+  "version": "445.36.9",
+  "description": "Jugendschutz für Browsergames, KI-Szenarien, Medienangebote und Nutzerkommunikation. Zehn Skills prüfen JuSchG, JMStV, MStV und Schnittstellen zu DSA, Datenschutz und KI-Verordnung bis zum konkreten Dokument."
+ },
+ {
+  "name": "jura-in-einfacher-sprache",
+  "source": "jura-in-einfacher-sprache",
+  "version": "445.36.9",
+  "description": "Juristische Texte in einfache Sprache und zurück in juristische Standardsprache übertragen, erklären, schreiben und beantworten. Fünf Skills bewahren Bedingungen, Fristen und Rechtsfolgen. Keine erfundenen Ergänzungen bei fehlendem Original."
+ },
+ {
+  "name": "jurastudium",
+  "source": "jurastudium",
+  "version": "445.36.9",
+  "description": "Studium und Referendariat – Prüfungsgespräch nach AG-Tradition, Subsumtionslehre, Methodenlehre (Zivilrecht, Strafrecht, Öffentliches Recht), Rechtsgeschichte, Lernstrategien, Lösungsschemata, Gutachtenstil, Klausurkorrektur, Lernplanung."
+ },
+ {
+  "name": "juristische-praesentationen",
+  "source": "juristische-praesentationen",
+  "version": "445.36.9",
+  "description": "Juristische PowerPoint-Praesentationen fuer Kanzlei und Rechtsabteilung: zehn Kernskills von Urteil, Fachvortrag und Laienerklaerung bis Folien, Sprechernotizen und Probe. Zwei optionale Bonus-Skills fuer serioese Animation und jugendgerechte Sprache. Mit neutraler Vorlage."
+ },
+ {
+  "name": "juristische-presseberichterstattung",
+  "source": "juristische-presseberichterstattung",
+  "version": "445.36.9",
+  "description": "Plugin für juristische Presseberichterstattung: Gerichtsbericht, Entscheidungsnews, Verdachtsbericht, Pressemitteilung, Headline, Bildprüfung, Quellenmatrix und Redaktionsschluss-Qualitygate."
+ },
+ {
+  "name": "juristische-sprache-deutsch-als-zweitsprache",
+  "source": "juristische-sprache-deutsch-als-zweitsprache",
+  "version": "445.36.9",
+  "description": "Plugin für Menschen im deutschen Recht mit anderer Herkunftssprache: einfache Erklaerungen, Juristendeutsch, Bescheide, Schriftsaetze, Grammatik, Fristen und Verfahrenslogik."
+ },
+ {
+  "name": "jveg-kostenpruefer",
+  "source": "jveg-kostenpruefer",
+  "version": "445.36.9",
+  "description": "Freistehender JVEG-Kostenprüfer für Zeugenentschädigung, Vorschuss, Fahrtkosten, Übernachtung, Verdienstausfall, Sachverständigen- und Dolmetscherkosten, Fristen, Festsetzung, Beschwerde und belegfeste Rechenprotokolle."
+ },
+ {
+  "name": "kanzlei-allgemein",
+  "source": "kanzlei-allgemein",
+  "version": "445.36.9",
+  "description": "Kanzlei-Allgemein-Plugin (fusioniert mit Cowork): edles Kommandocenter Mandatsannahme/GwG Klage/Replik Vertrag Rechtsprechung Handelsregister beA-Journal Rechnung UStVA Fristenbuch Timesheet RVG Versand-Vor-Check Posteingang Mandantenakte Mahnwesen Tagesbrief Geburtstage Weihnachtskarten."
+ },
+ {
+  "name": "kanzlei-builder-hub",
+  "source": "kanzlei-builder-hub",
+  "version": "445.36.9",
+  "description": "Findet, prüft und installiert Community-Skills mit Security-Review-Gate vor dem Deployment in die Kanzleiumgebung."
+ },
+ {
+  "name": "kanzlei-management",
+  "source": "kanzlei-management",
+  "version": "445.36.9",
+  "description": "Mega-Plugin für Kanzlei-Management: Managing Partner, Management Committee, Cashflow, Pricing, UBT, FTE, Utilization, WIP, Associates, Partnerkreis und Dashboards."
+ },
+ {
+  "name": "kanzlei-mandant-lifecycle",
+  "source": "kanzlei-mandant-lifecycle",
+  "version": "445.36.9",
+  "description": "Lifecycle-Plugin für Kanzlei, Mandant und Rechtsabteilung: Mandatsstart, OCG, Budget, Dashboard, Rechnung, Litigation, Erwartungsmanagement und Relationship-Governance."
+ },
+ {
+  "name": "kanzlei-website-redaktion",
+  "source": "kanzlei-website-redaktion",
+  "version": "445.36.9",
+  "description": "Kanzlei-Website mit zehn Skills betreiben: Blog, Rechtsprechungsnews, Teamprofile, Fotos, Kontakte und Quellenbeobachtung. Mit Vorschau, Artikel-50-Pruefung, konkreten Freigaben und kontrollierter Veroeffentlichung."
+ },
+ {
+  "name": "kartellrecht-marktabgrenzung-pruefung",
+  "source": "kartellrecht-marktabgrenzung-pruefung",
+  "version": "445.36.9",
+  "description": "Globales Kartellrecht/Competition Law: GWB, Art 101/102 AEUV, Fusionskontrolle, BKartA, DG Competition, FTC/DOJ, ICN-Jurisdiktionen, Dawn Raids, Marktabgrenzung, Missbrauch, Private Enforcement."
+ },
+ {
+  "name": "ki-governance",
+  "source": "ki-governance",
+  "version": "445.36.9",
+  "description": "EU-KI-VO + DSGVO – Use-Case-Triage, KI-Inventar, AIA/DPIA, Vendor-Review, Drift-Monitoring der KI-Richtlinie."
+ },
+ {
+  "name": "ki-halluzinationsreduzierer",
+  "source": "ki-halluzinationsreduzierer",
+  "version": "445.36.9",
+  "description": "Juristische Fundstellen am zugänglichen Originalvolltext prüfen: Existenz, Identität, Fundpunkt, Aussagekraft und Fallübertragbarkeit getrennt belegen. Elf Fachskills und ein Hauptskill liefern Prüfbericht, Korrekturfassung und Einreichungsampel."
+ },
+ {
+  "name": "ki-native-kanzlei",
+  "source": "ki-native-kanzlei",
+  "version": "445.36.20",
+  "description": "Kanzleibetrieb mit acht Arbeitswegen und 30 Fachmodulen: Posteingang, Fristen, Rechtsarbeit, Dokumente, Beweise, Vergleich, Kosten und Vollstreckung. Kontrollierter Computerlauf mit konkreten Freigaben und lebensnahen Übungsakten."
+ },
+ {
+  "name": "ki-richtlinie-kanzleien",
+  "source": "ki-richtlinie-kanzleien",
+  "version": "445.36.9",
+  "description": "Erstellt und pflegt eine berufsrechtskonforme KI-Nutzungsrichtlinie für Kanzleien und Rechtsabteilungen mit Anwaelten und Syndikus-Anwaelten. Beruht auf BRAO, BORA, DSGVO, KI-Verordnung sowie BRAK- und DAV-Hinweisen."
+ },
+ {
+  "name": "ki-verordnung-hochrisiko-pruefer",
+  "source": "ki-verordnung-hochrisiko-pruefer",
+  "version": "445.36.9",
+  "description": "Prüft Artikel 6 KI-Verordnung: Produktpfad, sämtliche Anhang-III-Felder, vier Ausnahmen und Profiling. Zehn Fachskills und ein Hauptproblem-Skill führen zu Einstufung, Nachforderung und Entscheidung; mit Fällen zu Recruiting, Justiz und Medizinprodukt."
+ },
+ {
+  "name": "ki-verordnung-konformitaet",
+  "source": "ki-verordnung-konformitaet",
+  "version": "445.36.9",
+  "description": "Prüft die Konformität konkreter KI-Systeme: Verfahrenswahl, Risikomanagement, Qualitätsmanagement, Daten, Aufsicht, Nachweise, Erklärung und Änderungen. Erstellt ein belastbares Dossier mit begründeten offenen Punkten."
+ },
+ {
+  "name": "ki-verordnung-register-meldungen",
+  "source": "ki-verordnung-register-meldungen",
+  "version": "445.36.9",
+  "description": "Prüft Register- und Meldepflichten der KI-Verordnung nach Rolle, System, Anlass und Zeitrecht. Erstellt Datensätze, Erstberichte, Ergänzungen und Anschreiben und hält Freigabe sowie tatsächlichen Eingang nach."
+ },
+ {
+  "name": "ki-verordnung-transparenzpruefer",
+  "source": "ki-verordnung-transparenzpruefer",
+  "version": "445.36.9",
+  "description": "Artikel 50 KI-Verordnung praktisch prüfen: Rollen, Kanzleientwürfe, öffentliche Texte, redaktionelle Kontrolle, KI-Chat und Telefon, Deepfakes, technische Markierung und Biometrie. Mit verwendbaren Hinweisen, Anbieteranfragen und Freigabevermerken."
+ },
+ {
+  "name": "ki-verordnung-verbotene-praktiken",
+  "source": "ki-verordnung-verbotene-praktiken",
+  "version": "445.36.9",
+  "description": "Verbotene KI-Praktiken nach Artikel 5 prüfen: konkrete Funktionen, Schutzbedürftigkeit, soziale Bewertung, biometrische Verfahren und neue Inhaltsverbote mit belegter Subsumtion und Maßnahmen."
+ },
+ {
+  "name": "ki-vo-ai-act-pruefer",
+  "source": "ki-vo-ai-act-pruefer",
+  "version": "445.36.9",
+  "description": "Mechanik-Workflow zur KI-VO (EU 2024/1689): KI-System-Definition, Rollen, Risikoklassen, Hochrisiko-Diagnose, GPAI, Art. 43-Konformitätsbewertung, CE/EU-DB, Marktbeobachtung, Konformitäts-Evidence-Pack, KI-Kompetenz, Shadow-AI, Berufsrecht, Hochschul- und Behördenpraxis."
+ },
+ {
+  "name": "kommunale-haftpflicht",
+  "source": "kommunale-haftpflicht",
+  "version": "445.36.9",
+  "description": "Kommunale Schäden belegt bearbeiten: Gebäude, Straßen, Winterdienst, Fahrzeuge, Bäder, Antrags- und Bauentscheidungen, Leitungen und Krankenhaus-Großschäden; Haftung, Schadenhöhe, Deckung und internen Ausgleich trennen."
+ },
+ {
+  "name": "kommunalrecht-laender",
+  "source": "kommunalrecht-laender",
+  "version": "445.36.9",
+  "description": "Großes Kommunalrecht-Plugin für Gemeinden, Städte, Landkreise, Satzungen, Räte, Bürgerbegehren, Kommunalfinanzen, Aufsicht und Landesrecht."
+ },
+ {
+  "name": "konkurrenten-rechtsschutz",
+  "source": "vergaberecht-werkstatt/konkurrenten-rechtsschutz",
+  "version": "445.36.19",
+  "description": "Konkurrenten legen Unterlagen, Informationsschreiben oder Portalbelege ab und starten ohne Skillwahl. Das Plugin sichert Rüge- und Zuschlagsfristen, Angriff, Beweiskette, Akteneinsicht, VK, OLG und Kosten."
+ },
+ {
+  "name": "krankenhaus-it-ki",
+  "source": "krankenhaus-it-ki",
+  "version": "445.36.9",
+  "description": "Krankenhaus-IT und KI: elf Skills für Datenschutz, Cloud, TIA, DSFA, Medizinprodukte, Forschung und sicheren Betrieb; mit eigenständigen Prompts und einer Thüringer Klinikakte."
+ },
+ {
+  "name": "krankenhausrecht",
+  "source": "krankenhausrecht",
+  "version": "445.36.9",
+  "description": "Super-Plugin für deutsches Krankenhausrecht: Planung, Finanzierung, Entgelte, Reform, Qualität, MD-Prüfung, Klinikbetrieb und Rechtsstreit."
+ },
+ {
+  "name": "krankenkassenrecht-krankenversicherung",
+  "source": "krankenkassenrecht-krankenversicherung",
+  "version": "445.36.9",
+  "description": "Plugin für GKV, PKV, Beihilfe-Schnittstellen und Krankenversicherungsrecht: Leistungen, Beiträge, Krankengeld, Hilfsmittel, Widerspruch, MD, Versicherungsvertrag und Kostenerstattung."
+ },
+ {
+  "name": "kriegsdienstverweigerung-wehrdienst",
+  "source": "kriegsdienstverweigerung-wehrdienst",
+  "version": "445.36.9",
+  "description": "Praxisplugin für Kriegsdienstverweigerung und Wehrdienst aus Gewissensgründen: Art. 4 Abs. 3 GG, KDVG n. F. 2026, Antrag über BAPersBw, BAFzA-Entscheidung, Gewissensbegründung, Soldaten, Reservisten, Rechtsschutz und saubere Abgrenzung zur Totalverweigerung."
+ },
+ {
+  "name": "krisenfrueherkennung-starug",
+  "source": "krisenfrueherkennung-starug",
+  "version": "445.36.9",
+  "description": "Krisenfrüherkennung nach Paragraf 1 StaRUG, Warnpflicht bei Jahresabschlusserstellung nach Paragraf 102 StaRUG, 24-Monats-Prognose nach Paragraf 18 InsO, Haftung, integrierte Planung, Restrukturierungsplan und Stabilisierungsanordnung."
+ },
+ {
+  "name": "leasingrecht-praxis",
+  "source": "leasingrecht-praxis",
+  "version": "445.36.9",
+  "description": "Wirtschaftsrechtliches Praxisplugin für Leasing, Sale-and-lease-back, Equipment Finance, Fahrzeugflotten, IT-Leasing, Insolvenz, Restwert, Sicherheiten und Vertragsgestaltung."
+ },
+ {
+  "name": "legistik-werkstatt",
+  "source": "legistik-werkstatt",
+  "version": "445.36.9",
+  "description": "Legistik-Werkstatt für Ministerien, Bundestag, Fraktionen/Opposition, Länder, Landtage und Normgeber. Baut Referenten- und Kabinettsentwürfe, Vorlagen aus der Mitte, Änderungs-/Entschließungsanträge, Rechtsverordnungen und Satzungen mit Begründung, Synopse, XML und Prüfpfaden."
+ },
+ {
+  "name": "liquiditaetsplanung",
+  "source": "liquiditaetsplanung",
+  "version": "445.36.9",
+  "description": "Liquiditätsplanung nach deutschem Recht: 3-Wochen-Vorschau, 13/26/52-Wochen-Forecast, Excel-Export, Quote/Luecken-Ampel, Dokumentationspaket und Schnittstellen zu Fortbestehensprognose und Insolvenzrecht. Rechtsprechung nur nach Live-Verifikation."
+ },
+ {
+  "name": "lizenzvertragsersteller",
+  "source": "lizenzvertragsersteller",
+  "version": "445.36.9",
+  "description": "IP-Lizenzverträge für Urheberrecht, Patente, Marken, Designs, Gebrauchsmuster, Geschäftsgeheimnisse und Know-how gestalten. Rechte, Vergütung, Quellcode-Escrow, Insolvenz und internationale Schnittstellen abstimmen; deutsche und englische Fassungen erstellen."
+ },
+ {
+  "name": "lobbyregister-bundestag",
+  "source": "lobbyregister-bundestag",
+  "version": "445.36.9",
+  "description": "Neun Skills für das Lobbyregister des Bundestages. Sie begleiten die Prüfung von Registrierungspflicht und Ausnahmen, Registereintrag und Finanzdaten, Regelungsvorhaben und Stellungnahmen sowie Fristen, Verhaltenskodex und Meldung von Verstößen nach dem LobbyRG."
+ },
+ {
+  "name": "luftrecht-flughafenrecht",
+  "source": "luftrecht-flughafenrecht",
+  "version": "445.36.9",
+  "description": "Luftrecht-Plugin für LuftVG, LuftSiG, LBA, Flughäfen, Airlines, Slots, Flugzeugpfandrechte, Beschlagnahme, Insolvenz, Drohnen und Aviation-Compliance."
+ },
+ {
+  "name": "mandantenanfragen-assistent",
+  "source": "mandantenanfragen-assistent",
+  "version": "445.36.9",
+  "description": "Assistent für Anwaltskanzleien zur Erstantwort auf Mandantenanfragen per E-Mail: dankt foermlich übernimmt die Anrede aus der eingehenden E-Mail nennt die telefonische Terminvergabe bittet um Sachverhalt per E-Mail oder bietet eine Telefon-Transkription mit DSGVO-Einwilligungshinweis an."
+ },
+ {
+  "name": "markenamt-assistent",
+  "source": "markenamt-assistent",
+  "version": "445.36.9",
+  "description": "DPMA und EUIPO: Marken recherchieren, anmelden, verteidigen, umschreiben und nachhalten. Zehn Fachskills und ein Hauptproblem-Skill mit konkreten Rechtsprechungsankern aus 2026, optionalem freigegebenem Portalvollzug und drei Testakten."
+ },
+ {
+  "name": "markenrecht-fashion-luxus",
+  "source": "markenrecht-fashion-luxus",
+  "version": "445.36.9",
+  "description": "Großes Markenrechts-Plugin für DE/EU/US und internationale Portfolios: DPMA, EUIPO, WIPO/Madrid, USPTO, Markenarten, Schutzhindernisse, Benutzung, Widerspruch, Verfall/Nichtigkeit, Enforcement, Plattformen, Zoll, Lizenzen und Luxus-Fashion-Spezialfälle."
+ },
+ {
+  "name": "meinungspruefer",
+  "source": "meinungspruefer",
+  "version": "445.36.9",
+  "description": "Meinungsprüfer für Äußerungsrecht: Meinung oder Tatsache, Beleidigung, üble Nachrede, Verleumdung, § 188 StGB, Art. 5 GG, Art. 10 EMRK, Art. 11 GRCh, EGMR/EuGH, OLG-Praxis, US-Supreme-Court-Vergleich, Zivilrecht, Plattformen, Social Media, Arbeitsplatz, Schule und kommunale Machtkritik."
+ },
+ {
+  "name": "memorandums-ersteller",
+  "source": "memorandums-ersteller",
+  "version": "445.36.9",
+  "description": "Wandelt Mandantenunterlagen in ein juristisches Memorandum mit Vier-Teile-Gliederung — Sachverhalt mit Quellenreferenz; Ein-Satz-Fragen; Ein-Satz-Antworten; rechtliche Ausführungen mit Pinpoint-Zitierung. Optional Piercing-Questions. Rechtsgebietsneutral. Alias Memorandumsmacher."
+ },
+ {
+  "name": "methodenlehre-buergerliches-recht",
+  "source": "methodenlehre-buergerliches-recht",
+  "version": "445.36.9",
+  "description": "Methodenlehre und Rechtsanwendung im deutschen buergerlichen Recht aus Anwaltsperspektive: Anspruchsaufbau, Auslegung, Abwaegung, Praezedenzarbeit, Rechtsfortbildung, Methodenwahl, EU-Methodik und methodenehrliche Begründungskontrolle."
+ },
+ {
+  "name": "mietchecker",
+  "source": "mietchecker",
+  "version": "445.36.9",
+  "description": "Miethoehen fuer Mieter und Vermieter nachvollziehbar pruefen: oertlicher Mietspiegel, Landesverordnung, Neuvermietung und Mieterhoehung. Zehn Skills fuehren von Belegen zu Berechnung und sachlicher Klaerung; mit Faellen aus Berlin und Regensburg."
+ },
+ {
+  "name": "mietrecht",
+  "source": "mietrecht",
+  "version": "445.36.9",
+  "description": "Mietrecht für Mieter und Vermieter mit ausschließlich amtlichen Mietspiegel-Quellen pro Bundesland und für Top- und Universitaetsstaedte. Datenerhebung Mieterhoehungs-Widerspruch Mietsenkungsverlangen Nebenkostenprüfung und Erstellung Mieteranfragen Klageentwurf zum Amtsgericht."
+ },
+ {
+  "name": "mittelstand-corporate-ma",
+  "source": "mittelstand-corporate-ma",
+  "version": "445.36.9",
+  "description": "Freistehendes Mittelstandsmandat-Corporate/M&A-Plugin: Deal-Kommandocenter, Aktenanlage, Datenraum, Legal DD, Tabellenreview, Liquiditätsvorschau, SPA/APA, W&I, Public M&A, Umwandlung, StaRUG/Insolvenzplan, CP-Kalender, E-Rechnung/GoBD, PMI."
+ },
+ {
+  "name": "nachbarschaftsstreit-pruefer",
+  "source": "nachbarschaftsstreit-pruefer",
+  "version": "445.36.9",
+  "description": "Nachbarrecht und Nachbarschaftsstreit: Überbau, Überhang, Äste/Wurzeln, Grenzbaum, Zaun/Mauer/Hecke, Immissionen, Vertiefung, Notweg, Hammerschlagsrecht, Beweise, Aufforderung, Klage und Vergleich."
+ },
+ {
+  "name": "nda-abgleich",
+  "source": "nda-abgleich",
+  "version": "445.36.9",
+  "description": "Gleicht NDA-Entwurf der Gegenseite gegen eigenen Standard ab und setzt Haltelinien chirurgisch im Word-Änderungsmodus durch. Ampelmatrix ROT/GELB/GRUEN. Ausgabe .docx mit echten Tracked Changes. Keine Absatzlöschungen, keine Klausel-Neufassungen."
+ },
+ {
+  "name": "nda-verschwiegenheit-generator-checker",
+  "source": "nda-verschwiegenheit-generator-checker",
+  "version": "445.36.9",
+  "description": "Allgemeiner NDA-Ersteller und NDA-Prüfer für deutsche und internationale Verschwiegenheitsvereinbarungen: Entwurf, Redline, GeschGehG, HinSchG, AGB, Arbeitsrecht, M&A, Forschung, Software, Datenraum und Verletzungsreaktion."
+ },
+ {
+  "name": "nis2-cybersecurity-compliance",
+  "source": "nis2-cybersecurity-compliance",
+  "version": "445.36.9",
+  "description": "NIS-2, BSIG 2025, BSI, IT-Grundschutz, Cloud, Incident Response und technische Security-Compliance für Geschäftsleitung, CISO und Legal."
+ },
+ {
+  "name": "normenkontrolle-bauleitplanung",
+  "source": "normenkontrolle-bauleitplanung",
+  "version": "445.36.9",
+  "description": "Freistehendes Plugin für die Prüfung und Anfechtung von Bebauungsplänen, Flächennutzungsplänen und örtlichen Bauvorschriften nach § 47 VwGO vor BayVGH und OVG. Mandatsperspektive Antragstellervertretung."
+ },
+ {
+  "name": "normenkontrollrat-nkr",
+  "source": "normenkontrollrat-nkr",
+  "version": "445.36.9",
+  "description": "Plugin für den Nationalen Normenkontrollrat (NKR): Prüfung von Referentenentwuerfen Formulierungshilfen und Gesetzentwuerfen auf Erfuellungsaufwand Erforderlichkeit Verhältnismäßigkeit One-in-one-out Digitalcheck Mittelstandsfreundlichkeit und Praktikabilitaet im Vollzug."
+ },
+ {
+  "name": "notariat-alltag",
+  "source": "notariat-alltag",
+  "version": "445.36.9",
+  "description": "Notariatswerkstatt fuer Mitarbeiter: Kundenordner, Bautraegerkauf, Grundschuld, Beglaubigung, GmbH-Gruendung, Kapitalerhoehung, Geschaeftsfuehrerwechsel und Anteilsgeschaefte bis zur Vorlage an den Notar."
+ },
+ {
+  "name": "oeffentliches-wirtschaftsrecht",
+  "source": "oeffentliches-wirtschaftsrecht",
+  "version": "445.36.9",
+  "description": "Öffentliches-Wirtschaftsrecht-Plugin für Scheinprivatisierung, ÖPP, Projektfinanzierung, kommunale Unternehmen, Beihilfen, Vergabe und Regulierung."
+ },
+ {
+  "name": "ordnungswidrigkeitenrecht",
+  "source": "ordnungswidrigkeitenrecht",
+  "version": "445.36.9",
+  "description": "Allgemeines OWiG-Plugin für Bußgeldverfahren: Anhörung, Bescheid, Einspruch, Behörde, Akteneinsicht, Gericht, Verjährung, Einziehung und Nebenfolgen."
+ },
+ {
+  "name": "parteienrecht-parteiorganisation",
+  "source": "parteienrecht-parteiorganisation",
+  "version": "445.36.9",
+  "description": "Parteienrechts- und Parteiorganisations-Plugin für formale Parteiarbeit: Parteiengesetz, Satzung, Mitgliederrechte, Parteitage, Kreis- und Bezirksversammlungen, Kandidatenaufstellung, Wahlvorschläge, Parteigerichte, Spenden, Rechenschaft, Abgeordnetenrecht und Wahlleiterkommunikation."
+ },
+ {
+  "name": "patentrecherche",
+  "source": "patentrecherche",
+  "version": "445.36.9",
+  "description": "Patentrecherche für Patentanwaelte agentisch in Espacenet Google Patents DPMAregister DEPATISnet EPO Register WIPO USPTO. Stand der Technik Neuheit § 3 PatG Art. 54 EPUe erfinderische Tätigkeit § 4 PatG Art. 56 EPUe Problem-Solution-Approach FTO CPC IPC INPADOC Recherchebericht."
+ },
+ {
+  "name": "patentrecht",
+  "source": "patentrecht",
+  "version": "445.36.14",
+  "description": "Großes Patentrechts-Plugin für Erfindungsaufnahme, Patentanmeldung, Anspruchsentwurf, Recherche, Neuheit, erfinderische Tätigkeit, FTO, Abmahnung, Claim Chart, Vorbenutzungsrecht, Lizenz, Erfinderbenennung, Einspruch, Nichtigkeit, Register und Fristen."
+ },
+ {
+  "name": "pflegerecht-sgb-xi",
+  "source": "pflegerecht-sgb-xi",
+  "version": "445.36.9",
+  "description": "Pflegeversicherung nach SGB XI: Pflegegrad, Begutachtung, häusliche Leistungen, Ersatzpflege, Wohnumfeld, Heimkosten, Pflegepersonen, Beiträge und Rechtsbehelfe. Zehn spezialisierte Skills vom Beleg zum Antrag oder Schriftsatz."
+ },
+ {
+  "name": "phishing-vorfall-pruefer",
+  "source": "phishing-vorfall-pruefer",
+  "version": "445.36.9",
+  "description": "Freistehender Phishing-Vorfall-Prüfer für Online-Banking: BGB § 675u, § 675v, § 675w, pushTAN, Call-ID-Spoofing, grobe Fahrlässigkeit, Beweislast, Bankpflichten, Schlichtung und Klage."
+ },
+ {
+  "name": "playbook-pruefer",
+  "source": "playbook-pruefer",
+  "version": "445.36.9",
+  "description": "Verträge regelweise an freigegebenen Kanzlei-Playbooks prüfen: Themen, Ausgangspositionen, Kompromisse und rote Linien mit Originalzitaten und Word-Bericht."
+ },
+ {
+  "name": "preussisches-allgemeines-landrecht-pralr",
+  "source": "preussisches-allgemeines-landrecht-pralr",
+  "version": "445.36.9",
+  "description": "PrALR-Plugin zum Allgemeinen Landrecht für die Preußischen Staaten: Quellenkritik, Textzeugen, Zivilrecht, Staats-/Polizeirecht, Strafrecht, Ständerecht, Aufopferung und Rezeptionsgeschichte."
+ },
+ {
+  "name": "private-equity-praxis",
+  "source": "private-equity-praxis",
+  "version": "445.36.9",
+  "description": "Private-Equity-Praxis-Plugin für deutsche Kanzleien, Investoren, Fonds, Family Offices und Unternehmen: Fund Formation, KAGB/AIF, ELTIF, Deal Execution, Private Credit, Schuldschein, LMA, NPL, Portfolio, Exit und Distressed."
+ },
+ {
+  "name": "produktrecht",
+  "source": "produktrecht",
+  "version": "445.36.9",
+  "description": "Produkthaftung und Produktrecht: Produktsicherheit, GPSR, ProdHaftG, deliktische Produzentenhaftung, Right to Repair, Software-/OTA-Updates, digitale Produktlebenszyklen, Rückruf, Marktüberwachung und Launch-Review."
+ },
+ {
+  "name": "prozessrecht",
+  "source": "prozessrecht",
+  "version": "445.36.9",
+  "description": "Prozessrechtliche Skills für Mandate, Fristen, Mahnbescheid, Eilverfahren, Vollstreckung und Schriftsätze."
+ },
+ {
+  "name": "pruefungsrecht-hochschule",
+  "source": "pruefungsrecht-hochschule",
+  "version": "445.36.9",
+  "description": "Hochschulprüfungsrecht: Prüfungsordnung, Bewertungsspielraum, Akteneinsicht, Krankheit, Nachteilsausgleich, Täuschung, KI, Drittversuch und Eilrechtsschutz."
+ },
+ {
+  "name": "rechtsabteilung-forderungsmanagement-immobilienunternehmen",
+  "source": "rechtsabteilung-forderungsmanagement-immobilienunternehmen",
+  "version": "445.36.9",
+  "description": "Rechtsabteilung Forderungsmanagement Immobilienunternehmen: 50 Arbeitswege für Mietkonto, Kündigung, Mieterhöhung, Klage, Verteidigung, Kosten und Vollstreckung. Ordnerstart für Fachangestellte mit Quellen-, Rollen- und Freigabeprüfung."
+ },
+ {
+  "name": "rechtsberatungsstelle",
+  "source": "rechtsberatungsstelle",
+  "version": "445.36.9",
+  "description": "Pro-Bono- und Rechtsberatungsstellen (RDG-konform): Mandantenintake, Fristenkontrolle, Übergabe am Semesterende, mandantenfreundliche Briefe."
+ },
+ {
+  "name": "rechtstheorie-rechtsphilosophie",
+  "source": "rechtstheorie-rechtsphilosophie",
+  "version": "445.36.9",
+  "description": "Rechtstheorie- und Rechtsphilosophie-Plugin für juristische Praxis: Rechtsbegriff, Kelsen-orientierte Normgeltung, Demokratie, Rechtsrealismus, Systemdenken, Besitzdogmatik, Law-and-Economics, Hayek-Wissensproblem, spontane Ordnung, Machtkritik und anti-dezisionistische Red-Team-Prüfung."
+ },
+ {
+  "name": "regulatorisches-recht",
+  "source": "regulatorisches-recht",
+  "version": "445.36.9",
+  "description": "Aufsichtsrecht – KWG, ZAG, WpHG, GwG, EnWG, TKG, HeilMWerbG, Umsatzsteuer-Voranmeldung, Inkasso/RDG, Regulator-Feeds, Wochendigest."
+ },
+ {
+  "name": "relationstechnik-zivilrecht",
+  "source": "gerichtsplugins/relationstechnik-zivilrecht",
+  "version": "445.36.9",
+  "description": "Relationstechnik Zivilrecht: Klaegerstation, Beklagtenstation, Beweisstation und Entscheidungsstation mit Schluessigkeit, Erheblichkeit, Beweislast, Hinweisen und Urteilsvotum."
+ },
+ {
+  "name": "rentenpruefer",
+  "source": "rentenpruefer",
+  "version": "445.36.9",
+  "description": "Rentenprüfer für Arbeitnehmer: DRV-Kontenklärung, Alters- und Erwerbsminderungsrente, Betriebsrente, private Renten, Versorgungswerk-Schnittstellen, Bescheid, Widerspruch und Klage."
+ },
+ {
+  "name": "richter-amtsgericht-handelsregister",
+  "source": "gerichtsplugins/richter-amtsgericht-handelsregister",
+  "version": "445.36.9",
+  "description": "Handelsregisterrichter und Rechtspfleger: Ersteintragung Änderungen Loeschung Zwischenverfuegung Beschwerde Eintragungsfähigkeit Firmenrecht Vertretungsmacht Liquidation und Loeschung von Amts wegen"
+ },
+ {
+  "name": "richter-amtsgericht-insolvenz-restrukturierung",
+  "source": "gerichtsplugins/richter-amtsgericht-insolvenz-restrukturierung",
+  "version": "445.36.9",
+  "description": "Insolvenz- und Restrukturierungsgericht: Eröffnungsverfahren Sicherungsmaßnahmen Verwalterauswahl Gläubigerversammlung Prüfungstermin Schlusstermin Restschuldbefreiung Restrukturierungssache nach StaRUG mit Stabilisierungsanordnung und Planbestätigung"
+ },
+ {
+  "name": "richter-amtsgericht-straf",
+  "source": "gerichtsplugins/richter-amtsgericht-straf",
+  "version": "445.36.9",
+  "description": "Strafrichter Amtsgericht: Eröffnungsentscheidung Hauptverhandlung Beweiswürdigung Strafzumessung Urteilsbegründung Rechtsmittelbelehrung Strafbefehl beschleunigtes Verfahren mit Tenorvorschlag"
+ },
+ {
+  "name": "richter-amtsgericht-zivil",
+  "source": "gerichtsplugins/richter-amtsgericht-zivil",
+  "version": "445.36.9",
+  "description": "Amtsrichter Zivilsachen: Schluessigkeit Erheblichkeit Beweis Tenor Kostenentscheidung Streitwertbeschluss vorläufige Vollstreckbarkeit Rechtsmittelbelehrung Versaeumnisurteil und Anerkenntnisurteil mit echter Relation und Entscheidungsvorschlag"
+ },
+ {
+  "name": "richter-arbeitsgericht",
+  "source": "gerichtsplugins/richter-arbeitsgericht",
+  "version": "445.36.9",
+  "description": "Arbeitsgericht: Guetetermin Kammertermin Kündigungsschutzklage Zahlungsklage einstweilige Verfügung Beschlussverfahren Betriebsverfassung Streitwert mit Tenorvorschlag"
+ },
+ {
+  "name": "richter-bverfg-verfassungsbeschwerden",
+  "source": "gerichtsplugins/richter-bverfg-verfassungsbeschwerden",
+  "version": "445.36.10",
+  "description": "BVerfG Kammer und wissenschaftliche Mitarbeiter: Annahmeprüfung Verfassungsbeschwerde Paragraf 93a BVerfGG Substantiierung Subsidiaritaet Grundrechtsverletzung Rechtswegerschoepfung Voten Kammerbeschluss Nichtannahmebeschluss"
+ },
+ {
+  "name": "richter-familiengericht",
+  "source": "gerichtsplugins/richter-familiengericht",
+  "version": "445.36.9",
+  "description": "Familiengericht: Ehesachen Scheidung Versorgungsausgleich Kindschaftssachen elterliche Sorge Umgang Kindesunterhalt Trennungs- und Ehegattenunterhalt Gewaltschutz Adoption Vormundschaft Betreuungsteile mit Verfahrenskostenhilfe und Tenorvorschlag"
+ },
+ {
+  "name": "richter-finanzgericht",
+  "source": "gerichtsplugins/richter-finanzgericht",
+  "version": "445.36.9",
+  "description": "Finanzgericht: Sachprüfung Anfechtungsklage Verpflichtungsklage Aussetzung der Vollziehung Paragraf 69 FGO Beweiswürdigung im Amtsermittlungsgrundsatz und Urteilsentwurf mit Tenorvorschlag"
+ },
+ {
+  "name": "richter-landgericht-strafkammer",
+  "source": "gerichtsplugins/richter-landgericht-strafkammer",
+  "version": "445.36.9",
+  "description": "Strafkammer LG: Eröffnungsentscheidung Hauptverhandlung Beweiswürdigung Strafzumessung schwere und mittlere Kriminalitaet Berufung gegen Amtsgerichtsurteil Sicherungsverwahrung und Maßnahmen mit Tenorvorschlag"
+ },
+ {
+  "name": "richter-landgericht-zivilkammer",
+  "source": "gerichtsplugins/richter-landgericht-zivilkammer",
+  "version": "445.36.9",
+  "description": "Zivilkammer LG: erste Instanz und Berufung, große Relation, Schluessigkeit Erheblichkeit Beweis, Hinweisverfuegung Paragraf 139 ZPO, Beweisbeschluss, Sachverständigenbeweis, Urteil Paragraf 313 ZPO, Berufungsentscheidung Paragrafen 522-540 ZPO mit Tenorvorschlag"
+ },
+ {
+  "name": "richter-sozialgericht",
+  "source": "gerichtsplugins/richter-sozialgericht",
+  "version": "445.36.9",
+  "description": "Sozialgericht: Klagearten Anfechtungs- und Leistungsklage einstweiliger Rechtsschutz Paragraf 86b SGG Amtsermittlung sozialrechtliche Prüfungsschemata Krankenversicherung Rente Unfall Buergergeld Schwerbehinderung Urteilsentwurf mit Tenorvorschlag"
+ },
+ {
+  "name": "richter-verwaltungsgericht",
+  "source": "gerichtsplugins/richter-verwaltungsgericht",
+  "version": "445.36.20",
+  "description": "Verwaltungsgericht: Sachprüfung Anfechtungs- und Verpflichtungsklage einstweiliger Rechtsschutz Paragraf 80 Abs. 5 VwGO Hauptsacheentscheidung Beweiswürdigung im Amtsermittlungsgrundsatz und Tenorvorschlag"
+ },
+ {
+  "name": "robotik-recht",
+  "source": "robotik-recht",
+  "version": "445.36.9",
+  "description": "Robotik-Recht Deutschland/EU: Maschinenverordnung, KI-VO, Produkthaftung, ProdSG, Datenschutz, CRA, Data Act, CE, Marktüberwachung, Unfälle, Rückruf, Verträge und Robotik-Testakte."
+ },
+ {
+  "name": "roemisch-katholisches-kirchenrecht",
+  "source": "roemisch-katholisches-kirchenrecht",
+  "version": "445.36.9",
+  "description": "Großes, lehramts- und papsttreues Arbeitsplugin zum Recht der römisch-katholischen Kirche: CIC, Katechismus, Sakramente, Ehe, Kirchenaustritt, Verfahren, Disziplin, Pfarrei, Diözese, Kurie und mehrsprachige Kommunikation."
+ },
+ {
+  "name": "roemisches-recht",
+  "source": "roemisches-recht",
+  "version": "445.36.9",
+  "description": "Mega-Plugin zum römischen Recht: Zwölftafelgesetz, Institutionensystem, Sachenrecht, Obligationen, Aktionenrecht, Erbrecht, Juristenrecht, Justinian, byzantinisches Recht und Rezeption."
+ },
+ {
+  "name": "schadensregulierung",
+  "source": "schadensregulierung",
+  "version": "445.36.9",
+  "description": "Schadensabwicklung fuer Unternehmen und Haftpflichtversicherer: Personen-, Sach- und Abschleppschaeden, Haftung, Deckung, Besichtigung, Regress und kontrollierte Regulierung. Zehn fokussierte Arbeitswege mit getrennten internen Vorlagen und Aussenbriefen."
+ },
+ {
+  "name": "schoeffen-handelsrichter-praxis",
+  "source": "schoeffen-handelsrichter-praxis",
+  "version": "445.36.9",
+  "description": "Plugin für Schöffen, Jugendschöffen, ehrenamtliche Richter und Handelsrichter: Rolle, Rechte, Pflichten, Sitzung, Beratung, Befangenheit, Beweiswürdigung, Handelskammer, Verwaltungsgericht und sichere praktische Orientierung."
+ },
+ {
+  "name": "schriftform-und-textform-bgb",
+  "source": "schriftform-und-textform-bgb",
+  "version": "445.36.9",
+  "description": "Formerfordernisse im deutschen Zivilrecht: Schriftform, Textform, qES, Zugang, beA/ERV und Prozessordnungen. Mit Checklisten, Dokumentation und Rechtsprechung nur nach Live-Verifikation."
+ },
+ {
+  "name": "schriftsatz-versandwerkstatt",
+  "source": "schriftsatz-versandwerkstatt",
+  "version": "445.36.9",
+  "description": "Fokussierte Versandwerkstatt fuer fertige Schriftsaetze und Anlagen: konvertiert Dateien in PDF, stempelt Anlagen, prueft Dateinamen, Paketgrenzen, Absender, Signaturweg und Eingang und liefert eine kontrollierte beA-Mappe."
+ },
+ {
+  "name": "schriftsatzwerkstatt-bea",
+  "source": "schriftsatzwerkstatt-bea",
+  "version": "445.36.9",
+  "description": "Technische Versandwerkstatt der Immobilien-Rechtsabteilung: neun Schritte vom fachlich fertigen Ordner zu Einzel-PDFs, Anlagenfolge, Signaturentscheidung und geprüftem Übergabepaket. Keine Inhaltsprüfung und kein eigener Versand."
+ },
+ {
+  "name": "schulrecht-laender",
+  "source": "schulrecht-laender",
+  "version": "445.36.9",
+  "description": "Schulrecht der Länder: Schulpflicht, Aufnahme, Inklusion, Noten, Versetzung, Ordnungsmaßnahmen, Datenschutz, Elternrechte und Eilrechtsschutz."
+ },
+ {
+  "name": "seerecht-schifffahrtsrecht",
+  "source": "seerecht-schifffahrtsrecht",
+  "version": "445.36.9",
+  "description": "See- und Schifffahrtsrecht-Plugin für Schiffskauf, Schiffbau, Werften, Schiffshypothek, Schiffsregister, Arrest, Wrack, Bergung, Charter und ITLOS."
+ },
+ {
+  "name": "sektorenvergabe-workflow",
+  "source": "sektorenvergabe-workflow",
+  "version": "445.36.9",
+  "description": "Sektorenvergabe aus Auftraggebersicht: fuenf Skills fuer Vergabeunterlagen, fuenf fuer Verfahrensfuehrung und ein Hauptskill. Von Reinigungsbedarf und Leistungsverzeichnis ueber Bekanntmachung, Ruegen und Wertung bis Zuschlag und Nachpruefung."
+ },
+ {
+  "name": "selbstvertreter-amtsgericht",
+  "source": "selbstvertreter-amtsgericht",
+  "version": "445.36.9",
+  "description": "Selbstvertretung vor dem Amtsgericht ohne Anwalt: Anfänger-Workflow, Fristen, Zuständigkeit, §23 GVG/§511 ZPO-Grenzen, Klage/Erwiderung/Replik, Beweise, PKH, Termin, Sanity-Check, Rechtsprechungschat, Berufung."
+ },
+ {
+  "name": "selbstvertreter-sozialgericht",
+  "source": "selbstvertreter-sozialgericht",
+  "version": "445.36.9",
+  "description": "Selbstvertretung vor Sozialbehörden Krankenkassen Pflegekassen BG Versorgungsamt Jobcenter Rente Familienkasse und Sozialgericht: Anhörung Akteneinsicht Mitwirkung Widerspruch Klage Eilantrag Pflegegrad Hilfsmittel Krankengeld EM-Rente GdB Bürgergeld Wohngeld Eingliederungshilfe."
+ },
+ {
+  "name": "softwarerecht-de-eu-us",
+  "source": "softwarerecht-de-eu-us",
+  "version": "445.36.9",
+  "description": "Softwarerecht Deutschland/EU/International/USA: Entwicklung, Lizenzen, SaaS, Open Source, Arbeitnehmer/Freelancer, Softwarepatente, AI-Code und Streit."
+ },
+ {
+  "name": "solo-selbststaendige-praxis",
+  "source": "solo-selbststaendige-praxis",
+  "version": "445.36.9",
+  "description": "Praxisplugin für Solo-Selbstständige in Deutschland: Start, Anmeldung, Steuern, Verträge, Rechnungen, Datenschutz, Statusfeststellung, KSK, Versicherungen, Zahlungsausfall, Krise, Wachstum und Alltag ohne juristische Überforderung."
+ },
+ {
+  "name": "sozialrecht-fuer-laien",
+  "source": "sozialrecht-fuer-laien",
+  "version": "445.36.9",
+  "description": "Sozialrecht für den eigenen Fall: Briefe verstehen, Tatsachen klären, Fristen prüfen und Anträge, Widersprüche oder Gerichtsschreiben vorbereiten. Zehn kurze Arbeitswege in einfacher Sprache mit klaren Grenzen und Wegen zu persönlicher Hilfe."
+ },
+ {
+  "name": "sozialversicherungspflicht-pruefer",
+  "source": "sozialversicherungspflicht-pruefer",
+  "version": "445.36.9",
+  "description": "Prüft Beschäftigungsstatus, Versicherungszweige, Befreiung und Beiträge. 14 Arbeitswege erfassen Geschäftsführung, Lehrkräfte, freie Mitarbeit, Versorgungswerke, Künstler, Plattformen, Drittpersonal und Auslandsbezüge. Mit vollständiger Fachbibliothek. Die 13 Fallakten sind separat verfügbar."
+ },
+ {
+  "name": "staatsanwaltschaft-amtsanwaltschaft",
+  "source": "gerichtsplugins/staatsanwaltschaft-amtsanwaltschaft",
+  "version": "445.36.9",
+  "description": "Staatsanwaltschaft und Amtsanwaltschaft: Ermittlungsfuehrung, Durchsuchung, Haft, Einstellung, Strafbefehl, Anklage, Einziehung, Plaedoyer, Rechtsmittel und Vollstreckung."
+ },
+ {
+  "name": "staatsanwaltschaft-praxis-einstieg",
+  "source": "gerichtsplugins/staatsanwaltschaft-praxis-einstieg",
+  "version": "445.36.9",
+  "description": "Praxisplugin fuer neue Staatsanwaelte: Aktenstart, Anfangsverdacht, Ermittlungsauftrag, Eingriffe, Anklage, Strafbefehl, Einstellung, Sitzungsdienst, Rechtsmittel und OWiG."
+ },
+ {
+  "name": "startup-gruender",
+  "source": "startup-gruender",
+  "version": "445.36.9",
+  "description": "Startup-Gründer: 18 Skills für eine zügige UG- oder GmbH-Gründung mit Satzung und Gesellschaftervereinbarung DE/EN. Cap Table, Geschäftsführung, Statusprüfung, Beirat, Geldwäsche und Vollzug; Seed bis Serie B als Folgerouten. Mit Werkstatt und Schnittflug-Testakte."
+ },
+ {
+  "name": "startup-hr-personalabteilung-berlin",
+  "source": "startup-hr-personalabteilung-berlin",
+  "version": "445.36.9",
+  "description": "Personalabteilungs- und HR-Operations-Plugin für ein Berliner Start-up mit ca. 100 Beschäftigten: Arbeitsverträge, Payroll/DATEV-Schnittstelle, Personalakten, Datenschutz, AGG-Vorfälle, Betriebsrat, Benefits, Fehlzeiten, Kündigungen, Happiness-Management und Chef-Briefings."
+ },
+ {
+  "name": "status-navigator-step-plan",
+  "source": "status-navigator-step-plan",
+  "version": "445.36.9",
+  "description": "Dokumentenlagen in eine Excel-Arbeitsmappe mit Überblick, vorhandenen und fehlenden Unterlagen sowie nächsten Arbeitsschritten überführen. Optional eine interaktive Übersicht erzeugen, wenn die Oberfläche dies unterstützt. Keine rechtliche Bewertung."
+ },
+ {
+  "name": "steuerrecht-anwalt-und-berater",
+  "source": "steuerrecht-anwalt-und-berater",
+  "version": "445.36.9",
+  "description": "Steuerrecht für Anwalt (anw- FAO § 9) und Steuerberater (stb-): Einspruch Klage FG Aussenprüfung Selbstanzeige, Grundsteuer, Grunderwerbsteuer, Share Deals, Signing Closing, BWA SuSa Lohnbuchhaltung Jahresabschluss."
+ },
+ {
+  "name": "strafanzeige-vorbereiter",
+  "source": "strafanzeige-vorbereiter",
+  "version": "445.36.9",
+  "description": "Vorsichtiger Strafanzeigen-Vorbereiter: prüft Anfangsverdacht, Beweise, Strafantrag, Risiken falscher Verdächtigung, Alternativen und erstellt nur bei tragfähiger Tatsachengrundlage eine nüchterne Strafanzeige."
+ },
+ {
+  "name": "strafbefehl-verteidiger",
+  "source": "strafbefehl-verteidiger",
+  "version": "445.36.9",
+  "description": "Freistehendes Strafbefehls-Plugin für Verteidigung gegen Strafbefehl, Einspruch, Akteneinsicht, Tagessätze, Nebenfolgen, Pflichtverteidigung, Wiedereinsetzung, Einstellung, Zeugenstrategie und Hauptverhandlung."
+ },
+ {
+  "name": "strafvollzug-jva",
+  "source": "strafvollzug-jva",
+  "version": "445.36.9",
+  "description": "Strafvollzug in der JVA aus Sicht von Gefangenen, Angehörigen, Anwälten, Anstalt und Gericht bearbeiten. Landesrecht, Grundrechte, Alltag, Lockerungen und gerichtlichen Rechtsschutz prüfen und konkrete Anträge, Bescheide oder Entscheidungsentwürfe erstellen."
+ },
+ {
+  "name": "strafzumessung",
+  "source": "strafzumessung",
+  "version": "445.36.9",
+  "description": "Strafzumessung nach deutschem Strafrecht vom Strafbefehl bis zur großen Strafkammer. § 46 StGB Strafzumessungstatsachen Tagessatz Geldstrafe Freiheitsstrafe Bewaehrung § 56 § 49 Regelbeispiele besonders schwerer Fall Verständigung § 257c StPO TOA § 46a Gesamtstrafe § 55 JGG."
+ },
+ {
+  "name": "strassennutzung-genehmigungen",
+  "source": "strassennutzung-genehmigungen",
+  "version": "445.36.9",
+  "description": "Oeffentliches Strassen- und Strassenverkehrsverwaltungsrecht: zehn Skills fuer Zufahrt, Parken, Laden, Poller, Schulstrassen, Fahrraeder, Sondernutzung, Ausnahmen und Rechtsschutz."
+ },
+ {
+  "name": "strassenrecht-infrastruktur",
+  "source": "strassenrecht-infrastruktur",
+  "version": "445.36.9",
+  "description": "Straßenrecht-Plugin für Bundesfernstraßen, Landesstraßen, Gemeindestraßen, Widmung, Planfeststellung, Sondernutzung, Baulast und Erhaltung."
+ },
+ {
+  "name": "strassenverkehrsrecht-stvo",
+  "source": "strassenverkehrsrecht-stvo",
+  "version": "445.36.9",
+  "description": "StVO-/Straßenverkehrsrecht-Plugin für Verkehrsregeln, Zeichen, Anordnungen, Ausnahmegenehmigungen, Fahrerlaubnis, Bußgeld-Schnittstellen und Behördenpraxis."
+ },
+ {
+  "name": "subsumtions-pruefer",
+  "source": "subsumtions-pruefer",
+  "version": "445.36.9",
+  "description": "Interaktiver Subsumtions-Workflow für deutsches Recht und Europarecht: Tatbestandsmerkmale zerlegen, Vier-Schritt-Schema anwenden, Rechtsfolgen und Einreden prüfen. Keine Rechtsberatung."
+ },
+ {
+  "name": "tabellenreview-3d",
+  "source": "tabellenreview-3d",
+  "version": "445.36.9",
+  "description": "3D-Tabellenreview als Wuerfel: Spaltenprompts pro Datenpunkt x Zeilenprompts pro Dokument x Arbeitsblatt-Perspektiven (Recht / Steuer / Wirtschaft) gestapelt. Massenprüfung Vertragsstapel M&A-DD Immobilien Vendor-Onboarding mit Excel-Mehrblatt Kreuzblatt-Konsistenz Audit-Trail Belegkette."
+ },
+ {
+  "name": "telekommunikationsrecht",
+  "source": "telekommunikationsrecht",
+  "version": "445.36.9",
+  "description": "Großes Telekommunikationsrecht-Plugin für TKG, Bundesnetzagentur, Internetanschlüsse, Anbieterwechsel, Kundenschutz, Netzregulierung, Frequenzen, Nummerierung, Sonderkartellrecht, Datenschutz und Sicherheitsanforderungen."
+ },
+ {
+  "name": "tierschutzrecht",
+  "source": "tierschutzrecht",
+  "version": "445.36.9",
+  "description": "Tierschutzrecht-Plugin für TierSchG, BGB § 90a, Haltung, Zucht, Transport, Tierversuche, Behördenverfahren, Strafrecht, Bußgeld und zivilrechtliche Tierfälle."
+ },
+ {
+  "name": "transparenzregister-assistent",
+  "source": "transparenzregister-assistent",
+  "version": "445.36.9",
+  "description": "Transparenzregister: Kontrollketten ermitteln, Meldungen und Berichtigungen vorbereiten, Einsicht und Unstimmigkeiten bearbeiten sowie optional freigegebene Portalhandlungen begleiten. Zehn Fachskills und ein Hauptproblem-Skill mit drei Akten."
+ },
+ {
+  "name": "umwandlungssteuerrecht",
+  "source": "umwandlungssteuerrecht",
+  "version": "445.36.10",
+  "description": "Begleitet Umstrukturierungen von der Ausgangsbilanz bis zu Anträgen und Nachweisen. Prüft steuerliche Übertragungsstichtage, Wertansätze, stille Reserven, Gegenleistungen und Sperrfristen."
+ },
+ {
+  "name": "umweltrecht",
+  "source": "umweltrecht",
+  "version": "445.36.9",
+  "description": "Freistehendes Umweltrecht-Plugin für BImSchG, TEHG, Abfall, Wasser, Boden, Naturschutz, UIG, Verfahren, Bußgeld, Umwelt-Due-Diligence, Klimaklagen UmwRG, Lieferkettensorgfalt LkSG/CSDDD und ESG-Greenwashing/CSRD."
+ },
+ {
+  "name": "umweltschutzverband-verbandsklage",
+  "source": "umweltschutzverband-verbandsklage",
+  "version": "445.36.9",
+  "description": "Plugin für Umweltverbände: UmwRG, Aarhus, UIG, UVP, BImSchG, Planfeststellung, § 47 VwGO, Naturschutz, Klima, Verbandsklage und Eilrechtsschutz."
+ },
+ {
+  "name": "un-kaufrecht-cisg",
+  "source": "un-kaufrecht-cisg",
+  "version": "445.36.9",
+  "description": "UN-Kaufrecht fuer internationale Warenvertraege: CISG-Anwendung, Abwahl, kollidierende AGB, Lieferung, Maengelruege, Nachbesserung, Aufhebung, Schaden und Transport. Zehn Fachskills und ein Hauptskill begleiten beide Vertragsseiten bis zum fertigen Dokument."
+ },
+ {
+  "name": "untersuchungshaft",
+  "source": "untersuchungshaft",
+  "version": "445.36.9",
+  "description": "Untersuchungshaft fuer Gericht, Staatsanwaltschaft, Verteidigung und Betroffene: zehn Skills zu Haftbefehl, Vorfuehrung, Haftverschonung, Haftpruefung, Beschwerde, Haftdauer, Vollzugsrechten und Jugendhaft. Mit konkreten Antraegen und Entscheidungsvorlagen."
+ },
+ {
+  "name": "urheberrecht-de-eu",
+  "source": "urheberrecht-de-eu",
+  "version": "445.36.9",
+  "description": "Deutsches und EU-Urheberrecht für Werkhöhe, Musik, KI, TDM, Software, Lizenzen, Abmahnung, Schranken, Leistungsschutz und Rechteclearing."
+ },
+ {
+  "name": "urteilsbauer-relationsmacher",
+  "source": "urteilsbauer-relationsmacher",
+  "version": "445.36.9",
+  "description": "Urteils- und Beschluss-Werkstatt für Amts- Land- und Familienrichter sowie Rechtspfleger. Aktenintake Relation Beweiswürdigung mit Richter-Input Tatbestandsmerkmale Tenor Tatbestand Entscheidungsgründe Rechtsmittelbelehrung. Erzeugt DOCX nach Paragraf 313 ZPO."
+ },
+ {
+  "name": "us-bankruptcy-code",
+  "source": "us-bankruptcy-code",
+  "version": "445.36.9",
+  "description": "US Bankruptcy Code Title 11: Chapters 7/9/11/12/13/15, Automatic Stay, Claims, DIP, 363 Sales, Plans und Cross-Border."
+ },
+ {
+  "name": "us-copyright-registrierung-verlag",
+  "source": "us-copyright-registrierung-verlag",
+  "version": "445.36.9",
+  "description": "US Copyright Act für deutsche Verlage und Rechteinhaber: Title 17, Registrierung, Rechte, Fair Use, DMCA, Musik, AI, Litigation und Deals."
+ },
+ {
+  "name": "us-sanktionspruefer",
+  "source": "us-sanktionspruefer",
+  "version": "445.36.9",
+  "description": "US-Sanktionen fuer Unternehmen und Kanzleien: OFAC-Treffer, Eigentum, US-Bezug, Terrorismusregime, Geschaefte, Lizenzen, Meldungen und EU-Rechtskonflikte. Ein Hauptskill und neun Fachskills fuehren zum belegten Vermerk, Antrag oder Schreiben."
+ },
+ {
+  "name": "venture-capital-geber",
+  "source": "venture-capital-geber",
+  "version": "445.36.9",
+  "description": "VC-Geber-Plugin für deutsche Venture-Capital-Investoren, Family Offices, Angels und junge VCs: Sourcing, Deal-Tracking, Wandeldarlehen, SAFE, Pre-Seed, Series A/B, Cap Table, Follow-on, Portfolio-Updates, KAGB/BaFin-Grenzen, EU/CH/UK/US-Brücken und legitime Deal-Taktik."
+ },
+ {
+  "name": "verarbeitungsverzeichnis",
+  "source": "verarbeitungsverzeichnis",
+  "version": "445.36.9",
+  "description": "Verzeichnisse von Verarbeitungstätigkeiten für Unternehmen anlegen und laufend pflegen. Rollen, Rechtsgrundlagen, Löschung, Dienstleister, Risiken und DSFA prüfen; Änderungen nachvollziehen und Excel, Word sowie strukturierte Austauschdateien erzeugen."
+ },
+ {
+  "name": "verbraucher-rechtsstaat-alltag",
+  "source": "verbraucher-rechtsstaat-alltag",
+  "version": "445.36.9",
+  "description": "Kleines, hilfreiches Plugin für Verbraucher: E-Commerce, Kaufrecht, Reparaturen, kleine Dienstleistungen, Rechnungen, Inkasso, Plattformen, Behördenbriefe und Gerichtspost verständlich einordnen und vorsichtig reagieren."
+ },
+ {
+  "name": "verbraucherinsolvenz-schuldenbereinigung",
+  "source": "verbraucherinsolvenz-schuldenbereinigung",
+  "version": "445.36.9",
+  "description": "Verbraucherinsolvenz und Schuldenbereinigung nach InsO: außergerichtlicher Einigungsversuch, Schuldenbereinigungsplan, Antrag, Restschuldbefreiung, P-Konto, ehemalige Selbstständige und lebensnahe Verfahrensführung."
+ },
+ {
+  "name": "verbraucherschutzrecht-pruefer",
+  "source": "verbraucherschutzrecht-pruefer",
+  "version": "445.36.9",
+  "description": "Großer Verbraucherschutz-Prüfer für BGB, EGBGB, UWG, UKlaG, VSBG, E-Commerce, digitale Produkte, Reise, Finanzen, Energie, Gesundheit und Alltag."
+ },
+ {
+  "name": "verbraucherschutzverband-durchsetzung",
+  "source": "verbraucherschutzverband-durchsetzung",
+  "version": "445.36.9",
+  "description": "Plugin für Verbraucherverbände: VDuG, UKlaG, UWG, Abhilfeklage, Musterfeststellung, Unterlassung, Register, Finanzierung, Vergleich und Kampagnenakte."
+ },
+ {
+  "name": "vereinsrecht-vereinsmanager",
+  "source": "vereinsrecht-vereinsmanager",
+  "version": "445.36.9",
+  "description": "Vereinsrechts- und Vereinsmanagement-Plugin für eingetragene und nicht eingetragene Vereine: Gründung, Satzung, Mitgliederversammlung, Vorstand, Protokolle, Beschlüsse, Gemeinnützigkeit, Register, Haftung, Datenschutz, Finanzen, Veranstaltungen und Spezialvereine."
+ },
+ {
+  "name": "verfassungsrecht",
+  "source": "verfassungsrecht",
+  "version": "445.36.9",
+  "description": "Deutsches Verfassungsrecht: BVerfG-Recherche, Prozessarten-Navigator nach § 13 BVerfGG, Verfassungsbeschwerde, § 32-BVerfGG-Eilrechtsschutz, Organstreit, Bund-Länder-Streit, Parteienverfahren, Normenkontrolle, Grundrechte, EU-Grundrechte und Gesetzgebungskompetenz."
+ },
+ {
+  "name": "vergabestelle-behoerden",
+  "source": "vergaberecht-werkstatt/vergabestelle-behoerden",
+  "version": "445.36.19",
+  "description": "Vergabestellen legen Ordner, ZIP oder Portalexport ab und starten ohne Skillwahl. Das Plugin sichert Fristen und Regime, baut Bestangebot, LV und Uploadpaket und verteidigt Rüge, VK und OLG."
+ },
+ {
+  "name": "vergesellschaftung-artikel-15",
+  "source": "vergesellschaftung-artikel-15",
+  "version": "445.36.9",
+  "description": "Vergesellschaftung nach Artikel 15 GG: Gegenstände und Anteile, Landeskompetenz und Hessenrecht, gemeinwirtschaftliche Trägerschaft, Gesetzesentwurf, Entschädigung, Energienetze, Unionsrecht und Rechtsschutz aus der konkreten Akte bearbeiten."
+ },
+ {
+  "name": "verhaeltnismaessigkeitspruefer",
+  "source": "verhaeltnismaessigkeitspruefer",
+  "version": "445.36.9",
+  "description": "Verhältnismäßigkeit strukturiert prüfen: legitimes Ziel, Geeignetheit, Erforderlichkeit und Angemessenheit mit Grundrechten, Gegenargumenten und belegter Rechtsprechung verbinden. Deutsche, europäische und rechtsvergleichende Maßstäbe getrennt auswerten."
+ },
+ {
+  "name": "verkehr-infrastrukturrecht",
+  "source": "verkehr-infrastrukturrecht",
+  "version": "445.36.9",
+  "description": "Freistehendes Verkehrs- und Infrastrukturrecht-Plugin für Verkehrsplanung, Planfeststellung, Straßenbahn, Ladeinfrastruktur, Parkraum und Verkehrswende."
+ },
+ {
+  "name": "verkehrsowi-verteidiger",
+  "source": "verkehrsowi-verteidiger",
+  "version": "445.36.9",
+  "description": "Freistehendes VerkehrsOWi-Plugin für Bußgeldbescheid, Anhörung, Einspruch, Punkte, Fahrverbot, Rotlicht, Geschwindigkeit, Abstand, Handy, Alkohol, Drogen, Akteneinsicht, Messakte, Zeugenstrategie und Amtsgericht."
+ },
+ {
+  "name": "verlagsrecht-buchpreisbindung",
+  "source": "verlagsrecht-buchpreisbindung",
+  "version": "445.36.9",
+  "description": "Plugin für Verlagsrecht, Verlagsgesetz, Autoren- und Herausgeberverträge, Buchpreisbindung, Titelschutz, Vertrieb, E-Book, Hörbuch und verlagsnahe Compliance."
+ },
+ {
+  "name": "verlagsredaktion",
+  "source": "verlagsredaktion",
+  "version": "445.36.9",
+  "description": "Verlagsdesk für juristische und fachliche Verlage: Eingangskorb, Manuskript, Redaktion, Rechtecheck, Zitate, Bildrechte, Autorenkommunikation, Heftplanung, Buchprojekte, Satzfahnen, Metadaten, Marketing und Produktionsübergabe."
+ },
+ {
+  "name": "versammlungsrecht",
+  "source": "versammlungsrecht",
+  "version": "445.36.9",
+  "description": "Praxisplugin für Versammlungsrecht und Versammlungsfreiheit: Anzeige unter freiem Himmel, Landesrecht, Behörde, Fristen, Spontan- und Eilversammlung, Ordner, Kooperationsgespräch, Auflagen, Verbot, Eilrechtsschutz und Durchführung ohne vorauseilende Selbstzensur."
+ },
+ {
+  "name": "versicherungsrecht",
+  "source": "versicherungsrecht",
+  "version": "445.36.9",
+  "description": "Großes Versicherungsrecht-Plugin für VVG, VAG, europäische Versicherungsaufsicht, Lebensversicherung, BU, PKV, Rechtsschutz, Kreditversicherung, D&O, Cyber, Sach- und Haftpflichtdeckung."
+ },
+ {
+  "name": "vertragsausfueller",
+  "source": "vertragsausfueller",
+  "version": "445.36.9",
+  "description": "Freistehendes Vertragsausfüller-Plugin: DOCX-Vorlagen und Altverträge strippen, Felder erkennen, Term Sheets mappen, Rückfragen führen, neue Verträge erzeugen und Track-Changes-Fassungen nur nach ausdrücklicher Nachfrage vorbereiten."
+ },
+ {
+  "name": "vertragserstellung",
+  "source": "vertragserstellung",
+  "version": "445.36.9",
+  "description": "Kompakte Vertragswerkstatt fuer einzelne Geschaefte zwischen Unternehmen. Zehn Skills erstellen Vertraege, Klauseln und Nachtraege bis zur abgestimmten Endfassung."
+ },
+ {
+  "name": "vertragsrecht",
+  "source": "vertragsrecht",
+  "version": "445.36.9",
+  "description": "Vertragsrecht – Lieferanten- und Vertriebsverträge, AGB §§ 305 ff. BGB, NDA, SaaS-/MSA-Review, Renewal-Tracking, Eskalations-Routing, Business-Zusammenfassungen."
+ },
+ {
+  "name": "wahlkampfrecht-praxis",
+  "source": "wahlkampfrecht-praxis",
+  "version": "445.36.9",
+  "description": "Wahlkampfrecht und Wahlkampfpraxis für Parteien, Kandidierende und Kampagnenteams: Strategie, Plakatierung, Social Media, Datenschutz, politische Werbung, Parteienfinanzierung, Desinformation, Veranstaltungen, Schulen, Podien, Wahltag und Compliance."
+ },
+ {
+  "name": "wandeldarlehen-lebenszyklus",
+  "source": "wandeldarlehen-lebenszyklus",
+  "version": "445.36.9",
+  "description": "Begleitet den vollständigen Lebenszyklus eines Wandeldarlehens für GmbH und UG: Vertragserstellung (bilingual/einsprachig), Beurkundungsprüfung, Wandelereignisse, Wandlungsberechnung, Cap-Table-Update, Gesellschafterbeschluss und Notar-Paket."
+ },
+ {
+  "name": "weg-hausverwaltung",
+  "source": "weg-hausverwaltung",
+  "version": "445.36.9",
+  "description": "WEG-Hausverwaltung von Belegen und Bankbewegungen über Jahresabrechnung, Eigentümerrückfragen und Mietüberleitung bis zu Beschlüssen, Handwerkeraufträgen und Schadenfällen einschließlich Diebstahl und Bettwanzen."
+ },
+ {
+  "name": "weltraumrecht",
+  "source": "weltraumrecht",
+  "version": "445.36.9",
+  "description": "Großes Plugin für deutsches, europäisches und internationales Weltraumrecht: Raumfahrtverträge, Satelliten, Haftung, Weltraumbahnhof, Raketen, Raumstationen, Frequenzen, Exportkontrolle und Space Property."
+ },
+ {
+  "name": "wirtschaftsanwalt",
+  "source": "wirtschaftsanwalt",
+  "version": "445.36.9",
+  "description": "Laufende Unternehmensberatung im Mittelstand: zehn ausfuehrende Skills verbinden Vertrags-, Personal-, Gesellschafts-, Daten- und Liquiditaetsfragen mit konkreten Geschaeftsentscheidungen und fertigen Dokumenten."
+ },
+ {
+  "name": "word-legal-ai-plugin-and-skill-for-german-lawyers",
+  "source": "word-legal-ai-plugin-and-skill-for-german-lawyers",
+  "version": "445.36.9",
+  "description": "Word Legal AI for German Lawyers: Kaltstart, Kanzleistil, makrofreies Word-Finish, Verträge, Schriftsätze, Memos, Redlines, Klauselbibliothek, Defensive Drafting, Term Sheet, DE-EN Bilingual, US/UK Legal Writing und englische Verträge nach deutschem Recht."
+ },
+ {
+  "name": "zahlungsunfaehigkeits-und-ueberschuldungspruefer",
+  "source": "zahlungsunfaehigkeits-und-ueberschuldungspruefer",
+  "version": "445.36.9",
+  "description": "Rekonstruiert Zahlungsunfähigkeit und insolvenzrechtliche Überschuldung aus Bank- und Buchungsunterlagen. Prüft die Dreiwochenbilanz, Zahlungseinstellung, Fortbestehensprognose, stille Reserven und Nachrang. Mit Stichtagsrechner und drei Anfechtungsakten."
+ },
+ {
+  "name": "zitierweise-deutsches-recht",
+  "source": "zitierweise-deutsches-recht",
+  "version": "445.36.9",
+  "description": "Deutsche juristische Hauszitierweise v4.0: Rechtsprechung nur mit Gericht, Entscheidungsform, Datum, Aktenzeichen und verifizierbarer Quelle; keine BeckRS-, Kommentar- oder Aufsatz-Blindzitate. Literatur nur mit Nutzerquelle oder lizenziertem Live-Zugriff."
+ },
+ {
+  "name": "zugewinnausgleich",
+  "source": "zugewinnausgleich",
+  "version": "445.36.9",
+  "description": "Zugewinnausgleich bei Trennung und Scheidung: zehn Skills fuer die belegte Berechnung des Zugewinns, Erbschaft, Immobilien, Unternehmen, Auskunft und Vergleich bis zum beauftragten Ergebnis."
+ },
+ {
+  "name": "zwangsverwaltung-zvg",
+  "source": "zwangsverwaltung-zvg",
+  "version": "445.36.9",
+  "description": "Freistehendes ZVG-Plugin für Zwangsverwaltung und Versteigerung: Beschlagnahme, Besitz, Mieten, Treuhandkonto, Berichte, Verteilung, ZVG-Portal-Recherche, Bieterangebote und Versteigerungsteilnahme."
+ },
+ {
+  "name": "zwangsvollstreckung",
+  "source": "zwangsvollstreckung",
+  "version": "445.36.9",
+  "description": "Plugin Zwangsvollstreckung §§ 704 ff. ZPO: Mahn-/Vollstreckungsbescheid, PfÜB Bank/Arbeit, § 802l Kontensuche, Vermögensauskunft, Räumung, § 800 ZPO Notar, § 201 InsO, ZVG, EU-Kontenpfändung VO 655/2014, § 765a Härtefall, Schuldnerschutz."
+ }
+]
