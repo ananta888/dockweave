@@ -1,0 +1,61 @@
+---
+name: rag-example
+description: >
+  Beispiel-RAG fuer jeden Agenten: lokale Text- und Markdown-Quellen (z. B.
+  Skills, Referenzen, Projektnotizen) in Chunks indexieren, per BM25 oder
+  optional hybrid mit Embeddings durchsuchen und prompt-fertigen Kontext mit
+  Quellenangaben (Pfad und Zeilen) erzeugen. Stdlib-only ueber
+  scripts/rag.py; die Antwort generiert der Agent selbst aus dem Kontext.
+---
+
+# RAG-Beispiel (Retrieval + Agenten-Antwort)
+
+Dieser Standard-Skill zeigt einen leichten, lokalen RAG-Workflow für **jeden Agententyp** (OpenCode, Claude, Codex, Hermes, Gemini, Custom). Es gibt keinen externen Dienst und keine Datenbankpflicht: Index und Suche laufen über das Python-Skript `scripts/rag.py` (nur Standardbibliothek).
+
+**Begriffe:** Das Skript erledigt *Retrieval* (Chunking, Index, Suche, Kontextaufbereitung). Die *Generierung* übernimmt der aufrufende Agent aus dem gelieferten Kontext und nennt die Quellen. Optional kann ein explizit konfigurierter OpenAI-kompatibler Embeddings-Endpunkt für hybride Vektorsuche genutzt werden; ohne Konfiguration bleibt alles lokal (BM25).
+
+## Schnellstart
+
+```sh
+# 1) Quellen indexieren (mehrfach --root moeglich; Index z. B. im /memory)
+python3 scripts/rag.py index --root /workspace/docs --store /memory/rag/index.json
+
+# 2) Passende Stellen abfragen
+python3 scripts/rag.py search --store /memory/rag/index.json --query "Vertragsfrist Kündigung"
+
+# 3) Prompt-fertigen Kontext mit Quellen [1], [2] erzeugen
+python3 scripts/rag.py context --store /memory/rag/index.json --query "Vertragsfrist Kündigung" --top 5
+```
+
+Typische Quellen:
+
+- geladene Skills/Plugins, z. B. `/memory/.config/opencode/skills/<name>` oder ein mit `fetch_plugin.py` geladener Plugin-Ordner,
+- Projektdokumentation unter `/workspace/...`,
+- eigene Notizen unter `/notes` oder `/knowledge`.
+
+## Empfohlener Ablauf
+
+1. **Index bauen:** `index` mit einem oder mehreren `--root`-Pfaden aufrufen. Standardmäßig werden Text-/Markdown-/Code-Dateien bis 2 MB verarbeitet; versteckte Ordner, `node_modules`, `.git`, `.env*`, Schlüssel-/Zertifikatsdateien und Binärdateien werden übersprungen. `--chunk-chars` (Standard 1200) und `--overlap` (Standard 200) steuern die Chunks.
+2. **Retrieval:** `search --json` liefert Maschinenlesbares (Score, Pfad, Zeilenbereich, Heading, Chunk). `context` liefert eine fertige Markdown-Vorlage für den Prompt. `--mode auto` nutzt hybrid nur, wenn der Index Embeddings enthält und ein Embeddings-Endpunkt gesetzt ist; sonst `lexical` (BM25).
+3. **Antworten:** Der Agent beantwortet die Frage **nur anhand des abgerufenen Kontexts**, zitiert Belege als `[1]`, `[2]` mit Pfad/Zeilenbereich und sagt klar, wenn der Kontext nicht ausreicht. Keine unbelegten Behauptungen ergänzen; bei Widersprüchen beide Stellen nennen.
+4. **Aktualisieren:** Nach Änderungen an Quellen `index` erneut ausführen. Alte Indizes liegen lassen oder mit `stats` prüfen.
+
+## Optionale Embeddings (hybrid/vector)
+
+Nur wenn ausdrücklich gewünscht und ein lokaler/erlaubter Endpunkt vorhanden ist:
+
+```sh
+python3 scripts/rag.py index --root /workspace/docs --store /memory/rag/index.json \
+  --embeddings-url http://127.0.0.1:8080/v1 --embeddings-model text-embedding-model
+
+python3 scripts/rag.py search --store /memory/rag/index.json --query "..." \
+  --mode hybrid --embeddings-url http://127.0.0.1:8080/v1
+```
+
+Alternativ Umgebungsvariablen `DOCKWEAVE_RAG_EMBEDDINGS_URL` und `DOCKWEAVE_RAG_EMBEDDINGS_MODEL` (optional `DOCKWEAVE_RAG_EMBEDDINGS_API_KEY`; niemals in Dateien oder Antworten ausgeben). Der Endpunkt erhält die Chunk-Texte; nur konfigurieren, wenn das datenschutz-/berufsrechtlich zulässig ist. Ohne `--embeddings-*` werden keine Inhalte über das Netz gesendet.
+
+## Sicherheit und Grenzen
+
+- Kein externer Provider-Zwang, keine Secrets in Index oder Antworten; `.env*`/Schlüsseldateien werden nicht indexiert.
+- Der Index liegt dort, wo `--store` es angibt (z. B. `/memory/rag/index.json`); er enthält Textausschnitte der Quellen und bei Embeddings die Vektoren. Nicht in fremde Workspaces/Repos committen.
+- Dies ist ein Beispiel für Retrieval + Antwortgenerierung, kein Ersatz für fachliche Prüfung oder Quellenkontrolle. Bei rechtlichen/berufsrechtlichen Inhalten gelten die Regeln des jeweiligen Fach-Skills (z. B. `claude-fuer-deutsches-recht`) und die Prüfung anhand der Originale.

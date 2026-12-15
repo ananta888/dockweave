@@ -23,6 +23,14 @@ in den Agenten kopiert, nicht nur ein Stub.
   Marketplace; einzelne Plugins werden daher bei Bedarf anhand des gebündelten
   Katalogs geladen, statt Gigabytes an Testakten einzubetten. Der Skill ist ein
   technisches Hilfsmittel, keine Rechtsberatung.
+- `rag-example` — kleines RAG-Beispiel nur mit Python-Standardbibliothek für
+  jeden Agenten: indexiert lokale Text-/Markdown-/Code-Ordner in Chunks,
+  durchsucht sie mit BM25 (offline) oder optional hybrid/vektoriell über einen
+  explizit konfigurierten OpenAI-kompatiblen Embeddings-Endpunkt und liefert
+  prompt-fertigen Kontext mit Pfad und Zeilenbereich für `[n]`-Quellenangaben.
+  Die Antwort generiert der Agent aus dem Kontext; ohne Embeddings-Konfiguration
+  gibt es keine Netzwerkaufrufe. Funktioniert für jeden Agententyp nach der
+  Zuweisung im Skills-Tab (oder über die Agent-Type-Skills-API).
 
 ## Stores
 

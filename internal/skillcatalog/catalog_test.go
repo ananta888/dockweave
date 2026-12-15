@@ -19,7 +19,7 @@ func TestBundledStandardSkill(t *testing.T) {
 		t.Fatal(err)
 	}
 	snap := c.Snapshot()
-	if len(snap.Bundled) != 2 {
+	if len(snap.Bundled) != 3 {
 		t.Fatalf("bundled = %+v", snap.Bundled)
 	}
 	byName := map[string]Entry{}
@@ -53,6 +53,22 @@ func TestBundledStandardSkill(t *testing.T) {
 	} {
 		if _, err := os.Stat(filepath.Join(legal.Path, filepath.FromSlash(rel))); err != nil {
 			t.Errorf("legal skill file %s not materialized: %v", rel, err)
+		}
+	}
+	rag, ok := byName["rag-example"]
+	if !ok {
+		t.Fatalf("rag example skill missing: %+v", snap.Bundled)
+	}
+	if !strings.Contains(strings.ToLower(rag.Description), "rag") || rag.Repo != "ananta888/dockweave" {
+		t.Errorf("rag entry = %+v", rag)
+	}
+	for _, rel := range []string{
+		"scripts/rag.py",
+		"examples/sample-docs/urlaub-und-pflege.md",
+		"README.md",
+	} {
+		if _, err := os.Stat(filepath.Join(rag.Path, filepath.FromSlash(rel))); err != nil {
+			t.Errorf("rag skill file %s not materialized: %v", rel, err)
 		}
 	}
 	if len(snap.Stores) < 3 {

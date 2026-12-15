@@ -41,6 +41,7 @@ var bundledSources = map[string]struct {
 }{
 	"keycloak-oidc-human-guide":   {Repo: "ananta888/keycloak-oidc-human-guide", Ref: "main"},
 	"claude-fuer-deutsches-recht": {Repo: "Klotzkette/claude-fuer-deutsches-recht", Ref: "main"},
+	"rag-example":                 {Repo: "ananta888/dockweave", Ref: "main"},
 }
 
 // Entry is one skill available to DockWeave.

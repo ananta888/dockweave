@@ -22,6 +22,14 @@ license notices) are copied into the agent, not just a stub.
   individual plugins are downloaded on demand and checked against the bundled
   catalog instead of embedding gigabytes of test files. The skill is a
   technical aid, not legal advice.
+- `rag-example` — small stdlib-only RAG example for every agent: indexes local
+  text/Markdown/code folders into chunks, retrieves with BM25 (offline) or
+  optional hybrid/vector search via an explicitly configured OpenAI-compatible
+  embeddings endpoint, and prints prompt-ready context with source paths and
+  line ranges for `[n]` citations. The agent generates the answer from the
+  retrieved context; no network calls happen unless embeddings are configured.
+  Works for any agent type once assigned from the Skills tab (or via the
+  agent-type skills API).
 
 ## Stores
 
