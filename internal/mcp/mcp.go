@@ -13,6 +13,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/ananta888/dockweave/pkg/sdk"
@@ -131,6 +133,23 @@ func toolDefs() []toolDef {
 		{Name: "list_events", Description: "Recent audit events", InputSchema: obj(map[string]any{
 			"limit": map[string]any{"type": "integer"},
 		})},
+		{Name: "rag_status", Description: "RAG service status and counts (read-only)", InputSchema: obj(nil)},
+		{Name: "rag_collections", Description: "List RAG collections (read-only)", InputSchema: obj(nil)},
+		{Name: "rag_search", Description: "Search a RAG collection and return ranked cited chunks", InputSchema: obj(map[string]any{
+			"collection": map[string]any{"type": "string"},
+			"query":      map[string]any{"type": "string"},
+			"top":        map[string]any{"type": "integer"},
+			"mode":       map[string]any{"type": "string"},
+			"agent_id":   map[string]any{"type": "string"},
+		})},
+		{Name: "rag_context", Description: "Build prompt-ready RAG context with [n] citations", InputSchema: obj(map[string]any{
+			"collection": map[string]any{"type": "string"},
+			"query":      map[string]any{"type": "string"},
+			"top":        map[string]any{"type": "integer"},
+			"mode":       map[string]any{"type": "string"},
+			"max_chars":  map[string]any{"type": "integer"},
+			"agent_id":   map[string]any{"type": "string"},
+		})},
 	}
 }
 
@@ -167,6 +186,27 @@ func (s *Server) callTool(ctx context.Context, name string, args json.RawMessage
 			limit = int(v)
 		}
 		payload, err = s.Client.Events(ctx, limit)
+	case "rag_status":
+		payload, err = s.ragCall(ctx, http.MethodGet, "/api/v1/rag/status", nil)
+	case "rag_collections":
+		payload, err = s.ragCall(ctx, http.MethodGet, "/api/v1/rag/collections", nil)
+	case "rag_search", "rag_context":
+		collection, _ := a["collection"].(string)
+		query, _ := a["query"].(string)
+		if strings.TrimSpace(collection) == "" || strings.TrimSpace(query) == "" {
+			return nil, &rpcError{errInvalidPr, "collection and query are required"}
+		}
+		body := map[string]any{"query": query}
+		for _, k := range []string{"top", "mode", "agent_id", "max_chars"} {
+			if v, ok := a[k]; ok {
+				body[k] = v
+			}
+		}
+		suffix := "search"
+		if name == "rag_context" {
+			suffix = "context"
+		}
+		payload, err = s.ragCall(ctx, http.MethodPost, "/api/v1/rag/collections/"+url.PathEscape(collection)+"/"+suffix, body)
 	default:
 		return nil, &rpcError{errMethod, "unknown tool: " + name}
 	}
@@ -178,6 +218,14 @@ func (s *Server) callTool(ctx context.Context, name string, args json.RawMessage
 		return nil, &rpcError{errInternal, merr.Error()}
 	}
 	return textResult(string(b)), nil
+}
+
+func (s *Server) ragCall(ctx context.Context, method, path string, body any) (any, error) {
+	var out any
+	if err := s.Client.DoWithHeaders(ctx, method, path, nil, body, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func textResult(text string) any {

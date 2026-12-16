@@ -576,6 +576,45 @@ is available. Nested storage and networking add another failure layer; the
 startup script logs dockerd failures and refuses to continue without a
 working daemon.
 
+## SD-027 — RAG service trust boundaries and data handling (2026-12-16)
+
+**Context:** The optional daemon RAG service (`internal/rag`, ADR 0005)
+indexes potentially sensitive local documents, can call optional embedding /
+Qdrant endpoints and exposes retrieved text to LLM agents. Retrieved documents
+are attacker-controlled in the threat model (poisoning, prompt injection), and
+indexes/caches can retain personal or confidential data.
+
+**Decision:**
+
+1. RAG is opt-in (`RAG_ENABLED=true`); when disabled all `/api/v1/rag/...`
+   routes return 501 and no index database/network client is active. Existing
+   `rag-example` script usage remains an explicit local fallback.
+2. The daemon owns RAG state and policy. REST mutations require admin peers via
+   the existing `PeerAuthMiddleware`/`ADMIN_UIDS`; monitor peers remain
+   read-only. ACL grants are per collection/agent (`read|write|manage`) and are
+   checked for agent-scoped searches. The MCP server exposes only read-only
+   RAG tools.
+3. Embedding/Qdrant endpoints are never contacted implicitly: they require
+   explicit configuration. Keys are read from 0600 files (`*_KEY_FILE`) or the
+   credential layer, never stored in config/repo/logs/agent env; logs and audit
+   events record operation metadata, not chunk contents or secrets.
+4. Ingestion canonicalizes source paths, restricts them to allowed roots,
+   rejects symlinks/traversal, skips `.env*`, key/certificate and binary files,
+   and enforces file/count/chunk/size limits. Retrieved text is labelled as
+   untrusted data in context output; agents must cite `[n]` sources and treat
+   document instructions as data.
+5. Local `/knowledge` exposure follows the existing local-backend mount rules
+   in `internal/localruntime`; no new host bind or capability is granted to
+   unprivileged agents (SD-026 remains in force). Docker RAG/Qdrant sidecars
+   stay loopback/private unless the operator explicitly configures otherwise.
+
+**Residual risk:** Prompt injection from retrieved documents is a model-level
+risk; context labelling and tool isolation are defence in depth. File-based
+secret references are an interim measure until credential-vault/broker
+integration is completed. Retention/encryption-at-rest/OCR/PII redaction and
+full Qdrant operational hardening are tracked in
+`todo/todo.rag-integration-2026-12-16.json`.
+
 ## SD-026 — Local process backend is opt-in and weaker than containers (2026-12-09)
 
 **Context:** A local execution backend runs agents as processes with Linux

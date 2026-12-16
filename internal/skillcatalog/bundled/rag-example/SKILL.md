@@ -14,7 +14,24 @@ Dieser Standard-Skill zeigt einen leichten, lokalen RAG-Workflow für **jeden Ag
 
 **Begriffe:** Das Skript erledigt *Retrieval* (Chunking, Index, Suche, Kontextaufbereitung). Die *Generierung* übernimmt der aufrufende Agent aus dem gelieferten Kontext und nennt die Quellen. Optional kann ein explizit konfigurierter OpenAI-kompatibler Embeddings-Endpunkt für hybride Vektorsuche genutzt werden; ohne Konfiguration bleibt alles lokal (BM25).
 
-## Schnellstart
+## Daemon-RAG (bevorzugt, wenn aktiviert)
+
+Ist der DockWeave-RAG-Dienst aktiviert (`RAG_ENABLED=true`, `DOCKWEAVE_RAG_ENABLED=true`), nutzt der Agent bevorzugt den zentralen Dienst statt eines privaten JSON-Index:
+
+```sh
+dockweave rag status
+dockweave rag collections
+dockweave rag create legal --backend embedded
+dockweave rag add-source legal /workspace/docs --name docs
+dockweave rag index legal
+dockweave rag job --id <job-id>
+dockweave rag search legal "Sonderurlaub Pflege"
+dockweave rag context legal "Sonderurlaub Pflege" --max-chars 6000
+```
+
+Der Daemon verwaltet Collections/Quellen/Jobs/Chunks, ACL-Grants (`dockweave rag grant <collection> <agent>`), Audit-Events und optional Qdrant/Embeddings. Über den DockWeave-MCP-Server stehen die Read-only-Tools `rag_status`, `rag_collections`, `rag_search` und `rag_context` bereit. Der lokale Skript-Fallback unten bleibt für Offline-/Einzelagent-Nutzung und für Installationen ohne aktivierten Daemon-Dienst erhalten.
+
+## Schnellstart (lokaler Fallback)
 
 ```sh
 # 1) Quellen indexieren (mehrfach --root moeglich; Index z. B. im /memory)

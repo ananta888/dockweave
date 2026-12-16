@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ananta888/dockweave/internal/knowledge"
 	"github.com/ananta888/dockweave/internal/localruntime"
 	"github.com/ananta888/dockweave/internal/model"
 )
@@ -115,7 +116,14 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 		spec.Dirs = localruntime.WritePaths()
 		spec.Dir = "/workspace"
 		spec.Mounts = localruntime.Mounts(layout, workspace)
-		spec.Env = appendDefaultEnv(env, "HOME", "/memory")
+		if s.KnowledgeDir != "" {
+			if err := knowledge.Ensure(s.KnowledgeDir); err == nil {
+				spec.Mounts = append(spec.Mounts, localruntime.BindMount{Source: s.KnowledgeDir, Target: "/knowledge"})
+				spec.Dirs = append(spec.Dirs, "/knowledge")
+				spec.Env = appendDefaultEnv(spec.Env, "DOCKWEAVE_KNOWLEDGE_DIR", "/knowledge")
+			}
+		}
+		spec.Env = appendDefaultEnv(spec.Env, "HOME", "/memory")
 		opts.Dir = "/workspace"
 		rootfs := a.Local.Rootfs
 		if rootfs == "" {
@@ -321,7 +329,14 @@ func (s *Service) StartLocalPTY(ctx context.Context, idOrName string, command []
 		spec.Dirs = localruntime.WritePaths()
 		spec.Dir = "/workspace"
 		spec.Mounts = localruntime.Mounts(layout, workspace)
-		spec.Env = appendDefaultEnv(env, "HOME", "/memory")
+		if s.KnowledgeDir != "" {
+			if err := knowledge.Ensure(s.KnowledgeDir); err == nil {
+				spec.Mounts = append(spec.Mounts, localruntime.BindMount{Source: s.KnowledgeDir, Target: "/knowledge"})
+				spec.Dirs = append(spec.Dirs, "/knowledge")
+				spec.Env = appendDefaultEnv(spec.Env, "DOCKWEAVE_KNOWLEDGE_DIR", "/knowledge")
+			}
+		}
+		spec.Env = appendDefaultEnv(spec.Env, "HOME", "/memory")
 		opts.Dir = "/workspace"
 		rootfs := a.Local.Rootfs
 		if rootfs == "" {

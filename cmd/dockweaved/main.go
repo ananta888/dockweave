@@ -42,6 +42,7 @@ import (
 	"github.com/ananta888/dockweave/internal/nativeagent"
 	"github.com/ananta888/dockweave/internal/persistence"
 	"github.com/ananta888/dockweave/internal/productivity"
+	"github.com/ananta888/dockweave/internal/rag"
 	"github.com/ananta888/dockweave/internal/skillcatalog"
 	"github.com/ananta888/dockweave/internal/supervisor"
 	"github.com/ananta888/dockweave/internal/ticketing"
@@ -248,6 +249,48 @@ func run(cfgPath string) error {
 	if cfg.BrokerAdminSocket != "" {
 		apiSrv.Broker = brokerclient.New(cfg.BrokerAdminSocket)
 	}
+	readKey := func(path string) string {
+		if strings.TrimSpace(path) == "" {
+			return ""
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			log.Printf("rag: cannot read key file: %v", err)
+			return ""
+		}
+		return strings.TrimSpace(string(b))
+	}
+	ragAllowed := append([]string{}, cfg.AllowedRoots...)
+	if cfg.Root != "" {
+		ragAllowed = append(ragAllowed, cfg.Root)
+	}
+	if cfg.KnowledgeDir != "" {
+		ragAllowed = append(ragAllowed, cfg.KnowledgeDir)
+	}
+	ragSvc, err := rag.NewService(rag.Config{
+		Enabled: cfg.RAGEnabled, Root: cfg.RAGRoot, Backend: cfg.RAGBackend,
+		ChunkChars: cfg.RAGChunkChars, Overlap: cfg.RAGOverlap,
+		MaxFileBytes: cfg.RAGMaxFileBytes, MaxFiles: cfg.RAGMaxFiles, MaxChunks: cfg.RAGMaxChunks,
+		EmbeddingsURL: cfg.RAGEmbeddingsURL, EmbeddingsModel: cfg.RAGEmbeddingsModel,
+		EmbeddingsAPIKey: readKey(cfg.RAGEmbeddingsKeyFile),
+		QdrantURL:        cfg.RAGQdrantURL, QdrantCollection: cfg.RAGQdrantCollection,
+		QdrantAPIKey:       readKey(cfg.RAGQdrantKeyFile),
+		DefaultSearchLimit: cfg.RAGDefaultSearchLimit, AllowedRoots: ragAllowed,
+	})
+	if err != nil {
+		return fmt.Errorf("rag: %w", err)
+	}
+	defer ragSvc.Close()
+	ragSvc.SetAuditor(func(kind, actor, msg string) {
+		_ = store.AppendEvent(context.Background(), &model.Event{
+			ID: model.NewID("evt"), Type: model.EventType(kind), Actor: actor,
+			Message: msg, Timestamp: time.Now().UTC(),
+		})
+	})
+	apiSrv.RAG = ragSvc
+	if cfg.RAGEnabled {
+		log.Printf("rag enabled (backend=%s root=%s)", cfg.RAGBackend, cfg.RAGRoot)
+	}
 	var usage gateexec.UsageChecker
 	if apiSrv.Broker != nil {
 		usage = apiSrv.Broker
@@ -265,12 +308,18 @@ func run(cfgPath string) error {
 		Agents:     agentSvc,
 		Workspaces: wsSvc,
 		DaemonConfig: map[string]string{
-			"KNOWLEDGE_DIR":        cfg.KnowledgeDir,
-			"AGENT_UID":            fmt.Sprint(cfg.AgentUID),
-			"AGENT_GID":            fmt.Sprint(cfg.AgentGID),
-			"ALLOW_ROOT_CONTAINER": fmt.Sprint(cfg.AllowRootContainer),
-			"SOCKET_GROUP":         cfg.SocketGroup,
-			"ALLOWED_ROOTS":        strings.Join(cfg.AllowedRoots, ":"),
+			"KNOWLEDGE_DIR":         cfg.KnowledgeDir,
+			"AGENT_UID":             fmt.Sprint(cfg.AgentUID),
+			"AGENT_GID":             fmt.Sprint(cfg.AgentGID),
+			"ALLOW_ROOT_CONTAINER":  fmt.Sprint(cfg.AllowRootContainer),
+			"SOCKET_GROUP":          cfg.SocketGroup,
+			"ALLOWED_ROOTS":         strings.Join(cfg.AllowedRoots, ":"),
+			"RAG_ENABLED":           fmt.Sprint(cfg.RAGEnabled),
+			"RAG_BACKEND":           cfg.RAGBackend,
+			"RAG_ROOT":              cfg.RAGRoot,
+			"RAG_EMBEDDINGS_MODEL":  cfg.RAGEmbeddingsModel,
+			"RAG_QDRANT_URL":        cfg.RAGQdrantURL,
+			"RAG_QDRANT_COLLECTION": cfg.RAGQdrantCollection,
 		},
 	}
 	// Deterministic collector: presence-based agent runtime and broker deltas.

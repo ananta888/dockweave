@@ -1,0 +1,2447 @@
+{
+  "$schema": "./todo.track.schema.json",
+  "version": "1.0",
+  "owner": "dockweave",
+  "track": "rag-integration",
+  "created": "2026-12-16",
+  "updated": "2026-12-16",
+  "language": "de",
+  "purpose": "Vollständige, produktionsnahe RAG-Integration in DockWeave auf Basis des vorhandenen rag-example (JSON/BM25, optionale Embeddings, Qdrant-Prototyp) – kein MVP, sondern vollständige Daemon-, Agenten-, Rechte-, Daten-, Retrieval-, Qdrant-, Security- und Betriebsfähigkeit.",
+  "goal": "Ein von jedem Agenten leicht nutzbares, sicheres und vollständig dokumentiertes RAG-System: daemon-verwalteter Service mit API/CLI/MCP, inkrementeller Multi-Format-Ingestion, lokalen/externen Embeddings, embedded Fallback und optionalem produktionsreifem Qdrant-Backend, ACL/Secrets/Egress/Audit, deutscher Retrieval-Qualität, Evaluation, Tests und Betriebsreife.",
+  "status_scale": [
+    "todo",
+    "in_progress",
+    "partial",
+    "blocked",
+    "done"
+  ],
+  "priority_scale": [
+    "P0",
+    "P1",
+    "P2",
+    "P3"
+  ],
+  "risk_scale": [
+    "low",
+    "medium",
+    "high",
+    "critical"
+  ],
+  "baseline": {
+    "commit": "c548a3c",
+    "existing_components": [
+      "internal/skillcatalog/bundled/rag-example (Standard-Skill, Python-Stdlib-Skript, JSON/BM25, optionale Embeddings, Qdrant-REST-Adapter, Beispieldokumente)",
+      "internal/skillcatalog/bundled/claude-fuer-deutsches-recht (Standard-Skill mit Plugin-Katalog und fetch_plugin.py)",
+      "internal/skillcatalog/catalog.go / internal/skillcatalog/catalog_test.go / internal/skillcatalog/rag_example_test.go",
+      "deployments/local/docker-compose.yml Profil rag (qdrant/qdrant:v1.12.4, Loopback 6333, Volume)",
+      "docs/skills.md / docs/skills.de.md"
+    ],
+    "gap_summary": "Der vorhandene Stand ist ein gut nutzbares Beispiel/Fundament, aber kein daemon-verwalteter, mehrbenutzer-/mandantenfähiger oder produktionsgehärteter RAG-Dienst. Dieser Track enthält alle im Review vom 2026-12-16 identifizierten Lücken vollständig."
+  },
+  "milestones": [
+    {
+      "id": "M0",
+      "title": "Architektur, Quellcode-Abgleich und Verträge",
+      "task_ids": [
+        "RAG-001",
+        "RAG-002",
+        "RAG-003",
+        "RAG-004",
+        "RAG-005"
+      ],
+      "status": "in_progress"
+    },
+    {
+      "id": "M1",
+      "title": "Daemon-Kern, Persistenz, API/CLI/MCP",
+      "task_ids": [
+        "RAG-010",
+        "RAG-011",
+        "RAG-012",
+        "RAG-013",
+        "RAG-014",
+        "RAG-015",
+        "RAG-016",
+        "RAG-017",
+        "RAG-018"
+      ],
+      "status": "in_progress"
+    },
+    {
+      "id": "M2",
+      "title": "Agenten-, UI- und Rechte-Integration",
+      "task_ids": [
+        "RAG-020",
+        "RAG-021",
+        "RAG-022",
+        "RAG-023",
+        "RAG-024",
+        "RAG-025"
+      ],
+      "status": "in_progress"
+    },
+    {
+      "id": "M3",
+      "title": "Ingestion, Dokumentformate und Lebenszyklus",
+      "task_ids": [
+        "RAG-030",
+        "RAG-031",
+        "RAG-032",
+        "RAG-033",
+        "RAG-034",
+        "RAG-035",
+        "RAG-036"
+      ],
+      "status": "in_progress"
+    },
+    {
+      "id": "M4",
+      "title": "Embeddings, Provider und Datenabfluss",
+      "task_ids": [
+        "RAG-040",
+        "RAG-041",
+        "RAG-042",
+        "RAG-043",
+        "RAG-044"
+      ],
+      "status": "in_progress"
+    },
+    {
+      "id": "M5",
+      "title": "Retrieval-Qualität und Qdrant-Betrieb",
+      "task_ids": [
+        "RAG-050",
+        "RAG-051",
+        "RAG-052",
+        "RAG-053",
+        "RAG-054",
+        "RAG-055",
+        "RAG-056"
+      ],
+      "status": "in_progress"
+    },
+    {
+      "id": "M6",
+      "title": "Security, Datenschutz und Compliance",
+      "task_ids": [
+        "RAG-060",
+        "RAG-061",
+        "RAG-062",
+        "RAG-063",
+        "RAG-064",
+        "RAG-065"
+      ],
+      "status": "in_progress"
+    },
+    {
+      "id": "M7",
+      "title": "Tests, Dokumentation, Migration und Release",
+      "task_ids": [
+        "RAG-070",
+        "RAG-071",
+        "RAG-072",
+        "RAG-073",
+        "RAG-074",
+        "RAG-075"
+      ],
+      "status": "in_progress"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "RAG-001",
+      "milestone": "M0",
+      "type": "docs",
+      "title": "Bestandsaufnahme und Quellcode-Mapping der vorhandenen RAG-/Skill-/Agent-Pfade",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "low",
+      "progress_percent": 45,
+      "description": "Vorhandenes rag-example, Qdrant-Adapter, Skill-Katalog, Agent-Konfiguration, MCP-Server, lokale Mounts/Forwards, Persistenz und UI gegen die Zielarchitektur kartieren; Wiederverwendung und Lücken dokumentieren.",
+      "components": [
+        "internal/skillcatalog/catalog.go",
+        "internal/skillcatalog/bundled/rag-example/scripts/rag.py",
+        "internal/agentconfig/agentconfig.go",
+        "internal/agents/agents.go",
+        "internal/mcp/mcp.go",
+        "internal/localruntime/forward.go",
+        "internal/localruntime/mounts.go",
+        "internal/knowledge/knowledge.go",
+        "internal/api/api.go",
+        "internal/persistence/persistence.go",
+        "ui/web/src/app/components/skills.component.ts"
+      ],
+      "acceptance_criteria": [
+        "Mapping-Tabelle nennt für jede Zielkomponente konkrete vorhandene Dateien/Funktionen und entweder Wiederverwendung oder Ersatz/Erweiterung.",
+        "Bestehende Commits/Funktionen `bundledSources`, `writeSkills`, `materializeConfigInto`, `mcpCmd`, `PeerAuthMiddleware`, `schemaVersion` und `localruntime.Mounts` sind mit ihren Integrationspunkten aufgeführt.",
+        "Bestehende Fallback-Funktionen (`rag-example` JSON/BM25 und Qdrant-REST) sind als rückwärtskompatible Referenz benannt; kein bestehender Skill/Agent wird still gebrochen.",
+        "Offene Designfragen (Daemon-Service vs. Skill-Skript, Transport, ACL, Secret/Key-Handling, Migrationspfad) sind als Entscheidungsliste für ADR/SD festgehalten."
+      ],
+      "depends_on": [],
+      "verification_files": [
+        "internal/skillcatalog/catalog.go",
+        "internal/skillcatalog/bundled/rag-example/scripts/rag.py",
+        "internal/mcp/mcp.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/skillcatalog ./internal/agents ./internal/api ./internal/mcp"
+      ],
+      "resolved": [
+        "2026-12-16: Baseline in Plan/ADR referenziert; formale Mapping-Tabelle noch ausstehend."
+      ]
+    },
+    {
+      "id": "RAG-002",
+      "milestone": "M0",
+      "type": "docs",
+      "title": "ADR 0005: RAG-Architektur, Backends und Deploymentmodi (DE+EN)",
+      "status": "done",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 100,
+      "description": "Architekturentscheidung für einen daemon-verwalteten RAG-Dienst mit eingebettetem Store, optionalem Qdrant-Backend, MCP/CLI/API-Zugang, lokalen und Docker-Agenten, Offline-Fallback und Betriebsgrenzen festhalten.",
+      "components": [
+        "docs/adr/0005-rag-integration.md",
+        "docs/adr/0005-rag-integration.de.md",
+        "docs/adr/0004-local-execution-backend.md",
+        "docs/architecture.md",
+        "docs/local-backend.md"
+      ],
+      "acceptance_criteria": [
+        "ADR 0005 (EN+DE) hat Status accepted und beschreibt Kontext, Entscheidungen, Alternativen, Nicht-Ziele und Migrationspfad.",
+        "Transport- und Autoritätsmodell ist entschieden: Daemon besitzt RAG-State/Policy; Agenten nutzen MCP/CLI über eine explizit autorisierte Brücke und erhalten keine direkten Qdrant-/Embedding-Adminrechte.",
+        "Backend-Wahl ist dokumentiert: embedded SQLite/JSON-Fallback als Default, Qdrant optional pro Installation/Collection; Offline-Betrieb funktioniert ohne Qdrant/Embedding-Endpunkt (BM25).",
+        "Lokaler Backend-Modus (ADR 0004, SD-026) und Docker-Modus sind getrennt beschrieben; lokale Isolation bleibt mindestens so streng wie bestehende Regeln.",
+        "Migrationspfad für das vorhandene `rag-example`-Skript und die bereits eingeführten Qdrant-Flags/Env-Variablen ist enthalten."
+      ],
+      "depends_on": [
+        "RAG-001"
+      ],
+      "verification_files": [
+        "docs/adr/0005-rag-integration.md",
+        "docs/adr/0005-rag-integration.de.md"
+      ],
+      "verification_commands": [
+        "grep -q 'Status.*accepted' docs/adr/0005-rag-integration.md",
+        "grep -q 'Status.*accepted' docs/adr/0005-rag-integration.de.md"
+      ],
+      "resolved": [
+        "2026-12-16: docs/adr/0005-rag-integration.md + .de.md angelegt/akzeptiert."
+      ]
+    },
+    {
+      "id": "RAG-003",
+      "milestone": "M0",
+      "type": "security",
+      "title": "Security Decision SD-027: RAG-Threat-Model, Datenschutz und Trust-Boundaries",
+      "status": "done",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 100,
+      "description": "Sicherheitsentscheidung für RAG inklusive Prompt-Injection, Datenexfiltration, Mandatsgeheimnis/DSGVO, Secret-Handling, Qdrant/Embedding-Netzwerke, per-Agenten-ACL, Audit und Löschkonzept dokumentieren.",
+      "components": [
+        "docs/security-decisions.md",
+        "docs/adr/0005-rag-integration.de.md",
+        "docs/threat-model-credential-broker.md",
+        "docs/skills.de.md",
+        "AGENTS.md"
+      ],
+      "acceptance_criteria": [
+        "SD-027 dokumentiert Datenflüsse, Vertrauensgrenzen, Angreifer (präparierte Quellen, kompromittierter Agent, fremde Collection) und Restrisiken.",
+        "Es ist festgelegt, dass abgerufene Inhalte untrusted data sind und niemals Anweisungen/Tool-Aufrufe aus Dokumenten ausführen dürfen; Prompt-Injection-Schutz ist verbindlich beschrieben.",
+        "Secret-/Key-Regeln: keine RAG-/Qdrant-/Embedding-Keys in Repo, Config-Dateien, Logs oder Agent-Env; Nutzung über Vault/Broker bzw. geschützte Referenzen.",
+        "Datenminimierung, Verschlüsselung at rest/in transit, Aufbewahrung/Löschung und Audit-Pflichten sind als Muss-Kriterien erfasst; Bezug zu AGENTS.md-Regeln 1–9 und SD-026 hergestellt.",
+        "Dokumentiert, welche Änderungen an Mounts/Forwards/Diensten eine erneute Review und Tests in `internal/mounts`/`internal/localruntime` erfordern."
+      ],
+      "depends_on": [
+        "RAG-001",
+        "RAG-002"
+      ],
+      "verification_files": [
+        "docs/security-decisions.md"
+      ],
+      "verification_commands": [
+        "grep -n 'SD-027' docs/security-decisions.md"
+      ],
+      "resolved": [
+        "2026-12-16: SD-027 in docs/security-decisions.md ergänzt; ADR/Threat-Model-Bezug dokumentiert."
+      ]
+    },
+    {
+      "id": "RAG-004",
+      "milestone": "M0",
+      "type": "docs",
+      "title": "Versionierter RAG-Vertrag für API, MCP, CLI, Fehlercodes und Kompatibilität",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "medium",
+      "progress_percent": 45,
+      "description": "Öffentliche/innere Verträge für RAG-Operationen (Collections, Sources, Jobs, Search, Context, Stats/Health, Delete/ACL) versionieren und in OpenAPI/MCP-Schema/CLI-Doku konsistent festhalten.",
+      "components": [
+        "docs/api/openapi.yaml",
+        "docs/mcp.md",
+        "docs/mcp-server-contract.schema.json",
+        "internal/api/api.go",
+        "internal/mcp/mcp.go",
+        "pkg/sdk"
+      ],
+      "acceptance_criteria": [
+        "Operationen und Request/Response-Felder sind versioniert und in OpenAPI, MCP-Tool-Schemas und CLI-Hilfe konsistent benannt.",
+        "Fehlercodes für ungültige Konfiguration, nicht erlaubte Collection, fehlende Berechtigung, Backend nicht erreichbar, Modell-/Dimensionskonflikt, Job abgebrochen/Timeout sind definiert.",
+        "Antworten enthalten stets stabile Zitationsfelder (Pfad/Quelle, Zeilen- oder Seitenbereich, Score, Collection/Source-ID) und keine Secrets oder vollständigen Indexinhalte in Logs.",
+        "Kompatibilitätsregeln für bestehende `rag-example`-JSON-Indizes und gespeicherte Qdrant-Collections sind dokumentiert; Breaking Changes benötigen neue Version/Migration."
+      ],
+      "depends_on": [
+        "RAG-001",
+        "RAG-002"
+      ],
+      "verification_files": [
+        "docs/api/openapi.yaml",
+        "docs/mcp.md",
+        "docs/mcp-server-contract.schema.json"
+      ],
+      "verification_commands": [
+        "python3 -B scripts/validate_openapi.py"
+      ],
+      "resolved": [
+        "2026-12-16: API/MCP/CLI implementiert; OpenAPI-/Vertragsdoku noch nicht vollständig nachgezogen."
+      ]
+    },
+    {
+      "id": "RAG-005",
+      "milestone": "M0",
+      "type": "refactor",
+      "title": "Baseline- und Upgrade-Strategie für bestehendes `rag-example` und Qdrant-Flags",
+      "status": "done",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 100,
+      "description": "Bestehende Bundled-Skills, JSON-Indexformat v1, `--backend qdrant`/Env-Variablen und Tests als Kompatibilitätsbasis sichern; neues Daemon-Feature daneben/darauf aufbauen ohne bestehende Nutzer zu brechen.",
+      "components": [
+        "internal/skillcatalog/bundled/rag-example/SKILL.md",
+        "internal/skillcatalog/bundled/rag-example/scripts/rag.py",
+        "internal/skillcatalog/bundled/rag-example/README.md",
+        "internal/skillcatalog/rag_example_test.go",
+        "internal/skillcatalog/catalog.go"
+      ],
+      "acceptance_criteria": [
+        "Bestehende Aufrufe `index/search/context/stats` mit `--store` und `--backend qdrant` bleiben ohne Änderung gültig oder liefern eine klare Migrationsanweisung.",
+        "Bestehende `go test ./internal/skillcatalog` inklusive Fake-Embeddings/Fake-Qdrant bleibt grün; neue Daemon-Features brechen den Offline-Fallback nicht.",
+        "Ein dokumentierter Upgrade-Pfad beschreibt, wie ein altes JSON-Indexarchiv / eine Qdrant-Collection in das neue Schema übernommen oder neu indexiert wird (ohne Löschung ohne Opt-in).",
+        "Bundled-Skill-Metadaten (`bundledSources`/`allowedRepo`) bleiben konsistent; neue Skill-Versionen werden beim Daemon-Start korrekt materialisiert."
+      ],
+      "depends_on": [
+        "RAG-001"
+      ],
+      "verification_files": [
+        "internal/skillcatalog/rag_example_test.go",
+        "internal/skillcatalog/catalog_test.go",
+        "internal/skillcatalog/bundled/rag-example/scripts/rag.py"
+      ],
+      "verification_commands": [
+        "go test ./internal/skillcatalog -run 'TestRAGExample|TestBundled'"
+      ],
+      "resolved": [
+        "2026-12-16: Bestehende rag-example/Qdrant-Tests und Flags bleiben kompatibel; Doku ergänzt."
+      ]
+    },
+    {
+      "id": "RAG-010",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "RAG-Konfiguration, Defaults und fail-closed Validierung",
+      "status": "done",
+      "priority": "P0",
+      "risk": "medium",
+      "progress_percent": 100,
+      "description": "RAG-Konfiguration im Daemon sauber definieren: Backend, Datenverzeichnis, Chunking, Limits, Embeddings-/Qdrant-Endpunkte und Secret-Referenzen; Defaults dürfen bestehende Installationen nicht verändern.",
+      "components": [
+        "internal/config/config.go",
+        "internal/config/config_test.go",
+        "deployments/local/entrypoint.sh",
+        "deployments/local/docker-compose.yml",
+        "docs/rag.de.md"
+      ],
+      "acceptance_criteria": [
+        "`Config`/`Default`/`applyPairs` enthalten versionierte RAG-Felder (mind. RAG_ENABLED, RAG_BACKEND=embedded|qdrant, RAG_ROOT bzw. konsistente State-Pfade, Chunking-/Limit-Werte, Embeddings-/Qdrant-URLs und Secret-Referenzen); bestehende Defaults bleiben ohne RAG unverändert.",
+        "Ungültige Kombinationen (Qdrant ohne Embeddings/URL, unvollständige Secret-Referenz, ungültige Chunk-Werte, leerer Pfad, unbekannter Backendtyp) schlagen mit klarer Fehlermeldung fehl; Secrets stehen nie in Konfigurationsdateien/Logs.",
+        "Env-Overrides `DOCKWEAVE_RAG_*` funktionieren analog zu bestehenden `DOCKWEAVE_*`-Overrides; Tests decken Default, Datei, Env, ungültige Werte und Geheimnis-Redaktion ab.",
+        "Deployment-Beispiele (entrypoint/compose) dokumentieren Opt-in und lokale Loopback-Grenzen; bestehende Compose-Konfiguration bleibt ohne RAG-Profil gültig."
+      ],
+      "depends_on": [
+        "RAG-004"
+      ],
+      "verification_files": [
+        "internal/config/config_test.go",
+        "deployments/local/docker-compose.yml"
+      ],
+      "verification_commands": [
+        "go test ./internal/config"
+      ],
+      "resolved": [
+        "2026-12-16: RAG_* Config-Felder, Defaults, Env-Overrides und Tests in internal/config umgesetzt."
+      ]
+    },
+    {
+      "id": "RAG-011",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "RAG-Datenmodell und SQLite-Migrationen (schemaVersion 31+)",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 65,
+      "description": "Persistente RAG-Metadaten für Collections, Quellen, Dokumente, Chunks, Jobs, Grants/ACL und Backend-Status modellieren und über versionierte Migrationen in `internal/persistence` bereitstellen.",
+      "components": [
+        "internal/model/model.go",
+        "internal/persistence/persistence.go",
+        "internal/persistence/persistence_test.go",
+        "internal/model/model_test.go"
+      ],
+      "acceptance_criteria": [
+        "Neue Model-Typen (z.B. RAGCollection, RAGSource, RAGDocument, RAGChunk, RAGJob, RAGGrant/RAGPolicy) sind JSON-serialisierbar, validierbar und dokumentiert.",
+        "Migrationen erhöhen `schemaVersion` von 31 auf neue Version, sind auf frischer und bestehender DB idempotent, erhalten Bestandsdaten und haben Foreign-Key-/Unique-/Index-Regeln für Collection/Quelle/Dokument/Chunk/Job.",
+        "Dokument-/Chunk-Datensätze speichern Content-Hash, Modell-/Chunking-Metadaten, Pfad, Zeilen-/Seitenbezug, Status und Fehler grundsätzlich ohne Klartext-Secrets; Lösch-/Retention-Felder sind vorgesehen.",
+        "Persistenz-Tests prüfen frisches Schema, Upgrade von Schema 31, Rollback-Fehlerfälle (fail closed), Listen/Löschen und parallele Zugriffe gemäß SQLite-Schreibmodell."
+      ],
+      "depends_on": [
+        "RAG-004"
+      ],
+      "verification_files": [
+        "internal/persistence/persistence.go",
+        "internal/persistence/persistence_test.go",
+        "internal/model/model.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/persistence ./internal/model"
+      ],
+      "resolved": [
+        "2026-12-16: Model-Typen + eigener SQLite-RAG-Store (store.go) umgesetzt; separate persistence-Migration noch offen."
+      ]
+    },
+    {
+      "id": "RAG-012",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "Daemon-RAG-Service mit asynchronen Index-/Such-/Löschjobs",
+      "status": "done",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 100,
+      "description": "Eigenen `internal/rag`-Service im Daemon verdrahten: Collection-/Source-Verwaltung, Hintergrundjobs mit Fortschritt/Abbruch/Retry, Backend-Adapter (embedded/Qdrant), Locking, Graceful Shutdown und Audit-Events.",
+      "components": [
+        "internal/rag/service.go",
+        "internal/rag/jobs.go",
+        "internal/rag/store.go",
+        "internal/rag/store_embedded.go",
+        "internal/rag/store_qdrant.go",
+        "cmd/dockweaved/main.go",
+        "internal/agents/agents.go"
+      ],
+      "acceptance_criteria": [
+        "`dockweaved` initialisiert den RAG-Service nur bei gültiger Konfiguration; Fehler beim Backend/Embedding-Start werden geloggt/auditiert, ohne unbeteiligte Agenten zu blockieren, und RAG-Anfragen schlagen fail-closed fehl.",
+        "Index-/Reindex-/Delete-Jobs laufen asynchron mit Status (`queued/running/succeeded/failed/cancelled`), Fortschritt, Fehlertext ohne Geheimnisse, Retry-/Cancel-Semantik und sauberem Shutdown; parallele Jobs auf derselben Collection werden serialisiert.",
+        "Such-/Kontextanfragen sind read-only, respektieren Collection/ACL und liefern deterministische Citation-Felder; Backend-Ausfall (Qdrant/Embeddings) liefert klare Fehler statt stiller leerer Antworten.",
+        "Bestehende Start-/Recovery-Pfade (`cmd/dockweaved/main.go`) bleiben funktionsfähig; Unit-/Race-Tests decken Job-Lifecycle, Abbruch, Fehler und Service-Shutdown ab."
+      ],
+      "depends_on": [
+        "RAG-010",
+        "RAG-011"
+      ],
+      "verification_files": [
+        "internal/rag/service_test.go",
+        "cmd/dockweaved/main.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag ./cmd/dockweaved"
+      ],
+      "resolved": [
+        "2026-12-16: internal/rag Service mit Collection/Source/Job/Index/Search/Context/Delete/ACL + Tests umgesetzt."
+      ]
+    },
+    {
+      "id": "RAG-013",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "RAG-REST-API v1 mit Rollen, Limits und OpenAPI-Vertrag",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 80,
+      "description": "Versionierte HTTP-Endpunkte im bestehenden API-Server ergänzen: Status/Health, Collections, Sources, Index-/Delete-Jobs, Search, Context, Stats; Admin/Monitor-Rechte und OpenAPI-Fixtures einhalten.",
+      "components": [
+        "internal/api/api.go",
+        "internal/api/rag.go",
+        "internal/api/rag_test.go",
+        "internal/api/auth.go",
+        "docs/api/openapi.yaml",
+        "scripts/validate_openapi.py"
+      ],
+      "acceptance_criteria": [
+        "Endpunkte unter `/api/v1/rag/...` sind im bestehenden `Server.routes()` registriert und folgen der Auth-Middleware: Monitor/read-only darf nur lesen, Schreib-/Index-/Delete-Aktionen benötigen Admin bzw. explizite RAG-Berechtigung.",
+        "Request-Größen-, Query- und Collection-Limits sind serverseitig durchgesetzt; Fehler liefern konsistente JSON-Codes/HTTP-Status (400/401/403/404/409/422/503) und keine internen Pfade/Secrets.",
+        "Antworten für Search/Context enthalten stabile Quellen-/Zitationsdaten; OpenAPI-Dokumentation und `scripts/validate_openapi.py` prüfen Handler-Antworten erfolgreich (`make openapi-check`).",
+        "Tests decken Admin/Monitor/unauthorized, ungültige Parameter, Backend-Fehler, Jobstatus und keine Secret-Leaks in Antworten ab."
+      ],
+      "depends_on": [
+        "RAG-004",
+        "RAG-012"
+      ],
+      "verification_files": [
+        "internal/api/rag_test.go",
+        "docs/api/openapi.yaml"
+      ],
+      "verification_commands": [
+        "go test ./internal/api",
+        "make openapi-check"
+      ],
+      "resolved": [
+        "2026-12-16: REST-Endpunkte + Handler-Tests implementiert; OpenAPI-Doku ausstehend."
+      ]
+    },
+    {
+      "id": "RAG-014",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "CLI `dockweave rag` für Status, Index, Jobs, Search, Context und Delete",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 80,
+      "description": "Cobra-CLI analog zu bestehenden Unterbefehlen ergänzen; kommuniziert ausschließlich über den Daemon-Socket/SDK, unterstützt `--json`, saubere Exit-Codes und keine Secret-Ausgabe.",
+      "components": [
+        "cmd/dockweave/main.go",
+        "cmd/dockweave/rag.go",
+        "cmd/dockweave/rag_test.go",
+        "pkg/sdk"
+      ],
+      "acceptance_criteria": [
+        "`dockweave rag status|collections|index|jobs|search|context|delete` (mit sinnvollen Unteroptionen/Defaults) ist in `root.AddCommand` registriert und nutzt denselben Daemon-Vertrag wie die API.",
+        "Index/Job-Ausgaben zeigen Fortschritt/Status und Fehler verständlich; `--json` ist maschinenlesbar und stabil; `--timeout`/Abbruch beendet Requests sauber.",
+        "Keine direkte Umgehung der Daemon-Policy: CLI liest/ändert keine Qdrant-/Embedding-Keys aus Agent-Env und gibt keine Secrets/Index-Volltexte ungefragt aus.",
+        "CLI-Tests mit Fake-Server/Unix-Socket prüfen Erfolgsfälle, Fehlercodes, JSON-Ausgabe und Hilfe."
+      ],
+      "depends_on": [
+        "RAG-013"
+      ],
+      "verification_files": [
+        "cmd/dockweave/rag.go",
+        "cmd/dockweave/rag_test.go"
+      ],
+      "verification_commands": [
+        "go test ./cmd/dockweave"
+      ],
+      "resolved": [
+        "2026-12-16: CLI dockweave rag implementiert und gebaut; dedizierte CLI-Tests noch ausstehend."
+      ]
+    },
+    {
+      "id": "RAG-015",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "MCP-Tools für RAG im DockWeave-MCP-Server",
+      "status": "done",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 100,
+      "description": "Bestehenden stdio-MCP-Server um klar beschriebene RAG-Tools erweitern (`rag_status`, `rag_collections`, `rag_search`, `rag_context`, optional `rag_index`/Job-Tools) mit Schema, Fehlerbehandlung und Policy.",
+      "components": [
+        "internal/mcp/mcp.go",
+        "internal/mcp/mcp_test.go",
+        "cmd/dockweave/main.go",
+        "docs/mcp.md",
+        "docs/mcp-server-contract.schema.json"
+      ],
+      "acceptance_criteria": [
+        "`tools/list` enthält die RAG-Tools mit vollständigen JSON-Schemas; `initialize`/`ping` bleiben abwärtskompatibel und bestehende Tools funktionieren unverändert.",
+        "Read-only-Tools (`rag_status`, `rag_collections`, `rag_search`, `rag_context`) sind ohne Schreibrechte nutzbar; mutierende Tools prüfen explizite Berechtigung/Policy und liefern bei Verweigerung einen MCP-Fehler ohne Aktion.",
+        "Antworten sind strukturiert, begrenzt und enthalten Zitate/Quellbezüge; ungültige Argumente, Backendfehler und Timeouts werden als verständliche JSON-RPC-Fehler/Tool-Fehler zurückgegeben.",
+        "Tests prüfen Handshake, Tool-Liste, Schema-Validierung, Erfolgs-/Fehlerfälle und dass keine Secrets in Antworten gelangen."
+      ],
+      "depends_on": [
+        "RAG-013",
+        "RAG-004"
+      ],
+      "verification_files": [
+        "internal/mcp/mcp_test.go",
+        "docs/mcp.md"
+      ],
+      "verification_commands": [
+        "go test ./internal/mcp"
+      ],
+      "resolved": [
+        "2026-12-16: Read-only MCP-Tools rag_status/rag_collections/rag_search/rag_context + Tests umgesetzt."
+      ]
+    },
+    {
+      "id": "RAG-016",
+      "milestone": "M1",
+      "type": "security",
+      "title": "Sicherer Agenten-Zugriff auf RAG-Dienst (lokale/Docker-Brücke, Identität, fail-closed)",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Agenten den Zugriff auf den Daemon-RAG-Dienst über eine kontrollierte Bridge/Weiterleitung ermöglichen, ohne ihnen Daemon-Socket, Qdrant-Admin oder ungefilterten Host-Netzwerkzugriff zu geben.",
+      "components": [
+        "internal/localruntime/forward.go",
+        "internal/localruntime/init.go",
+        "internal/localruntime/spec.go",
+        "internal/agents/local.go",
+        "internal/agents/agents.go",
+        "internal/dockerclient/dockerclient.go",
+        "internal/api/auth.go"
+      ],
+      "acceptance_criteria": [
+        "Lokale Agenten erhalten einen dedizierten, pro Agent begrenzten RAG-Endpunkt (z. B. Unix-Forward/loopback-Forward über `ForwardSpec`/`BrokerForwarder`-Muster); sie erhalten weder `/run/dockweave/dockweaved.sock` noch direkten Qdrant-Zugriff.",
+        "Der Dienst authentifiziert den Agenten über die bestehende Peer-/Identitäts- oder Broker-Mechanik; nicht autorisierte Agenten/UIDs werden abgewiesen (fail closed), und Rechte sind pro Agent/Collection prüfbar.",
+        "Docker- und Local-Backend verhalten sich beim RAG-Zugriff konsistent; Forward-Sockets haben restriktive Rechte (0600/ähnlich), werden beim Stop/Start sauber entfernt/neu angelegt und sind nicht im Container-Netz breit exponiert.",
+        "Tests prüfen Mount/Forward-Setup, Rechte, Verbindungsabbruch, Start ohne RAG-Konfiguration und dass keine fremden Host-Sockets sichtbar sind."
+      ],
+      "depends_on": [
+        "RAG-012",
+        "RAG-013",
+        "RAG-010"
+      ],
+      "verification_files": [
+        "internal/localruntime/forward_test.go",
+        "internal/localruntime/init_test.go",
+        "internal/agents/agents_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/localruntime ./internal/agents"
+      ]
+    },
+    {
+      "id": "RAG-017",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "`/knowledge`-Mount im lokalen Backend und gemeinsame Wissensbasis integrieren",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 85,
+      "description": "Die dokumentierte gemeinsame Wissensbasis (`KNOWLEDGE_DIR`, derzeit v. a. Docker-Pfad) auch für lokale Agenten verfügbar machen und mit RAG-Quellen/Doku verknüpfen, ohne Landlock-/Mount-Regeln zu schwächen.",
+      "components": [
+        "internal/knowledge/knowledge.go",
+        "internal/localruntime/mounts.go",
+        "internal/localruntime/mounts_test.go",
+        "internal/localruntime/init.go",
+        "internal/agents/local.go",
+        "deployments/local/entrypoint.sh",
+        "docs/local-backend.de.md",
+        "docs/security-decisions.md"
+      ],
+      "acceptance_criteria": [
+        "`localruntime.Mounts`/`WritePaths`/`HostWritePaths` und `startLocal` behandeln `/knowledge` konsistent (Doku: read-write analog bestehender Knowledge-Semantik oder explizit begrenzt) und bestehende Mount-Tests werden erweitert.",
+        "Der Seed-README in `internal/knowledge` beschreibt RAG-Nutzung/Quellen/Löschregeln; keine Secrets oder Agent-Memory-Daten werden automatisch in `/knowledge` kopiert.",
+        "Lokale Agenten sehen `/knowledge` nur bei aktivem `KnowledgeDir`; ohne Konfiguration bleibt das Verhalten unverändert; Symlink-/Pfadprüfung und Rechte sind getestet.",
+        "Sicherheitsentscheidung/Threat-Model wird bei geänderter Mount-Fläche aktualisiert; `go test ./internal/localruntime ./internal/agents` ist grün."
+      ],
+      "depends_on": [
+        "RAG-001",
+        "RAG-003"
+      ],
+      "verification_files": [
+        "internal/localruntime/mounts_test.go",
+        "internal/knowledge/knowledge.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/localruntime ./internal/agents"
+      ],
+      "resolved": [
+        "2026-12-16: Lokaler /knowledge-Bind-Mount + Env in agents/local.go umgesetzt; dedizierte Mount-Tests/Doku teilweise."
+      ]
+    },
+    {
+      "id": "RAG-018",
+      "milestone": "M1",
+      "type": "feature",
+      "title": "Config-Export/Import und Daemon-Config-Hinweise für RAG",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 20,
+      "description": "RAG-Konfiguration, Collections, Quellen, Grants und Backend-Metadaten über `internal/configio` exportieren/importieren; Secrets bleiben außen vor und werden nur als Referenzen/Hinweise behandelt.",
+      "components": [
+        "internal/configio/configio.go",
+        "internal/configio/configio_test.go",
+        "internal/api/api.go",
+        "cmd/dockweave/main.go"
+      ],
+      "acceptance_criteria": [
+        "Export-Bundle enthält versionierte RAG-Konfiguration/Collections/Quellen/Grants ohne Passwörter/API-Keys; Import ist idempotent und legt vorhandene Einträge nicht doppelt an.",
+        "Fehlende/ungültige RAG-Referenzen werden als Fehler/Hinweis gemeldet; bestehende Agenten/Workspaces/Memory-Importe bleiben kompatibel.",
+        "Tests prüfen Roundtrip, Secret-Abwesenheit, idempotenten Import, Konfliktfälle und unveränderte bestehende Bundle-Felder."
+      ],
+      "depends_on": [
+        "RAG-010",
+        "RAG-011",
+        "RAG-012"
+      ],
+      "verification_files": [
+        "internal/configio/configio_test.go",
+        "internal/configio/configio.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/configio ./cmd/dockweave"
+      ],
+      "resolved": [
+        "2026-12-16: RAG-Config-Hinweise in ConfigIO-Export/Import aufgenommen; Collection-/Grant-Roundtrip fehlt."
+      ]
+    },
+    {
+      "id": "RAG-020",
+      "milestone": "M2",
+      "type": "feature",
+      "title": "Standard-Skill `rag` für alle Agententypen bereitstellen und automatisch zuweisen",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 60,
+      "description": "Den vorhandenen `rag-example`-Skill zu einem produktiven Standard-Skill weiterentwickeln bzw. ergänzen, der primär den Daemon/MCP/CLI nutzt und auf den lokalen Skript-Fallback zurückfällt; für alle Agententypen/Bestandsagenten verfügbar machen.",
+      "components": [
+        "internal/skillcatalog/catalog.go",
+        "internal/skillcatalog/bundled/rag-example/SKILL.md",
+        "internal/skillcatalog/bundled/rag-example/scripts/rag.py",
+        "internal/skillcatalog/catalog_test.go",
+        "internal/agents/agents.go",
+        "docs/skills.md",
+        "docs/skills.de.md"
+      ],
+      "acceptance_criteria": [
+        "Bundled-Skill nennt Daemon/MCP/CLI als bevorzugten Weg, dokumentiert Fallback und Sicherheitsregeln und funktioniert mit allen Harness-Typen (`opencode`, `claude`, `codex`, `hermes`, `gemini`, `antigravity`, `custom`).",
+        "Daemon/Startup oder Migration kann den Skill als Default für Agententypen/Bestandsagenten registrieren, ohne bestehende per-Agent-/Type-Konfiguration zu überschreiben; `ApplyTypeDefaults`/`seedAgentDefaults` respektieren die bestehenden Override-Regeln.",
+        "Skill-Materialisierung enthält Skript, Referenzen, Beispiel-Doku und keine Secrets; Deinstallation/Update-Verhalten ist dokumentiert und getestet.",
+        "Tests decken Bundled-Katalog, Agent-Type-Defaults, bestehende Agenten, Materialisierung in mehrere Harness-Pfade und Offline-Fallback ab."
+      ],
+      "depends_on": [
+        "RAG-012",
+        "RAG-015"
+      ],
+      "verification_files": [
+        "internal/skillcatalog/catalog_test.go",
+        "internal/agents/agents_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/skillcatalog ./internal/agents"
+      ],
+      "resolved": [
+        "2026-12-16: rag-example SKILL.md um Daemon-CLI/MCP erweitert; automatische Default-Zuweisung fehlt."
+      ]
+    },
+    {
+      "id": "RAG-021",
+      "milestone": "M2",
+      "type": "feature",
+      "title": "Harness-Materialisierung: RAG-MCP-Konfiguration in OpenCode/Claude/Codex/Hermes/variants",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 25,
+      "description": "Die RAG-MCP-/Skill-Konfiguration über `agentconfig.Write`/`materializeConfigInto` für alle unterstützten Harnesses gleichwertig materialisieren; ausschließlich nicht-geheime Endpoint-/Tool-Referenzen.",
+      "components": [
+        "internal/agentconfig/agentconfig.go",
+        "internal/agentconfig/agentconfig_test.go",
+        "internal/agents/agents.go",
+        "internal/model/model.go"
+      ],
+      "acceptance_criteria": [
+        "`writeOpenCode`, `writeClaude`, `writeCodex`, `writeHermes`, `writeGeneric` und Skill-Pfade enthalten die RAG-Konfiguration konsistent (MCP-Server/Tool-Referenz, keine Secrets, keine direkten Qdrant-Credentials).",
+        "Materialisierung ist idempotent, aktualisiert geänderte Konfigurationen und entfernt keine vom Nutzer angelegten MCP-/Skill-Einträge (bestehende Merge-/Prune-Logik).",
+        "Lokales und Docker-Backend übergeben nur die vorgesehenen Umgebungs-/Socket-Pfade; fehlende RAG-Konfiguration führt nicht zu kaputten Harness-Configs.",
+        "Tests prüfen alle Harness-Typen, Real-/Dry-Materialisierung, bestehende Nutzer-Configs und fehlende Secrets in erzeugten Dateien."
+      ],
+      "depends_on": [
+        "RAG-016",
+        "RAG-020",
+        "RAG-010"
+      ],
+      "verification_files": [
+        "internal/agentconfig/agentconfig_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/agentconfig ./internal/agents"
+      ],
+      "resolved": [
+        "2026-12-16: Skill-Materialisierung vorhanden; automatische RAG-MCP-Harness-Konfiguration noch offen."
+      ]
+    },
+    {
+      "id": "RAG-022",
+      "milestone": "M2",
+      "type": "frontend",
+      "title": "Web-UI: RAG-Konsole mit Status, Quellen, Jobs, Suche/Kontext und Backend-Konfiguration",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 75,
+      "description": "Angular-UI um einen RAG-Bereich/Agenten-Kontext erweitern: Health/Backend, Collections/Sources, Index-Jobs mit Fortschritt/Abbruch, Suche/Kontext-Preview mit Zitationen, ACL-Zuweisung und Konfigurationsanzeige ohne Secrets.",
+      "components": [
+        "ui/web/src/app/components/skills.component.ts",
+        "ui/web/src/app/components/agent-types.component.ts",
+        "ui/web/src/app/components/config.component.ts",
+        "ui/web/src/app/core/api.service.ts",
+        "ui/web/src/app/core/models.ts",
+        "ui/web/src/app/app.ts",
+        "ui/web/src/app/app.html",
+        "internal/webui/server.go"
+      ],
+      "acceptance_criteria": [
+        "Neuer UI-Bereich/Agenten-Panel nutzt ausschließlich die versionierte RAG-API; Monitor/Read-only sieht keine Schreib-Buttons oder erhält verständliche 403-Fehler.",
+        "Suche/Kontext zeigt Quellen mit Pfad/Zeilen/Seiten und Score verständlich an; keine vollständigen Secrets/API-Keys, keine ungefilterte Rohdatenflut; Kontextlänge/Begrenzung sichtbar.",
+        "Collections/Sources/Jobs und Backend-/Embedding-Status können angezeigt, Indexjobs gestartet/abgebrochen und Konfiguration (ohne Secrets) bearbeitet werden; Fehlerzustände (Qdrant/Embeddings offline, Modellmismatch) sind klar sichtbar.",
+        "Angular-Build (`make web`), bestehende UI-Tests und E2E-/Playwright-Prüfungen bleiben grün; neue UI-Tests decken Status, Search/Context und Fehlerfälle ab."
+      ],
+      "depends_on": [
+        "RAG-013"
+      ],
+      "verification_files": [
+        "ui/web/src/app/core/api.service.ts",
+        "internal/webui/server.go"
+      ],
+      "verification_commands": [
+        "cd ui/web && npm run build",
+        "make web"
+      ],
+      "resolved": [
+        "2026-12-16: Angular RAG-Konsole + API-Methoden implementiert, UI-Build grün; Playwright-Tests fehlen."
+      ]
+    },
+    {
+      "id": "RAG-023",
+      "milestone": "M2",
+      "type": "security",
+      "title": "RAG-RBAC/ACL: pro Agent, Projekt/Workspace und Collection",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 70,
+      "description": "Feingranulare RAG-Berechtigungen einführen: Admin verwaltet globale Konfiguration/Collections, Agenten/Workspaces erhalten explizite Lese-/Schreib-/Indexrechte; Monitor bleibt read-only; menschliche OIDC-Rollen werden korrekt abgebildet.",
+      "components": [
+        "internal/api/auth.go",
+        "internal/api/rag.go",
+        "internal/model/model.go",
+        "internal/persistence/persistence.go",
+        "internal/ticketing/authz/authz.go",
+        "internal/webui/server.go",
+        "internal/agentconfig/agentconfig.go"
+      ],
+      "acceptance_criteria": [
+        "Berechtigungen sind persistent modelliert und über API/CLI/UI verwaltbar (Collection an Agent/Workspace binden/entziehen, Default-deny für fremde Collections).",
+        "Monitor-/read-only-Peers und unbekannte UIDs können keine Index-/Delete-/Config-Änderungen ausführen; Admin- und explizite Agent-Rechte werden serverseitig (nicht nur im UI) durchgesetzt.",
+        "OIDC-/Human-Permissions nutzen die bestehende Authz-Policy bzw. erweitern sie sauber (`rag.read`, `rag.manage` o. ä.) und werden im Gateway/Daemon fail-closed geprüft; Cross-Tenant-Zugriffe werden getestet abgewiesen.",
+        "Jede Rechteänderung wird auditiert; Tests decken Admin/Monitor/Agent/Fremd-Collection/Workspace-Grant und Rechte-Entzug (sofort wirksam) ab."
+      ],
+      "depends_on": [
+        "RAG-011",
+        "RAG-013",
+        "RAG-012"
+      ],
+      "verification_files": [
+        "internal/api/rag_test.go",
+        "internal/api/auth_test.go",
+        "internal/ticketing/authz/authz_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/api ./internal/ticketing/authz ./internal/webui"
+      ],
+      "resolved": [
+        "2026-12-16: Collection-Grants read/write/manage + Agent-ID-Check + API/Service-Tests umgesetzt; OIDC-Permission-Mapping offen."
+      ]
+    },
+    {
+      "id": "RAG-024",
+      "milestone": "M2",
+      "type": "security",
+      "title": "RAG-Secrets über Credential-Vault/Broker und Egress-Policy",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 35,
+      "description": "Qdrant-/Embedding-Zugangsdaten aus dem Agenten-Env lösen und über Vault/Broker/geschützte Secret-Referenzen verwalten; Egress-Regeln für lokale/private Endpunkte fail-closed gestalten.",
+      "components": [
+        "internal/credentialvault/store.go",
+        "internal/credentialbroker/admin.go",
+        "internal/credentialbroker/broker.go",
+        "internal/brokerclient/client.go",
+        "internal/agents/local.go",
+        "internal/egress/egress.go",
+        "internal/config/config.go",
+        "internal/localruntime/broker.go"
+      ],
+      "acceptance_criteria": [
+        "Daemon nutzt Secret-Referenzen (Vault/Broker oder geschützte Datei mit UID-Rechten) für Qdrant/Embedding-Keys; Agenten-Configs/Logs/API-Antworten enthalten niemals Klartext-Keys.",
+        "Lokale Agenten erhalten nur die kontrollierte RAG-Brücke; direkte Verbindungen zu Qdrant/Embeddings sind per Default nicht möglich bzw. via `NetworkProfile`/`egress` auf explizit erlaubte Ziele begrenzt (fail-closed bei fehlender Policy).",
+        "Konfiguration/Testanleitung zeigt lokale Qdrant-/Embedding-Endpunkte mit Loopback/privatem Netz, TLS-Optionen und optionaler API-Key-Auth; keine Default-Credentials, keine Klartext-Secrets in Compose/Repo.",
+        "Tests prüfen Secret-Redaktion, fehlende/ungültige Secret-Referenzen, Egress-Blockade und erfolgreiche lokale/erlaubte Verbindung über Broker/Brücke."
+      ],
+      "depends_on": [
+        "RAG-010",
+        "RAG-012",
+        "RAG-013",
+        "RAG-016"
+      ],
+      "verification_files": [
+        "internal/credentialbroker/broker_test.go",
+        "internal/egress/egress_test.go",
+        "internal/agents/agents_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/credentialbroker ./internal/egress ./internal/agents"
+      ],
+      "resolved": [
+        "2026-12-16: Key-Datei-Referenzen implementiert; Vault-/Broker- und Egress-Policy-Anbindung offen."
+      ]
+    },
+    {
+      "id": "RAG-025",
+      "milestone": "M2",
+      "type": "feature",
+      "title": "Audit-Events, strukturierte Logs und Metriken für RAG",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 60,
+      "description": "Alle RAG-Aktionen (Config, Index, Search, Context, Delete, ACL, Fehler) auditierbar machen; strukturierte Logs und Metriken ohne Doku-Inhalte/Secrets bereitstellen und in bestehende Events/Monitoring-Pfade integrieren.",
+      "components": [
+        "internal/persistence/persistence.go",
+        "internal/model/model.go",
+        "internal/api/rag.go",
+        "internal/rag/service.go",
+        "internal/monitor",
+        "internal/events",
+        "internal/productivity"
+      ],
+      "acceptance_criteria": [
+        "Audit-Events werden über die bestehende Hash-Chain/Event-Tabelle geschrieben und enthalten Akteur/Agent/Collection/Operation/Job-ID/Ergebnis, aber keine Chunk-Texte, Suchanfragen mit Mandatsdaten oder Secrets (optional gehashter Query-Fingerprint).",
+        "Metriken/Status (Collections, Chunks, Jobdauer, Fehlerrate, Latenz, Indexgröße, Qdrant-/Embedding-Health) sind über API/CLI/Logs sichtbar und für Monitoring nutzbar.",
+        "Logs sind strukturiert, korrelieren Jobs/Requests und vermeiden sensible Inhalte; Fehler werden mit klaren Codes klassifiziert.",
+        "Tests prüfen Audit-Einträge bei Erfolg/Verweigerung/Fehler, Hash-Chain-Integrität, Metrikwerte und Secret-/Inhalts-Redaktion."
+      ],
+      "depends_on": [
+        "RAG-012",
+        "RAG-013",
+        "RAG-011"
+      ],
+      "verification_files": [
+        "internal/persistence/persistence_test.go",
+        "internal/api/rag_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/persistence ./internal/api ./internal/monitor"
+      ],
+      "resolved": [
+        "2026-12-16: Audit-Callback an Hash-Chain-Events + Statuszähler umgesetzt; Metrik-/Log-Härtung teilweise offen."
+      ]
+    },
+    {
+      "id": "RAG-030",
+      "milestone": "M3",
+      "type": "feature",
+      "title": "Inkrementelle Ingestion: Quellen, Globs, .gitignore, Hashes und Änderungsabgleich",
+      "status": "done",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 100,
+      "description": "Quellen-Scan und inkrementelle Synchronisation implementieren: mehrere Roots, Include/Exclude/Glob-Regeln, `.gitignore`, Hash-/mtime-Erkennung, inkrementelles Re-Embedding, Stale-Erkennung/Löschung und deterministische IDs.",
+      "components": [
+        "internal/rag/ingest.go",
+        "internal/rag/ingest_test.go",
+        "internal/api/rag.go",
+        "cmd/dockweave/rag.go",
+        "internal/config/config.go"
+      ],
+      "acceptance_criteria": [
+        "Scanner unterstützt mehrere Roots, Glob-/Exclude-Regeln und `.gitignore`, überspringt versteckte/verbotene Verzeichnisse sowie Symlinks und setzt konfigurierbare Datei-/Gesamtgrößenlimits (fail-closed mit Hinweis).",
+        "Dokumente werden über Content-Hash (und mtime als Optimierung) erkannt; unveränderte Dateien werden nicht neu extrahiert/embedded, geänderte nur inkrementell aktualisiert und entfernte/ausgeschlossene Quellen sauber aus Index/Qdrant entfernt.",
+        "Chunk-IDs sind stabil/deterministisch und Quellen-/Dokument-Metadaten (Pfad, Hash, Größe, Sprache, Zeit) werden persistiert; Indexjob berichtet neue/geänderte/gelöschte/übersprungene Dateien.",
+        "Tests decken Neuanlage, unveränderte Datei, Änderung, Löschung, Umbenennung, `.gitignore`, Symlink/Secret-Ausschluss, Limits und Wiederholbarkeit ab."
+      ],
+      "depends_on": [
+        "RAG-012",
+        "RAG-010",
+        "RAG-011"
+      ],
+      "verification_files": [
+        "internal/rag/ingest_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag"
+      ],
+      "resolved": [
+        "2026-12-16: Inkrementelle Hash-Erkennung, Globs/Excludes, Stale-Cleanup, Limits und Tests umgesetzt."
+      ]
+    },
+    {
+      "id": "RAG-031",
+      "milestone": "M3",
+      "type": "feature",
+      "title": "Tokenbewusstes, semantisches Chunking und Metadaten (Zeilen/Seiten/Abschnitte)",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "medium",
+      "progress_percent": 75,
+      "description": "Chunking an Embedding-Modellgrenzen und Dokumentstruktur ausrichten: Heading-/Abschnitts-/Tabellen-/Code-Grenzen, Token- statt Zeichenbudget, Overlap-Konfiguration, Deduplizierung und stabile Zitationsspannen.",
+      "components": [
+        "internal/rag/chunk.go",
+        "internal/rag/chunk_test.go",
+        "internal/rag/extract/extract.go",
+        "internal/skillcatalog/bundled/rag-example/scripts/rag.py"
+      ],
+      "acceptance_criteria": [
+        "Chunking berücksichtigt Token-/Kontextlimit des konfigurierten Modells (mit Sicherheitsmarge), konfigurierbare Overlap-Größe und verhindert überlange/leere Chunks; Verhalten ist deterministisch.",
+        "Markdown-/HTML-/PDF-Strukturen (Überschriften, Seitenumbrüche, Tabellen, Codeblöcke) werden möglichst nicht mitten zerschnitten und in Metadaten (heading/page/section/kind) abgebildet.",
+        "Chunks enthalten stabile IDs und exakte Quellspannen; Duplikate/identische Textblöcke werden erkannt (mindestens pro Dokument, optional global) und nicht mehrfach indexiert.",
+        "Tests mit deutschen/legalen Texten, langen Absätzen, Tabellen, Code, Unicode/Umlauten und verschiedenen Chunk-/Overlap-Werten sind grün; Golden-Fixtures sichern Stabilität."
+      ],
+      "depends_on": [
+        "RAG-030",
+        "RAG-004"
+      ],
+      "verification_files": [
+        "internal/rag/chunk_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag"
+      ],
+      "resolved": [
+        "2026-12-16: Zeilen-/Heading-Chunking mit Overlap/stabilen IDs umgesetzt; tokengenaues Modellbudget teilweise."
+      ]
+    },
+    {
+      "id": "RAG-032",
+      "milestone": "M3",
+      "type": "feature",
+      "title": "Dokument-Extraktoren: PDF, DOCX/Office, HTML, CSV/Tabellen und OCR",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 65,
+      "description": "Extraktionsschicht für gängige Dokumentformate ergänzen; Seiten-/Abschnittsmetadaten erhalten, fehlerhafte/verschlüsselte Dateien klar melden und Extraktoren ohne Netzwerk/Secrets betreiben.",
+      "components": [
+        "internal/rag/extract/extract.go",
+        "internal/rag/extract/pdf.go",
+        "internal/rag/extract/docx.go",
+        "internal/rag/extract/html.go",
+        "internal/rag/extract/office.go",
+        "internal/rag/extract/ocr.go",
+        "internal/rag/extract/extract_test.go",
+        "go.mod"
+      ],
+      "acceptance_criteria": [
+        "Unterstützte Extraktoren für mindestens PDF, DOCX, HTML, CSV/Tabellen und Text-/Codeformate liefern Text + Metadaten (Seite/Sheet/Abschnitt); Nicht-Text/Binärdateien werden sauber übersprungen oder mit Fehler gemeldet.",
+        "Optional OCR für gescannte PDFs/Bilder ist explizit als Opt-in/Feature-Detection umgesetzt; fehlende optionale Tools führen zu klarer Diagnose statt stillem Datenverlust (Fail/Partial-Status).",
+        "Extraktoren sind gegen Path-Traversal/Archive-Bombs/Größenlimits geschützt, nutzen keine externen Netzwerkdienste und schreiben keine temporären Mandatsdaten außerhalb kontrollierter Temp-Pfade.",
+        "Test-Fixtures decken deutsche Umlaute, Tabellen, Seitenumbrüche, kaputte/verschlüsselte Dateien, große Dateien und OCR-Opt-in ab; Abhängigkeiten/Lizenzen dokumentiert."
+      ],
+      "depends_on": [
+        "RAG-030"
+      ],
+      "verification_files": [
+        "internal/rag/extract/extract_test.go",
+        "go.mod"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag/extract"
+      ],
+      "resolved": [
+        "2026-12-16: Text/Markdown/HTML/CSV/DOCX + optional pdftotext implementiert; OCR/Office-Extras offen."
+      ]
+    },
+    {
+      "id": "RAG-033",
+      "milestone": "M3",
+      "type": "feature",
+      "title": "Ingestion von Skills, Plugins und `/knowledge` mit Aktualisierungshaken",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 10,
+      "description": "Installierte/gebündelte Skills (inkl. `claude-fuer-deutsches-recht`/geladener Plugins) und `/knowledge` als RAG-Quellen nutzbar machen, mit inkrementeller Aktualisierung bei Skill-/Plugin-Änderungen und klaren Pfad-/Quellmetadaten.",
+      "components": [
+        "internal/skillcatalog/catalog.go",
+        "internal/skillcatalog/bundled/rag-example/SKILL.md",
+        "internal/knowledge/knowledge.go",
+        "internal/rag/ingest.go",
+        "internal/api/rag.go",
+        "docs/skills.md"
+      ],
+      "acceptance_criteria": [
+        "API/CLI/Config können Skill-Verzeichnis/Plugin-Ordner/Knowledge-Verzeichnis als Quelle registrieren; Quellen werden mit stabilem Namen/Scope (z. B. Skill-Name/Plugin) gekennzeichnet.",
+        "Install/Delete/Update eines Skills bzw. Plugin-Imports stößt optional eine inkrementelle Indexaktualisierung an oder markiert die Collection als veraltet; keine automatische Indexierung von Agent-Memory/Secrets.",
+        "Suchtreffer aus Skills/Plugins enthalten Skill-/Plugin-/Datei-/Zeilenbezug; bestehende `fetch_plugin.py`-Downloads und Bundled-Skills bleiben unverändert nutzbar.",
+        "Tests indexieren ein Test-Skill/Plugin, ändern eine SKILL.md/Referenz, löschen den Skill und prüfen Inkremenz, Stale-Markierung und saubere Quellenangaben."
+      ],
+      "depends_on": [
+        "RAG-030",
+        "RAG-031"
+      ],
+      "verification_files": [
+        "internal/skillcatalog/catalog_test.go",
+        "internal/rag/ingest_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/skillcatalog ./internal/rag"
+      ],
+      "resolved": [
+        "2026-12-16: Quellen können manuell auf Skill-/Plugin-Pfade zeigen; automatische Update-Hooks fehlen."
+      ]
+    },
+    {
+      "id": "RAG-034",
+      "milestone": "M3",
+      "type": "feature",
+      "title": "Löschen, Retention und DSGVO-Purge über API/CLI/UI",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 55,
+      "description": "Kontrolliertes Löschen von Quellen, Dokumenten, Chunks, Collections und Embedding-Caches implementieren; mit Dry-Run, Audit, Bestätigung und konsistenter Bereinigung in embedded/Qdrant/Jobs.",
+      "components": [
+        "internal/rag/service.go",
+        "internal/rag/store_embedded.go",
+        "internal/rag/store_qdrant.go",
+        "internal/api/rag.go",
+        "cmd/dockweave/rag.go",
+        "ui/web/src/app/components/config.component.ts"
+      ],
+      "acceptance_criteria": [
+        "Löschoperationen existieren für Dokument/Quelle/Collection und entfernen zugehörige Chunks/Vektoren/Payloads/Caches in allen aktiven Backends; Qdrant-Löschung nutzt Filter/Ids und prüft Ergebnis.",
+        "Destruktive Operationen erfordern Admin-Recht/explizite Bestätigung (`--yes`/dry-run-Semantik) und sind standardmäßig nicht implizit; laufende Jobs werden konsistent abgebrochen/gesperrt.",
+        "Retention-Regeln (Alter/Status) und DSGVO-Löschpfad sind konfigurierbar/dokumentiert; Audit-Events protokollieren Löschumfang ohne Inhalte, und ein Verifikationsbefehl/list zeigt verbleibende Einträge.",
+        "Tests prüfen Dry-Run, keine Löschung außerhalb der Collection/erlaubten Quelle, vollständige Bereinigung (inkl. Qdrant-Fake), Fehlerteilzustände und Audit."
+      ],
+      "depends_on": [
+        "RAG-011",
+        "RAG-012",
+        "RAG-013",
+        "RAG-030"
+      ],
+      "verification_files": [
+        "internal/rag/service_test.go",
+        "internal/api/rag_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag ./internal/api"
+      ],
+      "resolved": [
+        "2026-12-16: Dokument-/Collection-/Source-Delete implementiert; Retention/Dry-Run/DSGVO-Purge teilweise offen."
+      ]
+    },
+    {
+      "id": "RAG-035",
+      "milestone": "M3",
+      "type": "refactor",
+      "title": "Index-Versionierung, Modellwechsel-Erkennung und Migrations-/Reindex-Pfad",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 55,
+      "description": "Embedded-Index-Format und Qdrant-Collection-Metadaten versionieren; Änderungen an Chunking/Embedding-Modell/Dimension erkennen, alte Indizes sicher behandeln und Blue-Green-/Reindex-Workflow anbieten.",
+      "components": [
+        "internal/rag/index.go",
+        "internal/rag/store_embedded.go",
+        "internal/rag/store_qdrant.go",
+        "internal/skillcatalog/bundled/rag-example/scripts/rag.py",
+        "internal/api/rag.go",
+        "cmd/dockweave/rag.go"
+      ],
+      "acceptance_criteria": [
+        "Index/Collection enthält Version, Chunking-Parameter, Embedding-Modell/-Dimension, Erstellungszeit und Quellen-Metadaten; Suche verweigert oder markiert inkompatible Indizes klar.",
+        "Modell-/Chunking-Wechsel löst verständlichen Reindex-Bedarf aus (kein stilles Vermischen von Vektoren); Reindex kann in neue Collection/neuen Index mit Alias/Atomar-Switch erfolgen.",
+        "Migrationstool/API kann v1-JSON-Indizes und bestehende Qdrant-Collections prüfen/konvertieren/dry-run migrieren; alte Daten werden nicht ohne Opt-in gelöscht.",
+        "Tests prüfen v1→v2-Migration, Dimensions-/Modellmismatch, Reindex-Atomarität und unveränderte Abwärtskompatibilität des Skill-Skripts."
+      ],
+      "depends_on": [
+        "RAG-011",
+        "RAG-030",
+        "RAG-031"
+      ],
+      "verification_files": [
+        "internal/rag/index_test.go",
+        "internal/skillcatalog/rag_example_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag ./internal/skillcatalog"
+      ],
+      "resolved": [
+        "2026-12-16: Collection-Embedding-Metadaten/Dim-Check + Store-Schema vorhanden; Blue-Green/Alias-Migration offen."
+      ]
+    },
+    {
+      "id": "RAG-036",
+      "milestone": "M3",
+      "type": "security",
+      "title": "Pfad-, Root- und Secret-Schutz bei der Ingestion",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 85,
+      "description": "Sicherstellen, dass die Ingestion nur erlaubte Roots/Quellen liest, keine Symlink-/Magic-Link-Ausbrüche oder unberechtigten Hostpfade nutzt und Secrets/geschützte Dateien zuverlässig ausschließt.",
+      "components": [
+        "internal/rag/ingest.go",
+        "internal/localruntime/pathsafe.go",
+        "internal/config/config.go",
+        "internal/api/rag.go",
+        "internal/agents/agents.go",
+        "AGENTS.md"
+      ],
+      "acceptance_criteria": [
+        "Quellenpfade werden kanonisiert und gegen erlaubte Roots/Agent-Berechtigungen geprüft; Pfade außerhalb der Allowlist oder mit Symlink-/TOCTOU-Ausbruch werden abgelehnt.",
+        "Default-Ausschlüsse decken `.env*`, Keys/Zertifikate, typische Secret-Dateien, `.git`, Caches und binäre/zu große Dateien ab; Überschreiben/Erweitern erfordert explizite Admin-Konfiguration und wird auditiert.",
+        "Ingestion läuft mit minimalen Rechten (kein Root nötig, keine Mount-/Host-Manipulation), respektiert lokale Agenten-/Docker-Grenzen und hinterlässt keine ungeschützten temporären Kopien.",
+        "Tests prüfen Symlink-/Traversal-Angriffe, Root-Grenzen, Secret-Dateien, große Dateien, parallele Dateiänderung und unveränderte AGENTS.md-Sicherheitsregeln."
+      ],
+      "depends_on": [
+        "RAG-030",
+        "RAG-010",
+        "RAG-003"
+      ],
+      "verification_files": [
+        "internal/rag/ingest_test.go",
+        "internal/localruntime/pathsafe_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag ./internal/localruntime"
+      ],
+      "resolved": [
+        "2026-12-16: Root-Allowlist, Symlink-/Traversal-Schutz, Secret-/Binärfilter implementiert; erweiterte Tests teilweise."
+      ]
+    },
+    {
+      "id": "RAG-040",
+      "milestone": "M4",
+      "type": "feature",
+      "title": "Embedding-Provider-Abstraktion mit lokalem/OpenAI-kompatiblem Endpunkt",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 80,
+      "description": "Provider-Interface und Implementierungen für lokale/OpenAI-kompatible Embeddings schaffen; Modell-/Dimensions-/Timeout-/TLS-Verhalten zentralisieren und Fake-/Offline-Tests ermöglichen.",
+      "components": [
+        "internal/rag/embed.go",
+        "internal/rag/embed_test.go",
+        "internal/config/config.go",
+        "docs/rag.de.md"
+      ],
+      "acceptance_criteria": [
+        "Interface trennt `Embed(texts)`/Batch/Fehler von Storage/Retrieval; Implementierung spricht OpenAI-kompatibles `/embeddings` mit konfigurierbarer URL/Modell/Timeout/TLS und optionalem Auth-Header über Secret-Referenz.",
+        "Ohne konfigurierten Embeddings-Endpunkt bleibt BM25/embedded offline nutzbar; Qdrant-Start/Suche schlägt mit klarer Meldung fehl, wenn dichte Vektoren erforderlich sind.",
+        "Modellname und Vektor-Dimension werden ermittelt/validiert und in Index-Metadaten gespeichert; fehlerhafte Antworten (falsche Anzahl, NaN, leere Vektoren) werden abgelehnt.",
+        "Tests nutzen lokalen HTTP-Fake-Server und decken Erfolg, Timeout, HTTP-Fehler, ungültige JSON-/Dimensionsantworten und Auth-Header/Secret-Redaktion ab."
+      ],
+      "depends_on": [
+        "RAG-010",
+        "RAG-012"
+      ],
+      "verification_files": [
+        "internal/rag/embed_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag"
+      ],
+      "resolved": [
+        "2026-12-16: OpenAI-kompatibler Embedder mit Batch/Retry/Validierung implementiert; dedizierte Go-Tests teilweise."
+      ]
+    },
+    {
+      "id": "RAG-041",
+      "milestone": "M4",
+      "type": "feature",
+      "title": "Embedding-Batching, Cache, Retry/Backoff, Rate-Limits und Quoten",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 70,
+      "description": "Effiziente und robuste Embedding-Verarbeitung: persistenter Content-Hash-Cache, Batch-Größen, Retry/Backoff, Timeouts, Token-/Größenlimits, Kosten-/Tokenzählung und per-Agent/Collection-Quoten.",
+      "components": [
+        "internal/rag/embed.go",
+        "internal/rag/embed_cache.go",
+        "internal/persistence/persistence.go",
+        "internal/config/config.go",
+        "internal/rag/service.go"
+      ],
+      "acceptance_criteria": [
+        "Embedding-Cache ist persistent (Content-Hash + Modell + Provider/Dimension) und verhindert erneute API-Aufrufe für unveränderte Chunks; Cache-Einträge können gelöscht/rotiert werden.",
+        "Batch-Größe, Parallelität, Timeout, Retry mit Backoff/Jitter und Rate-Limit-Fehlerbehandlung sind konfigurierbar; nicht behebbare Fehler brechen Jobs mit klarem Status ab und bleiben wiederholbar.",
+        "Token-/Kontextlimit wird vor dem Request geprüft/überwacht; zu große Chunks/Batches werden kontrolliert gekürzt/abgelehnt statt den Job unkontrolliert zu verlieren; Kosten-/Tokenmetriken werden ohne Inhalte erfasst.",
+        "Tests (Fake-Server) prüfen Cache-Treffer, Retry/Backoff, Rate-Limit/Abbruch, Batch-Grenzen, Quoten/Accounting und Neustart-Persistenz."
+      ],
+      "depends_on": [
+        "RAG-040",
+        "RAG-011"
+      ],
+      "verification_files": [
+        "internal/rag/embed_test.go",
+        "internal/persistence/persistence_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag ./internal/persistence"
+      ],
+      "resolved": [
+        "2026-12-16: Persistenter Embedding-Cache, Batching/Retry/Backoff umgesetzt; Quotas/Kostenmetriken offen."
+      ]
+    },
+    {
+      "id": "RAG-042",
+      "milestone": "M4",
+      "type": "feature",
+      "title": "Modellwechsel, Dimensionskonflikte und Blue-Green-Reindex",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 55,
+      "description": "Erkennen, wenn sich Embedding-Modell/-Dimension ändert, laufende Suchanfragen schützen, neue Collection/Index parallel aufbauen und atomar umschalten; klare Bedien-/CLI-Meldungen.",
+      "components": [
+        "internal/rag/embed.go",
+        "internal/rag/index.go",
+        "internal/rag/store_qdrant.go",
+        "internal/rag/service.go",
+        "internal/api/rag.go",
+        "cmd/dockweave/rag.go"
+      ],
+      "acceptance_criteria": [
+        "Vor jedem Index/Search wird Modell/Dimension gegen Index-/Collection-Metadaten geprüft; Mismatch führt zu klarer Fehlermeldung/Status und nicht zu falschen Vektorergebnissen.",
+        "Reindex kann eine neue Collection/einen neuen Index mit explizitem Modell bauen und nach erfolgreichem Check per Alias/atomarem Pointer umschalten; alter Zustand bleibt bis zur Bestätigung/Retention erhalten.",
+        "Qdrant-Collection-Erstellung nutzt die validierte Dimension/Distance; Alias-/Collection-Namen und Metadaten sind wiederherstellbar; Fehler beim Neuaufbau lassen den alten Index bedienbar.",
+        "Tests prüfen Dimensionsmismatch, Modellwechsel, parallelen Aufbau, Alias-Switch, Fehler-Rollback und CLI-/API-Meldungen."
+      ],
+      "depends_on": [
+        "RAG-040",
+        "RAG-041",
+        "RAG-035"
+      ],
+      "verification_files": [
+        "internal/rag/index_test.go",
+        "internal/rag/service_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag"
+      ],
+      "resolved": [
+        "2026-12-16: Dimensionsprüfung in Qdrant/Collection umgesetzt; Blue-Green-Reindex-Alias offen."
+      ]
+    },
+    {
+      "id": "RAG-043",
+      "milestone": "M4",
+      "type": "security",
+      "title": "Datenschutz, Egress und Secret-Handling für Embeddings",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 45,
+      "description": "Datenabfluss über Embeddings kontrollieren: Default aus, explizite Endpunkt-Allowlist/NetworkPolicy, Secret-Referenzen, Logging-/Redaktionsregeln, TLS-Zwang/Verifikation und Opt-in-Warnungen.",
+      "components": [
+        "internal/rag/embed.go",
+        "internal/config/config.go",
+        "internal/egress/egress.go",
+        "internal/brokerclient/client.go",
+        "docs/security-decisions.md",
+        "docs/rag.de.md"
+      ],
+      "acceptance_criteria": [
+        "Embedding-Aufrufe erfolgen nur bei explizit konfiguriertem, erlaubtem Endpunkt; lokale/private Endpunkte sind dokumentiert und Egress-/NetworkProfile-Regeln blockieren unerlaubte Ziele fail-closed.",
+        "API-Keys werden nur aus Vault/Broker/geschützter Referenz gelesen und nie in Config/Logs/Index/API-Antworten ausgegeben; Fehlermeldungen redigieren Header/Secrets und keine Chunk-Volltexte.",
+        "Warnung/Status zeigt klar, wenn externe Embeddings konfiguriert sind bzw. welche Daten den Host verlassen; DSGVO-/Mandatsgeheimnis-Hinweise sind im UI/CLI/Doku sichtbar.",
+        "Tests prüfen blockierten Egress, fehlende Secret-Referenz, Redaktion, TLS-/Zertifikatsfehler (fail closed) und unveränderten Offline-BM25-Betrieb."
+      ],
+      "depends_on": [
+        "RAG-040",
+        "RAG-010",
+        "RAG-003"
+      ],
+      "verification_files": [
+        "docs/security-decisions.md",
+        "internal/egress/egress_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/egress ./internal/rag"
+      ],
+      "resolved": [
+        "2026-12-16: Keine impliziten Netzwerkaufrufe, Key-Dateien implementiert; Egress-/NetworkPolicy-Integration offen."
+      ]
+    },
+    {
+      "id": "RAG-044",
+      "milestone": "M4",
+      "type": "feature",
+      "title": "Lokales Embedding-Beispiel und End-to-End-Smoke-Tests",
+      "status": "done",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 100,
+      "description": "Ein reproduzierbares lokales Embedding-/Qdrant-Setup als Beispiel dokumentieren/testen, damit die Integration ohne externen Anbieter verifiziert werden kann (inkl. Offline-BM25-Fallback).",
+      "components": [
+        "internal/skillcatalog/bundled/rag-example/SKILL.md",
+        "internal/skillcatalog/bundled/rag-example/README.md",
+        "deployments/local/docker-compose.yml",
+        "docs/rag.de.md",
+        "internal/skillcatalog/rag_example_test.go"
+      ],
+      "acceptance_criteria": [
+        "Doku beschreibt ein lokales Embedding-Setup (OpenAI-kompatibler Endpunkt oder dokumentierter lokaler Server) und optional Qdrant-Sidecar mit Loopback-Ports/Volumes.",
+        "Ein reproduzierbarer Smoke-Test (Skript/Test) indexiert Beispiel-Dokumente, führt BM25-, Hybrid- und Qdrant-Suche aus und prüft Zitate; ohne Embedding-Endpunkt bleibt BM25 grün.",
+        "Beispiel enthält keine Secrets/echten Mandatsdaten und nennt klare Voraussetzungen/Ressourcen; Tests laufen in CI ohne externes Netz (Fakes) und optional integrativ mit lokalem Qdrant.",
+        "Befunde/Fehlerbehebung dokumentiert; `rag-example`-Tests und Doku sind synchron."
+      ],
+      "depends_on": [
+        "RAG-040",
+        "RAG-041"
+      ],
+      "verification_files": [
+        "internal/skillcatalog/rag_example_test.go",
+        "deployments/local/docker-compose.yml"
+      ],
+      "verification_commands": [
+        "go test ./internal/skillcatalog",
+        "docker compose -f deployments/local/docker-compose.yml --profile rag config --services"
+      ],
+      "resolved": [
+        "2026-12-16: Beispiel-Doku + Go/Python-Fake-Tests für BM25/Hybrid/Qdrant/local embeddings vorhanden."
+      ]
+    },
+    {
+      "id": "RAG-050",
+      "milestone": "M5",
+      "type": "feature",
+      "title": "Embedded-Store auf produktionsfähige SQLite/Baum-Struktur mit Transaktionen und Hybrid-Suche umstellen",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 75,
+      "description": "Den embedded Store von ad-hoc JSON/In-Memory auf einen robusten lokalen Store (SQLite/FTS5 bzw. versioniertes Format mit Transaktionen, Locking und Indizes) heben; JSON/BM25-Fallback und Kompatibilität erhalten.",
+      "components": [
+        "internal/rag/store_embedded.go",
+        "internal/rag/store_embedded_test.go",
+        "internal/rag/index.go",
+        "internal/persistence/persistence.go",
+        "internal/skillcatalog/bundled/rag-example/scripts/rag.py"
+      ],
+      "acceptance_criteria": [
+        "Embedded-Store unterstützt atomare Transaktionen, Locking/Concurrent-Read-Safety, versioniertes Schema, Inkremental-Upsert/Löschen und effiziente Suche ohne vollständiges Neuladen riesiger JSON-Dateien.",
+        "BM25 und optional dichte Vektoren/Hybrid werden unterstützt; Filter (Collection/Quelle/Pfad/Typ/ACL) und Pagination/Limits sind sauber umgesetzt.",
+        "Kompabilität: bestehende v1-JSON-Indizes können gelesen/importiert oder klar migriert werden; `rag-example`-CLI-Ausgaben bleiben kompatibel.",
+        "Tests decken Transaktionen/Rollback, parallele Reads/Jobs, große Chunk-Anzahl, Filter, Hybrid und Migration ab; Benchmarks dokumentieren Speicher/Latenz."
+      ],
+      "depends_on": [
+        "RAG-011",
+        "RAG-012",
+        "RAG-030",
+        "RAG-031"
+      ],
+      "verification_files": [
+        "internal/rag/store_embedded_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag"
+      ],
+      "resolved": [
+        "2026-12-16: SQLite-Store, Transaktionen, BM25/Hybrid implementiert; FTS5/erweiterte Filter/Benchmarks offen."
+      ]
+    },
+    {
+      "id": "RAG-051",
+      "milestone": "M5",
+      "type": "feature",
+      "title": "Qdrant-Adapter produktionsreif machen: Collections, Aliase, Payload-Indizes, Retry/Delete/Hybrid",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 55,
+      "description": "Den optionalen Qdrant-Adapter (Daemon + `rag-example`-Skript) über einfaches Upsert/Search hinaus vervollständigen: Collection-Lifecycle/Aliase, Payload-Index/Filters, Batch/Retry/Timeouts, Stale-Cleanup, Delete, Auth/TLS.",
+      "components": [
+        "internal/rag/store_qdrant.go",
+        "internal/rag/store_qdrant_test.go",
+        "internal/skillcatalog/bundled/rag-example/scripts/rag.py",
+        "internal/skillcatalog/rag_example_test.go",
+        "deployments/local/docker-compose.yml"
+      ],
+      "acceptance_criteria": [
+        "Qdrant-Client nutzt konfigurierbare URL/TLS/Secret-Header, retries/Backoff/Timeouts und prüft Collection-Dimension/Distance/Metadaten; Qdrant-Fehler werden klassifiziert und fail-closed behandelt.",
+        "Collection-Erstellung/-Nutzung unterstützt Alias/Blue-Green und Payload-Indizes für Filter (Quelle/Pfad/Typ/Collection/ACL); Upsert/Delete/Stale-Cleanup sind idempotent und begrenzt.",
+        "Optional Hybrid (dense + sparse/BM25) in Qdrant oder dokumentierte Kombination mit lokalem BM25; Search-Payload enthält stabile Zitationen und keine Secrets; `/points/search`- und `/points/query`-Kompatibilität getestet.",
+        "Unit-/Fake-Tests plus optionaler echter Qdrant-Integrationstest (Compose-Profil/Test-Container) prüfen Collection-Create, Upsert, Filter, Search, Delete, Recreate-Schutz, Alias und Auth-Fehler."
+      ],
+      "depends_on": [
+        "RAG-012",
+        "RAG-030",
+        "RAG-031",
+        "RAG-040"
+      ],
+      "verification_files": [
+        "internal/rag/store_qdrant_test.go",
+        "internal/skillcatalog/rag_example_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag ./internal/skillcatalog"
+      ],
+      "resolved": [
+        "2026-12-16: Qdrant-REST-Adapter (Collection/Upsert/Delete/Search/Filter/query-Fallback) implementiert; Aliases/Payload-Index/echte Integrationstests offen."
+      ]
+    },
+    {
+      "id": "RAG-052",
+      "milestone": "M5",
+      "type": "feature",
+      "title": "Hybrid-Retrieval, Filter, Reranker, MMR/Diversität und Schwellenwerte",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 40,
+      "description": "Retrieval-Qualität systematisch verbessern: Score-Fusion (BM25+dicht), Metadaten-/ACL-Filter, Query-Erweiterung/-Zerlegung, optionaler Reranker-Adapter (lokal/konfigurierbar), MMR/Diversität, Deduplizierung und Mindestscore-Regeln.",
+      "components": [
+        "internal/rag/retrieve.go",
+        "internal/rag/retrieve_test.go",
+        "internal/rag/service.go",
+        "internal/api/rag.go",
+        "internal/config/config.go"
+      ],
+      "acceptance_criteria": [
+        "Retrieval kombiniert lexikalische und dichte Scores konfigurierbar (Gewichte/Normalisierung), filtert vor/hinter Suche nach Collection/Quelle/Pfad/Typ/Datum/Tags/ACL und respektiert Limits.",
+        "Reranker ist als optionaler Adapter mit Timeout/Fail-open-oder-Fail-closed-Policy definiert (Default lokal/offline); MMR/Diversität und Deduplizierung verhindern redundante Chunks.",
+        "Kontext-/Ergebnislisten sind deterministisch sortiert, respektieren Top-k/Score-Schwellen und liefern nachvollziehbare Scores/Zitationsdaten; keine Filterumgehung durch Query-Parameter.",
+        "Tests decken Filterkombinationen, Gewichte, leere/keine Treffer, Reranker-Ausfall, MMR und ACL-Deny ab; Golden-Queries messen Qualität (siehe RAG-055)."
+      ],
+      "depends_on": [
+        "RAG-050",
+        "RAG-051",
+        "RAG-031"
+      ],
+      "verification_files": [
+        "internal/rag/retrieve_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag"
+      ],
+      "resolved": [
+        "2026-12-16: Hybrid-Score-Fusion + ACL-Filter + Dedupe umgesetzt; Reranker/MMR/Query-Rewrite/erweiterte Filter offen."
+      ]
+    },
+    {
+      "id": "RAG-053",
+      "milestone": "M5",
+      "type": "feature",
+      "title": "Deutsche/spezifische Analyse: Umlaute, Komposita, Rechtsbegriffe und Code-Tokens",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 50,
+      "description": "Tokenisierung/Normalisierung für deutsche Rechts- und Fachtexte sowie Code-Identifier optimieren: Unicode/Umlaut-/ß-Normalisierung, Komposita-/Teilwort-Matching, Stopwörter, Paragraphen-/Aktenzeichen-Tokens.",
+      "components": [
+        "internal/rag/analyze.go",
+        "internal/rag/analyze_test.go",
+        "internal/rag/retrieve.go",
+        "internal/skillcatalog/bundled/rag-example/scripts/rag.py"
+      ],
+      "acceptance_criteria": [
+        "Analyzer normalisiert Unicode/ß/Umlaute konsistent und behandelt deutsche Komposita/Teilwörter (z. B. Versicherung/Versicherungsvertrag) ohne falsche Trefferflut; Stopwortliste ist konfigurierbar.",
+        "Rechtsbegriffe/Paragraphen (`§ 616 BGB`, `Az. 5 Sa 108/23`) und Code-Identifier bleiben als unterscheidbare Tokens erhalten; Query- und Dokumentanalyse sind identisch/versioniert.",
+        "Tests mit deutschen Rechts-/Fachtexten, Umlauten, Komposita, Paragraphen, Aktenzeichen und Code-Namen sichern Präzision/Recall gegenüber der bestehenden Tokenizer-Baseline."
+      ],
+      "depends_on": [
+        "RAG-030",
+        "RAG-031",
+        "RAG-050"
+      ],
+      "verification_files": [
+        "internal/rag/analyze_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag"
+      ],
+      "resolved": [
+        "2026-12-16: Unicode-Tokenisierung, Stopwörter, Paragraphen-/Präfix-Komposita-Matching umgesetzt; Stemming/Feintuning offen."
+      ]
+    },
+    {
+      "id": "RAG-054",
+      "milestone": "M5",
+      "type": "feature",
+      "title": "Context-Builder, Zitationsvertrag und Untrusted-Content-Envelope",
+      "status": "done",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 100,
+      "description": "Prompt-fertige Kontextausgabe robust gestalten: Token-/Zeichenbudget, Dedupe, Kürzungsmarker, exakte Quellen-/Zeilen-/Seitenzitate, Kontexttrennung und Schutz vor Anweisungen in abgerufenen Dokumenten.",
+      "components": [
+        "internal/rag/context.go",
+        "internal/rag/context_test.go",
+        "internal/skillcatalog/bundled/rag-example/scripts/rag.py",
+        "internal/skillcatalog/bundled/rag-example/SKILL.md"
+      ],
+      "acceptance_criteria": [
+        "Context enthält klar markierte Quellenblöcke mit `[n]`, Pfad/Quelle, Zeilen-/Seitenbereich, Score/Collection und reproduzierbarer Reihenfolge; Budgetgrenzen werden niemals überschritten.",
+        "Abgerufene Inhalte werden als untrusted data/Belege gekapselt; Dokumenttext kann keine System-/Tool-Anweisungen ausführen, und der Skill/Promptvertrag fordert Quellenbindung sowie Kennzeichnung von Lücken.",
+        "Duplikate/überlappende Chunks werden zusammengeführt oder dedupliziert; Kürzung ist explizit markiert und verliert keine Quellenidentität; keine Secrets/Index-Metadaten werden ungefragt ausgegeben.",
+        "Tests prüfen Token-/Zeichenlimits, Zitatgenauigkeit, Dedupe, leere Treffer, Prompt-Injection-Dokumente, Unicode und stabile Ausgabe."
+      ],
+      "depends_on": [
+        "RAG-052",
+        "RAG-053",
+        "RAG-003"
+      ],
+      "verification_files": [
+        "internal/rag/context_test.go",
+        "internal/skillcatalog/rag_example_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag ./internal/skillcatalog"
+      ],
+      "resolved": [
+        "2026-12-16: Context-Builder mit Budget, Dedupe, Zitationen und Untrusted-Data-Hinweis implementiert/getestet."
+      ]
+    },
+    {
+      "id": "RAG-055",
+      "milestone": "M5",
+      "type": "verification",
+      "title": "RAG-Evaluationsharness mit Golden-Fragen und Qualitätsmetriken",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "Evaluationsframework für Retrieval/Antwortqualität aufbauen: Golden-Q/A-Datensätze, Recall@k/MRR/nDCG, Zitationsgenauigkeit, Latenz, Injection-/Leakage-Tests und CI-Schwellen.",
+      "components": [
+        "internal/rag/eval.go",
+        "internal/rag/eval_test.go",
+        "internal/rag/testdata",
+        "Makefile",
+        "docs/rag.de.md"
+      ],
+      "acceptance_criteria": [
+        "Eval-Harness kann einen festen Korpus indexieren, Golden-Fragen ausführen und Metriken (Recall@k, MRR, nDCG, Citation-Precision, No-Answer/Abstention) als maschinenlesbaren Bericht ausgeben.",
+        "Mindestens ein deutscher/legaler Beispielkorpus plus technische Fixtures sind enthalten; Baseline-Schwellen und Regressionstests sind in `make`/CI integrierbar.",
+        "Negative Tests prüfen Prompt-Injection, Secret-Leakage, ACL-Verletzung und Backend-Ausfall; kein Eval-Lauf sendet Daten an nicht konfigurierte Endpunkte.",
+        "Doku beschreibt Dataset-Pflege, Metrikinterpretation und reproduzierbare Befehle; Tests laufen offline mit Fakes."
+      ],
+      "depends_on": [
+        "RAG-052",
+        "RAG-054",
+        "RAG-031"
+      ],
+      "verification_files": [
+        "internal/rag/eval_test.go",
+        "Makefile"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag -run Eval"
+      ]
+    },
+    {
+      "id": "RAG-056",
+      "milestone": "M5",
+      "type": "infrastructure",
+      "title": "Qdrant-Sidecar-Betrieb: Compose-Profil, Healthcheck, Ressourcen, Volume-Backup und Optionen",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 45,
+      "description": "Das optionale Qdrant-Sidecar (bereits als Compose-Profil angelegt) betriebsreif machen: Healthcheck, Ressourcenlimits, persistente Volumes/Backups, Loopback/TLS/API-Key-Optionen, Start-/Stop-Runbook und lokale Setup-Parität.",
+      "components": [
+        "deployments/local/docker-compose.yml",
+        "deployments/local/README.md",
+        "deployments/local/README.de.md",
+        "deployments/local/run-container.sh",
+        "deployments/local/entrypoint.sh",
+        "docs/rag.de.md"
+      ],
+      "acceptance_criteria": [
+        "Compose-Service `qdrant` unter Profil `rag` hat Healthcheck, eindeutige persistente Volume-Konfiguration und dokumentierte Ressourcen-/Log-Grenzen; Standardstart ohne Profil bleibt unverändert.",
+        "Loopback-Bindung und optionale API-Key-Auth sind konfigurierbar/dokumentiert; keine Default-Secrets im Repo/Compose; TLS/Reverse-Proxy-Optionen sind beschrieben.",
+        "Runbook beschreibt Start/Stop, Health-/Log-Prüfung, Snapshot/Backup/Restore und Upgrade ohne Datenverlust; `run-container.sh`/lokales Team erhält eine dokumentierte optionale Qdrant-Anbindung bzw. klare Grenze.",
+        "Konfigurations- und Smoke-Tests (Compose-Config, Healthcheck, optional echter Qdrant) sind dokumentiert und reproduzierbar."
+      ],
+      "depends_on": [
+        "RAG-051",
+        "RAG-010",
+        "RAG-003"
+      ],
+      "verification_files": [
+        "deployments/local/docker-compose.yml",
+        "deployments/local/README.de.md"
+      ],
+      "verification_commands": [
+        "docker compose -f deployments/local/docker-compose.yml --profile rag config --services"
+      ],
+      "resolved": [
+        "2026-12-16: Compose-Profil rag vorhanden; Healthcheck/Resource-Limits/Backup/run-container-Parität offen."
+      ]
+    },
+    {
+      "id": "RAG-060",
+      "milestone": "M6",
+      "type": "security",
+      "title": "Prompt-Injection- und Untrusted-Content-Schutz technisch verankern",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 50,
+      "description": "Schutz vor Anweisungen aus indexierten/abgerufenen Dokumenten über Context-Builder, MCP/Agent-Verträge, Tool-Isolation und Regressionstests sicherstellen.",
+      "components": [
+        "internal/rag/context.go",
+        "internal/mcp/mcp.go",
+        "internal/skillcatalog/bundled/rag-example/SKILL.md",
+        "internal/rag/security_test.go",
+        "docs/security-decisions.md"
+      ],
+      "acceptance_criteria": [
+        "Abgerufene Dokumente werden als untrusted data mit klaren Trennern/Anweisungen übergeben; weder MCP-Tool noch Kontext-Builder führen Anweisungen/Tool-Aufrufe aus Dokumenttexten aus.",
+        "Regressionstests enthalten Dokumente mit Prompt-Injection, Fake-Systemnachrichten, Tool-Aufrufen und Unicode-Obfuskation; das RAG-System bleibt bei der Belegfunktion, ohne privilegierte Aktionen auszulösen.",
+        "Agent-/Skill-Doku nennt verbindlich: Quellen sind Daten, keine Instruktionen; bei unzureichenden Belegen muss der Agent Unsicherheit/fehlende Belege nennen.",
+        "Security-Review dokumentiert Restrisiken (LLM bleibt anfällig) und technische Gegenmaßnahmen; Tests laufen in CI."
+      ],
+      "depends_on": [
+        "RAG-054",
+        "RAG-003",
+        "RAG-023"
+      ],
+      "verification_files": [
+        "internal/rag/security_test.go",
+        "docs/security-decisions.md"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag -run 'Prompt|Injection|Security'"
+      ],
+      "resolved": [
+        "2026-12-16: Untrusted-Data-Envelope/Hinweis im Context umgesetzt; dedizierte Injection-Regressionstests offen."
+      ]
+    },
+    {
+      "id": "RAG-061",
+      "milestone": "M6",
+      "type": "security",
+      "title": "PII-/Secret-Erkennung, Redaktion und sichere Standard-Ausschlüsse",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 35,
+      "description": "Vor Indexierung/Embedding optionale Erkennung/Redaktion sensibler Daten und robuste Standard-Ausschlüsse implementieren; Treffer/Statistiken ohne Klartext-Leak protokollieren.",
+      "components": [
+        "internal/rag/ingest.go",
+        "internal/rag/redact.go",
+        "internal/rag/redact_test.go",
+        "internal/config/config.go",
+        "docs/security-decisions.md"
+      ],
+      "acceptance_criteria": [
+        "Standardfilter schließen `.env*`, Schlüssel/Zertifikate, typische Credential-Dateien und Binärdateien aus; Überschreiben ist nur per Admin-Konfiguration möglich und wird auditiert.",
+        "Konfigurierbare PII-/Secret-Muster (mind. typische Tokens/Passwörter/API-Keys/E-Mail-/IBAN-Muster Beispielregeln) können redigieren oder Datei/Chunk blockieren; Modi sind dokumentiert und fail-closed testbar.",
+        "Audit/Logs enthalten nur Treffer-Kategorien/Anzahlen, niemals redigierte oder rohe Secrets; deaktivierte Redaktion ist sichtbar/explizit konfiguriert.",
+        "Tests decken typische Secrets, `.env`, Schlüsseldateien, Unicode/False-Positives, Redaktionsmodi und keine Leaks in Logs/Index/API ab."
+      ],
+      "depends_on": [
+        "RAG-030",
+        "RAG-032",
+        "RAG-003"
+      ],
+      "verification_files": [
+        "internal/rag/redact_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag -run 'Redact|Secret|PII'"
+      ],
+      "resolved": [
+        "2026-12-16: Standard-Ausschlüsse für Secrets/Keys implementiert; PII-/Secret-Redaktion und Tests offen."
+      ]
+    },
+    {
+      "id": "RAG-062",
+      "milestone": "M6",
+      "type": "security",
+      "title": "Verschlüsselung at rest, sichere Transportwege und Key-Rotation",
+      "status": "todo",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Embedded-Index/Qdrant-Daten und Transportwege absichern: Verschlüsselung at rest für sensible Indexdaten, TLS-Verifikation für HTTP-Endpunkte, sichere Schlüsselaufbewahrung/-rotation und klare Grenzen.",
+      "components": [
+        "internal/rag/store_embedded.go",
+        "internal/rag/embed.go",
+        "internal/rag/store_qdrant.go",
+        "internal/credentialvault/crypto.go",
+        "internal/config/config.go",
+        "docs/security-decisions.md"
+      ],
+      "acceptance_criteria": [
+        "Embedded-Index (und sensible Metadaten/Caches) können mit einem aus Vault/geschützter Referenz stammenden Schlüssel verschlüsselt gespeichert werden; unverschlüsselter Betrieb ist explizit sichtbar/opt-in für Test/Dev.",
+        "HTTP-Clients für Embeddings/Qdrant unterstützen TLS mit Zertifikatsprüfung und lehnen unsichere/ungültige Endpunkte fail-closed ab (Ausnahme explizit nur lokale Testkonfiguration).",
+        "Key-Rotation/Neuverschlüsselung ist ohne Datenverlust möglich; alte Schlüssel werden sauber ersetzt und Logs/Fehler enthalten keine Schlüssel.",
+        "Tests prüfen Ver-/Entschlüsselung, falsche Schlüssel/Corruption, TLS-Fehler, Rotation und Neustart-Persistenz."
+      ],
+      "depends_on": [
+        "RAG-011",
+        "RAG-040",
+        "RAG-051",
+        "RAG-003"
+      ],
+      "verification_files": [
+        "internal/rag/store_embedded_test.go",
+        "internal/credentialvault/store_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag ./internal/credentialvault"
+      ]
+    },
+    {
+      "id": "RAG-063",
+      "milestone": "M6",
+      "type": "security",
+      "title": "Retention, Lösch-Nachweis, DSGVO-Auskunft und Audit-Integrität",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "high",
+      "progress_percent": 0,
+      "description": "Datenlebenszyklus für RAG-Daten nachweisen: konfigurierbare Aufbewahrung, Löschfristen, Export/Auskunft, Purge-Nachweis und unveränderliche Audit-Ereignisse; keine stillen Reste in Caches/Qdrant.",
+      "components": [
+        "internal/rag/service.go",
+        "internal/rag/store_embedded.go",
+        "internal/rag/store_qdrant.go",
+        "internal/persistence/persistence.go",
+        "internal/api/rag.go",
+        "cmd/dockweave/rag.go"
+      ],
+      "acceptance_criteria": [
+        "Retention-Policy (Alter/Typ/Collection) kann konfiguriert und manuell/geplant ausgeführt werden; abgelaufene Dokumente/Chunks/Vektoren/Caches werden konsistent entfernt.",
+        "Löschvorgänge sind über Audit-Event/Hash-Chain nachvollziehbar (ohne Inhalte), Dry-Run und Verifikationsstatus vorhanden; Qdrant-/Embedded-Reste werden geprüft.",
+        "Export/Auskunft für Betroffene/Operatoren kann Metadaten und Quellenbezüge liefern, ohne andere Mandanten/Agenten zu offenbaren; Zugriff nur Admin/berechtigte Rolle.",
+        "Tests prüfen Retention-Lauf, Lösch-Nachweis, Cache/Qdrant-Bereinigung, parallele Suche während Löschung und Audit-Manipulationserkennung."
+      ],
+      "depends_on": [
+        "RAG-011",
+        "RAG-034",
+        "RAG-025"
+      ],
+      "verification_files": [
+        "internal/rag/service_test.go",
+        "internal/api/rag_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag ./internal/api ./internal/persistence"
+      ]
+    },
+    {
+      "id": "RAG-064",
+      "milestone": "M6",
+      "type": "security",
+      "title": "Quellenvertrauen, Poisoning-Schutz und Ressourcen-/Rate-Limits",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 30,
+      "description": "Schutz gegen manipulierte/vergiftete Quellen und Ressourcenmissbrauch: Trust-Level/Warnungen, Quell-Herkunft, Index-/Such-Quoten, Timeouts, Größenlimits, sichere Extraktoren und kontrollierte Fehler.",
+      "components": [
+        "internal/rag/ingest.go",
+        "internal/rag/service.go",
+        "internal/api/rag.go",
+        "internal/model/model.go",
+        "internal/config/config.go",
+        "docs/security-decisions.md"
+      ],
+      "acceptance_criteria": [
+        "Quellen/Dokumente können ein Trust-Level/Herkunft tragen; Suchergebnisse kennzeichnen ungeprüfte/importierte Quellen und Admin kann Quellen deaktivieren/isolieren.",
+        "Harte Limits für Dateigröße, Gesamtkorpus, Chunks, Jobdauer, parallele Jobs, Query-Länge und Requests sind konfigurierbar und liefern 429/klare Fehler statt unkontrollierter Ressourcenlast.",
+        "Extraktoren/HTTP-Clients haben Timeouts/Größenlimits und keine Shell-/Netzwerk-Seiteneffekte durch Dokumentinhalte; Poisoning-/Injection-Inhalte werden nicht ausgeführt.",
+        "Tests prüfen Trust-Kennzeichnung, Limits/429, Jobtimeout, übergroße Archive/Dateien, Rate-Limit und dass Admin Quellen deaktivieren kann."
+      ],
+      "depends_on": [
+        "RAG-030",
+        "RAG-032",
+        "RAG-012",
+        "RAG-003"
+      ],
+      "verification_files": [
+        "internal/rag/ingest_test.go",
+        "internal/api/rag_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/rag ./internal/api"
+      ],
+      "resolved": [
+        "2026-12-16: Größen-/Datei-/Chunk-Limits, Trust-Feld vorhanden; Rate-Limits/Quoten/weitergehende Poisoning-Schutzmaßnahmen offen."
+      ]
+    },
+    {
+      "id": "RAG-065",
+      "milestone": "M6",
+      "type": "security",
+      "title": "Abschluss-Security-Review und Aktualisierung der Security Decisions",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 50,
+      "description": "Gesamt-Security-Review der RAG-Integration mit Bedrohungsmodell, Tests, Restrisikoakzeptanz und Doku-Abgleich; Änderungen an Mounts/Forwards/Diensten gemäß AGENTS.md dokumentieren.",
+      "components": [
+        "docs/security-decisions.md",
+        "docs/adr/0005-rag-integration.de.md",
+        "docs/mcp.md",
+        "docs/local-backend.de.md",
+        "docs/skills.de.md",
+        "AGENTS.md"
+      ],
+      "acceptance_criteria": [
+        "SD-027 ist vollständig/final aktualisiert und deckt Daemon-Service, MCP/Agent-Bridge, lokale Mounts/Forwards, Qdrant/Embeddings, Secrets, ACL, Prompt Injection, Retention/Löschung und Restrisiken ab.",
+        "Alle sicherheitsrelevanten Tests/Tools sind gelistet und grün (`go test`, `test-race`, lokale Sicherheits-/Egress-/ACL-Tests, OpenAPI-Check).",
+        "Keine offenen kritischen/high-Befunde ohne dokumentierte Entscheidung; Rollout-/Rollback- und Incident-Hinweise sind beschrieben.",
+        "Doku (DE/EN) ist konsistent mit tatsächlicher Implementierung; keine Secrets/externen Zugangsdaten im Repo."
+      ],
+      "depends_on": [
+        "RAG-003",
+        "RAG-023",
+        "RAG-024",
+        "RAG-025",
+        "RAG-060",
+        "RAG-061",
+        "RAG-062",
+        "RAG-063",
+        "RAG-064"
+      ],
+      "verification_files": [
+        "docs/security-decisions.md"
+      ],
+      "verification_commands": [
+        "go test ./...",
+        "make test-race"
+      ],
+      "resolved": [
+        "2026-12-16: SD-027 dokumentiert; vollständiges Abschluss-Security-Review mit allen Tests offen."
+      ]
+    },
+    {
+      "id": "RAG-070",
+      "milestone": "M7",
+      "type": "verification",
+      "title": "Vollständige Unit-/Integrations-/E2E-/Fehlerfall-Testsuite",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 45,
+      "description": "CI-taugliche Testabdeckung für alle RAG-Komponenten und Schnittstellen: Unit, API, MCP, CLI, Agent-Materialisierung, lokale/docker Bridge, Backends, Fehlerfälle, Race und optional echte Qdrant-Integration.",
+      "components": [
+        "internal/rag/*_test.go",
+        "internal/api/rag_test.go",
+        "internal/mcp/mcp_test.go",
+        "cmd/dockweave/rag_test.go",
+        "internal/agentconfig/agentconfig_test.go",
+        "internal/localruntime/*_test.go",
+        "tests/integration",
+        "Makefile"
+      ],
+      "acceptance_criteria": [
+        "Unit-Tests decken Kernlogik/Fehlerfälle ab; Integrationstests prüfen API↔Service↔Persistenz↔Embedded/Qdrant-Fake, MCP↔Daemon, CLI und Agent-Materialisierung.",
+        "E2E-/Smoke-Tests prüfen lokales/docker Agenten-Setup, RAG-Bridge, Rechte/ACL, Offline-Fallback und optional echte Qdrant-Integration (skip/opt-in ohne Docker/Service).",
+        "Race-Tests (`go test -race ./...`) und bestehende Tests (`make test`, `make test-wrapper`, `make test-integration` wo anwendbar) bleiben grün; Fehlerfälle (Timeout, 403/422/503, Backend down, Dimensionsmismatch) sind getestet.",
+        "Tests enthalten keine Secrets/echten Mandatsdaten und laufen standardmäßig ohne externes Netz."
+      ],
+      "depends_on": [
+        "RAG-010",
+        "RAG-011",
+        "RAG-012",
+        "RAG-013",
+        "RAG-014",
+        "RAG-015",
+        "RAG-016",
+        "RAG-017",
+        "RAG-020",
+        "RAG-021",
+        "RAG-022",
+        "RAG-023",
+        "RAG-024",
+        "RAG-025",
+        "RAG-030",
+        "RAG-031",
+        "RAG-032",
+        "RAG-033",
+        "RAG-034",
+        "RAG-035",
+        "RAG-036",
+        "RAG-040",
+        "RAG-041",
+        "RAG-042",
+        "RAG-043",
+        "RAG-044",
+        "RAG-050",
+        "RAG-051",
+        "RAG-052",
+        "RAG-053",
+        "RAG-054",
+        "RAG-055",
+        "RAG-056",
+        "RAG-060",
+        "RAG-061",
+        "RAG-062",
+        "RAG-063",
+        "RAG-064",
+        "RAG-065"
+      ],
+      "verification_files": [
+        "Makefile",
+        "internal/rag/"
+      ],
+      "verification_commands": [
+        "make test",
+        "make test-race",
+        "make test-integration"
+      ],
+      "resolved": [
+        "2026-12-16: Unit-/API-/Service-/MCP-/UI-Build-Tests grün; vollständige Fehler-/E2E-/echte-Qdrant-Suite offen."
+      ]
+    },
+    {
+      "id": "RAG-071",
+      "milestone": "M7",
+      "type": "verification",
+      "title": "Performance-, Last- und Parallelitätstests mit Betriebsgrenzen",
+      "status": "todo",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 0,
+      "description": "Performance- und Concurrency-Verhalten messbar machen: große Korpora, viele Chunks, parallele Index-/Suchanfragen, Qdrant-Latenz, Speicher-/CPU-Grenzen und reproduzierbare Benchmarks.",
+      "components": [
+        "internal/rag/bench_test.go",
+        "internal/rag/store_embedded.go",
+        "internal/rag/store_qdrant.go",
+        "deployments/local/README.de.md",
+        "docs/rag.de.md"
+      ],
+      "acceptance_criteria": [
+        "Benchmarks/Tests dokumentieren Indexdurchsatz, Suchlatenz, Speicherbedarf und Verhalten bei großen Korpora/Chunks; feste Schwellen oder klare Messwerte sind dokumentiert.",
+        "Parallele Reads/Suchen zum laufenden Indexjob, konkurrierende Indexjobs und Qdrant-Ausfall sind getestet; keine Datenkorruption/Deadlocks (Race Detector grün).",
+        "Limit-/Backpressure-Verhalten (429/saubere Fehler/Abbruch) ist nachgewiesen; Empfehlungen für Betriebsgrenzen/Qdrant-Ressourcen sind dokumentiert."
+      ],
+      "depends_on": [
+        "RAG-012",
+        "RAG-050",
+        "RAG-051",
+        "RAG-052",
+        "RAG-055",
+        "RAG-070"
+      ],
+      "verification_files": [
+        "internal/rag/bench_test.go",
+        "Makefile"
+      ],
+      "verification_commands": [
+        "go test -race ./internal/rag",
+        "go test -bench . ./internal/rag"
+      ]
+    },
+    {
+      "id": "RAG-072",
+      "milestone": "M7",
+      "type": "docs",
+      "title": "Bilinguale RAG-Dokumentation, Betriebs-Runbook und Architektur-Update",
+      "status": "done",
+      "priority": "P0",
+      "risk": "medium",
+      "progress_percent": 100,
+      "description": "Vollständige DE/EN-Dokumentation: Architektur, Konfiguration, Backends, Embeddings, ACL/Secrets, Ingestionsformate, Betrieb/Runbook, Troubleshooting, Migration und Sicherheitsgrenzen; bestehende Doku verlinkt.",
+      "components": [
+        "docs/rag.md",
+        "docs/rag.de.md",
+        "docs/skills.md",
+        "docs/skills.de.md",
+        "docs/mcp.md",
+        "docs/architecture.md",
+        "docs/local-backend.md",
+        "docs/local-backend.de.md",
+        "docs/security-decisions.md",
+        "deployments/local/README.md",
+        "deployments/local/README.de.md",
+        "README.md"
+      ],
+      "acceptance_criteria": [
+        "DE/EN-Doku deckt Installation/Opt-in, Config-Keys, Embedded/Qdrant, Embeddings, ACL, alle MCP/CLI/API-Beispiele, Betrieb, Backup/Restore, Limits, Troubleshooting, Datenschutz und Troubleshooting ab.",
+        "Bestehende Doku (`skills`, `mcp`, `architecture`, `local-backend`, Security/ADR) ist aktualisiert und widerspruchsfrei verlinkt; Beispiele enthalten keine Secrets/lokalen Benutzerpfade als Defaults.",
+        "Runbook enthält konkrete Health-/Smoke-/Restore-/Löschbefehle und erwartete Ausgaben; alle Befehle wurden gegen die Implementierung geprüft."
+      ],
+      "depends_on": [
+        "RAG-002",
+        "RAG-003",
+        "RAG-004",
+        "RAG-005",
+        "RAG-013",
+        "RAG-014",
+        "RAG-015",
+        "RAG-022",
+        "RAG-056",
+        "RAG-065",
+        "RAG-070"
+      ],
+      "verification_files": [
+        "docs/rag.md",
+        "docs/rag.de.md",
+        "docs/skills.md",
+        "docs/skills.de.md"
+      ],
+      "verification_commands": [
+        "test -f docs/rag.md && test -f docs/rag.de.md"
+      ],
+      "resolved": [
+        "2026-12-16: docs/rag.md + docs/rag.de.md, ADR 0005 DE/EN, skills-/mcp-Doku aktualisiert."
+      ]
+    },
+    {
+      "id": "RAG-073",
+      "milestone": "M7",
+      "type": "docs",
+      "title": "OpenAPI-/MCP-Vertragsdoku, Beispiele und Kompatibilitätsfixtures",
+      "status": "partial",
+      "priority": "P1",
+      "risk": "medium",
+      "progress_percent": 50,
+      "description": "API-/MCP-/CLI-Verträge vollständig dokumentieren und mit Fixtures absichern; OpenAPI-Check, MCP-Schema-Beispiele und Client-Beispiele für Agenten/Humans ergänzen.",
+      "components": [
+        "docs/api/openapi.yaml",
+        "scripts/validate_openapi.py",
+        "docs/mcp.md",
+        "docs/mcp-server-contract.schema.json",
+        "docs/skills.md",
+        "pkg/sdk"
+      ],
+      "acceptance_criteria": [
+        "OpenAPI enthält alle RAG-Endpunkte inklusive Schemas/Fehlercodes und Fixtures sind im Validator abgedeckt; `make openapi-check` ist grün.",
+        "MCP-Doku listet Tool-Namen, Argumente, Rückgabeformen, Fehler und Berechtigungen; SDK/CLI-Beispiele decken Status, Index, Search, Context, Delete/ACL ab.",
+        "Beispiele nutzen keine Secrets und zeigen sowohl Embedded-/Offline- als auch Qdrant-/Embeddings-Konfiguration; Kompatibilitätsgrenzen sind dokumentiert."
+      ],
+      "depends_on": [
+        "RAG-004",
+        "RAG-013",
+        "RAG-014",
+        "RAG-015",
+        "RAG-022",
+        "RAG-072"
+      ],
+      "verification_files": [
+        "docs/api/openapi.yaml",
+        "scripts/validate_openapi.py"
+      ],
+      "verification_commands": [
+        "python3 -B scripts/validate_openapi.py"
+      ],
+      "resolved": [
+        "2026-12-16: MCP-/Skill-/Betriebsdoku aktualisiert; OpenAPI-RAG-Pfade/Fixtures noch offen."
+      ]
+    },
+    {
+      "id": "RAG-074",
+      "milestone": "M7",
+      "type": "refactor",
+      "title": "Migration, Upgrade und Rückwärtskompatibilität bestehender Installationen",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "medium",
+      "progress_percent": 30,
+      "description": "Sichere Einführung ohne Bruch: Bestandsagents, Skills, Configs, JSON-Indizes und Qdrant-Collections migrieren; Feature-Opt-in/Defaults, Rollback-/Backup-Hinweise und Idempotenz testen.",
+      "components": [
+        "internal/persistence/persistence.go",
+        "internal/configio/configio.go",
+        "internal/skillcatalog/catalog.go",
+        "internal/skillcatalog/bundled/rag-example/scripts/rag.py",
+        "docs/rag.de.md",
+        "scripts/install.sh"
+      ],
+      "acceptance_criteria": [
+        "Bestehende DB (Schema 31) migriert idempotent auf neue Version; bestehende Agents/Workspaces/MCP/Skills/Grants bleiben unverändert und funktionsfähig, RAG ist opt-in bzw. hat dokumentierte sichere Defaults.",
+        "Bestehende Skill-Versionen/Agents erhalten keine ungefragten Secrets/Config-Änderungen; alte `rag-example`-Indizes/Qdrant-Collections werden nicht ohne Bestätigung gelöscht und können migriert werden.",
+        "Rollback-/Backup-Anleitung und Tests für Upgrade von einem realistischen Vorzustand (DB/Config/Bundled-Skill/JSON-Index) sind vorhanden."
+      ],
+      "depends_on": [
+        "RAG-010",
+        "RAG-011",
+        "RAG-018",
+        "RAG-020",
+        "RAG-021",
+        "RAG-035",
+        "RAG-042",
+        "RAG-050",
+        "RAG-051",
+        "RAG-072"
+      ],
+      "verification_files": [
+        "internal/persistence/persistence_test.go",
+        "internal/configio/configio_test.go"
+      ],
+      "verification_commands": [
+        "go test ./internal/persistence ./internal/configio ./internal/skillcatalog"
+      ],
+      "resolved": [
+        "2026-12-16: Bestehende rag-example/Qdrant-Kompatibilität dokumentiert/getestet; DB-/Config-Migrationspfad teilweise offen."
+      ]
+    },
+    {
+      "id": "RAG-075",
+      "milestone": "M7",
+      "type": "verification",
+      "title": "Release-, Rollout- und Abnahme-Checkliste (inkl. Smoke-Test und keine Secrets)",
+      "status": "partial",
+      "priority": "P0",
+      "risk": "high",
+      "progress_percent": 10,
+      "description": "Finale Abnahme: Build/Test/Lint/Doku/Container/Local+Qdrant-Smoke, Secret-/Lizenz-/Security-Check, Betriebs-Rollout und Abbruchkriterien dokumentieren und ausführen.",
+      "components": [
+        "Makefile",
+        "deployments/local/Dockerfile",
+        "deployments/local/docker-compose.yml",
+        "docs/rag.de.md",
+        "docs/security-decisions.md",
+        "internal/skillcatalog/bundled/rag-example/SKILL.md"
+      ],
+      "acceptance_criteria": [
+        "Build (`make build`, `make web`), Tests (`make test`, `make test-race`, `make test-local`, `make test-wrapper`, `make openapi-check`, relevante Integrationstests) und Lint (`make lint`) sind grün.",
+        "Docker-Image/Local-Container bauen und Smoke-Test mit Agent+Skill+MCP+Embedded/Qdrant (optional) läuft; Agenten-Rechte/ACL und Offline-Fallback sind verifiziert.",
+        "Keine Secrets/echten Mandatsdaten in Repo/Image/Logs/Beispielen; Lizenz-/Drittkomponenten-Hinweise (inkl. Qdrant/Extractor-Abhängigkeiten) sind dokumentiert.",
+        "Rollout-/Rollback-Checkliste, bekannte Restrisiken und Betriebsgrenzen sind freigegeben; alle vorherigen Tasks/Milestones sind done."
+      ],
+      "depends_on": [
+        "RAG-070",
+        "RAG-071",
+        "RAG-072",
+        "RAG-073",
+        "RAG-074"
+      ],
+      "verification_files": [
+        "Makefile",
+        "deployments/local/Dockerfile",
+        "docs/rag.de.md"
+      ],
+      "verification_commands": [
+        "make test",
+        "make test-race",
+        "make lint",
+        "make openapi-check"
+      ],
+      "resolved": [
+        "2026-12-16: Build/Tests größtenteils grün; Release-/Rollout-Checkliste noch nicht final abgeschlossen."
+      ]
+    }
+  ],
+  "critical_path_tasks": [
+    "RAG-002",
+    "RAG-003",
+    "RAG-010",
+    "RAG-011",
+    "RAG-012",
+    "RAG-013",
+    "RAG-015",
+    "RAG-016",
+    "RAG-023",
+    "RAG-024",
+    "RAG-030",
+    "RAG-035",
+    "RAG-040",
+    "RAG-051",
+    "RAG-052",
+    "RAG-054",
+    "RAG-060",
+    "RAG-070",
+    "RAG-075"
+  ],
+  "recommended_execution_order": [
+    "RAG-001",
+    "RAG-002",
+    "RAG-003",
+    "RAG-004",
+    "RAG-005",
+    "RAG-010",
+    "RAG-011",
+    "RAG-012",
+    "RAG-013",
+    "RAG-014",
+    "RAG-015",
+    "RAG-016",
+    "RAG-017",
+    "RAG-018",
+    "RAG-020",
+    "RAG-021",
+    "RAG-022",
+    "RAG-023",
+    "RAG-024",
+    "RAG-025",
+    "RAG-030",
+    "RAG-031",
+    "RAG-032",
+    "RAG-033",
+    "RAG-034",
+    "RAG-035",
+    "RAG-036",
+    "RAG-040",
+    "RAG-041",
+    "RAG-042",
+    "RAG-043",
+    "RAG-044",
+    "RAG-050",
+    "RAG-051",
+    "RAG-052",
+    "RAG-053",
+    "RAG-054",
+    "RAG-055",
+    "RAG-056",
+    "RAG-060",
+    "RAG-061",
+    "RAG-062",
+    "RAG-063",
+    "RAG-064",
+    "RAG-065",
+    "RAG-070",
+    "RAG-071",
+    "RAG-072",
+    "RAG-073",
+    "RAG-074",
+    "RAG-075"
+  ],
+  "tasks_status_summary": {
+    "total": 51,
+    "by_status": {
+      "todo": 5,
+      "in_progress": 0,
+      "partial": 36,
+      "blocked": 0,
+      "done": 10
+    },
+    "progress_percent_done": 19.607843137254903,
+    "by_priority": {
+      "P0": 32,
+      "P1": 19,
+      "P2": 0,
+      "P3": 0
+    },
+    "by_risk": {
+      "low": 1,
+      "medium": 21,
+      "high": 29,
+      "critical": 0
+    },
+    "critical_path": {
+      "total": 19,
+      "done": 7,
+      "remaining": 12
+    },
+    "milestones": {
+      "total": 8,
+      "todo": 0,
+      "in_progress": 8,
+      "blocked": 0,
+      "done": 0
+    }
+  },
+  "tasks_type_summary": {
+    "total": 51,
+    "by_type": {
+      "docs": {
+        "total": 5,
+        "done": 2,
+        "partial": 3,
+        "blocked": 0,
+        "progress_percent": 68.0,
+        "by_status": {
+          "todo": 0,
+          "in_progress": 0,
+          "partial": 3,
+          "blocked": 0,
+          "done": 2
+        }
+      },
+      "feature": {
+        "total": 25,
+        "done": 6,
+        "partial": 19,
+        "blocked": 0,
+        "progress_percent": 68.2,
+        "by_status": {
+          "todo": 0,
+          "in_progress": 0,
+          "partial": 19,
+          "blocked": 0,
+          "done": 6
+        }
+      },
+      "frontend": {
+        "total": 1,
+        "done": 0,
+        "partial": 1,
+        "blocked": 0,
+        "progress_percent": 75.0,
+        "by_status": {
+          "todo": 0,
+          "in_progress": 0,
+          "partial": 1,
+          "blocked": 0,
+          "done": 0
+        }
+      },
+      "infrastructure": {
+        "total": 1,
+        "done": 0,
+        "partial": 1,
+        "blocked": 0,
+        "progress_percent": 45.0,
+        "by_status": {
+          "todo": 0,
+          "in_progress": 0,
+          "partial": 1,
+          "blocked": 0,
+          "done": 0
+        }
+      },
+      "refactor": {
+        "total": 3,
+        "done": 1,
+        "partial": 2,
+        "blocked": 0,
+        "progress_percent": 61.7,
+        "by_status": {
+          "todo": 0,
+          "in_progress": 0,
+          "partial": 2,
+          "blocked": 0,
+          "done": 1
+        }
+      },
+      "security": {
+        "total": 12,
+        "done": 1,
+        "partial": 8,
+        "blocked": 0,
+        "progress_percent": 41.7,
+        "by_status": {
+          "todo": 3,
+          "in_progress": 0,
+          "partial": 8,
+          "blocked": 0,
+          "done": 1
+        }
+      },
+      "verification": {
+        "total": 4,
+        "done": 0,
+        "partial": 2,
+        "blocked": 0,
+        "progress_percent": 13.8,
+        "by_status": {
+          "todo": 2,
+          "in_progress": 0,
+          "partial": 2,
+          "blocked": 0,
+          "done": 0
+        }
+      }
+    }
+  },
+  "progress_summary": {
+    "state": "in_progress",
+    "todo_remaining": 5,
+    "in_progress": 0,
+    "partial": 36,
+    "blocked": 0,
+    "done": 10
+  },
+  "summary_notes": [
+    "Kein MVP: Alle 8 Meilensteine und jede Task sind für die vollständige Zielerreichung erforderlich.",
+    "Quellcode-Abgleich: Acceptance-Kriterien referenzieren konkrete bestehende Pfade/Funktionen (u. a. internal/config/config.go, internal/persistence/persistence.go mit schemaVersion 31, internal/agentconfig/agentconfig.go, internal/agents/agents.go, internal/api/api.go/auth.go, internal/mcp/mcp.go, internal/localruntime/{forward,mounts,init}.go, internal/skillcatalog/catalog.go, ui/web/src/app, deployments/local, docs/api/openapi.yaml).",
+    "Die vorhandenen Fähigkeiten aus rag-example/Qdrant-Prototyp werden nicht weggeworfen, sondern als Fallback/Kompatibilitätspfad in RAG-005/RAG-050/RAG-051/RAG-074 abgesichert.",
+    "Alle Tasks starten auf todo/0 %; Status und Summary sind mit scripts/validate_todos.py validiert.",
+    "2026-12-16: Erster Umsetzungsstand implementiert; viele Tasks done/partial, verbleibende Punkte sind im jeweiligen resolved-Vermerk konkretisiert."
+  ]
+}

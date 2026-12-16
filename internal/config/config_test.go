@@ -133,6 +133,26 @@ func TestLoadTicketing(t *testing.T) {
 	}
 }
 
+func TestLoadRAGConfig(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "dockweaved.conf")
+	body := "RAG_ENABLED=true\nRAG_BACKEND=qdrant\nRAG_ROOT=/tmp/rag\nRAG_CHUNK_CHARS=800\nRAG_OVERLAP=100\nRAG_EMBEDDINGS_URL=http://127.0.0.1:8080/v1\nRAG_EMBEDDINGS_MODEL=demo\nRAG_QDRANT_URL=http://127.0.0.1:6333\n"
+	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.RAGEnabled || cfg.RAGBackend != "qdrant" || cfg.RAGRoot != "/tmp/rag" ||
+		cfg.RAGChunkChars != 800 || cfg.RAGOverlap != 100 || cfg.RAGEmbeddingsModel != "demo" ||
+		cfg.RAGQdrantURL != "http://127.0.0.1:6333" {
+		t.Fatalf("rag config = %+v", cfg)
+	}
+	if Default().RAGEnabled || Default().RAGBackend != "embedded" {
+		t.Fatal("rag must be opt-in with embedded default")
+	}
+}
+
 func TestUnknownLocalConfigKeyFailsClosed(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "dockweaved.conf")

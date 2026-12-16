@@ -35,6 +35,10 @@ Example client configuration (any MCP-capable assistant):
 | `get_activity` | Live activity snapshot (evidence-based) |
 | `get_conflicts` | Current multi-agent file conflicts |
 | `list_events` | Recent audit events |
+| `rag_status` | RAG service status/counts (read-only) |
+| `rag_collections` | List RAG collections (read-only) |
+| `rag_search` | Search a collection (`collection`, `query`, optional `top`, `mode`, `agent_id`) |
+| `rag_context` | Build prompt-ready cited context (`collection`, `query`, optional `top`, `mode`, `max_chars`, `agent_id`) |
 
 Write-capable methods are intentionally absent; unknown tools return a
 JSON-RPC error.

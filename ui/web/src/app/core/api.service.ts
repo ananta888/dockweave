@@ -187,6 +187,34 @@ export class ApiService {
   credentialRequests(): Observable<import('./models').BrokerRequestEntry[]> {
     return this.req(this.http.get<import('./models').BrokerRequestEntry[]>(`${this.base}/credentials/requests`));
   }
+  ragStatus(): Observable<any> { return this.req(this.http.get<any>(`${this.base}/rag/status`)); }
+  ragCollections(): Observable<any[]> { return this.req(this.http.get<any[]>(`${this.base}/rag/collections`)); }
+  ragCreateCollection(body: { name: string; backend?: string; description?: string; embedding_model?: string }): Observable<any> {
+    return this.req(this.http.post<any>(`${this.base}/rag/collections`, body));
+  }
+  ragDeleteCollection(name: string): Observable<unknown> { return this.req(this.http.delete(`${this.base}/rag/collections/${encodeURIComponent(name)}`)); }
+  ragSources(name: string): Observable<any[]> { return this.req(this.http.get<any[]>(`${this.base}/rag/collections/${encodeURIComponent(name)}/sources`)); }
+  ragAddSource(name: string, body: { name?: string; path: string; include?: string; exclude?: string; trust?: string }): Observable<any> {
+    return this.req(this.http.post<any>(`${this.base}/rag/collections/${encodeURIComponent(name)}/sources`, body));
+  }
+  ragDeleteSource(name: string, source: string): Observable<unknown> {
+    return this.req(this.http.delete(`${this.base}/rag/collections/${encodeURIComponent(name)}/sources/${encodeURIComponent(source)}`));
+  }
+  ragStartIndex(name: string): Observable<any> { return this.req(this.http.post<any>(`${this.base}/rag/collections/${encodeURIComponent(name)}/index`, {})); }
+  ragJobs(): Observable<any[]> { return this.req(this.http.get<any[]>(`${this.base}/rag/jobs`)); }
+  ragSearch(name: string, body: { query: string; top?: number; mode?: string; agent_id?: string }): Observable<{ query: string; mode: string; results: any[] }> {
+    return this.req(this.http.post<{ query: string; mode: string; results: any[] }>(`${this.base}/rag/collections/${encodeURIComponent(name)}/search`, body));
+  }
+  ragContext(name: string, body: { query: string; top?: number; mode?: string; max_chars?: number; agent_id?: string }): Observable<{ query: string; mode: string; text: string; results: any[] }> {
+    return this.req(this.http.post<{ query: string; mode: string; text: string; results: any[] }>(`${this.base}/rag/collections/${encodeURIComponent(name)}/context`, body));
+  }
+  ragListGrants(name: string): Observable<any[]> { return this.req(this.http.get<any[]>(`${this.base}/rag/collections/${encodeURIComponent(name)}/grants`)); }
+  ragAddGrant(name: string, body: { agent_id: string; permission?: string }): Observable<any> {
+    return this.req(this.http.post<any>(`${this.base}/rag/collections/${encodeURIComponent(name)}/grants`, body));
+  }
+  ragRevokeGrant(name: string, target: string): Observable<unknown> {
+    return this.req(this.http.delete(`${this.base}/rag/collections/${encodeURIComponent(name)}/grants/${encodeURIComponent(target)}`));
+  }
   getSkillCatalog(): Observable<SkillCatalog> { return this.req(this.http.get<SkillCatalog>(`${this.base}/skills/catalog`)); }
   installCatalogSkill(repo: string, path: string, ref: string): Observable<SkillCatalogEntry> { return this.req(this.http.post<SkillCatalogEntry>(`${this.base}/skills/install`, { repo, path, ref })); }
   deleteCatalogSkill(name: string): Observable<unknown> { return this.req(this.http.delete(`${this.base}/skills/${encodeURIComponent(name)}`)); }

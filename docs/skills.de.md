@@ -33,8 +33,11 @@ in den Agenten kopiert, nicht nur ein Stub.
   Zuweisung im Skills-Tab (oder über die Agent-Type-Skills-API). Optionales
   Qdrant-Backend: `--backend qdrant` nutzt die Qdrant-REST-API (dichte
   Embeddings erforderlich; kein BM25) für größere Bestände; der eingebettete
-  JSON-Store bleibt Standard/Fallback. Die lokale Compose-Datei bietet dafür
-  ein optionales Profil `rag` für einen Loopback-only-Qdrant-Sidecar.
+  JSON-Store bleibt Standard/Fallback. Ist der Daemon-RAG-Dienst aktiviert
+  (`RAG_ENABLED=true`), nutzt der Skill `dockweave rag ...` und die lesenden
+  MCP-Tools (`rag_status`, `rag_collections`, `rag_search`, `rag_context`);
+  siehe [rag.de.md](rag.de.md). Die lokale Compose-Datei bietet dafür ein
+  optionales Profil `rag` für einen Loopback-only-Qdrant-Sidecar.
 
 ## Stores
 

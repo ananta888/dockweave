@@ -43,6 +43,7 @@
         <button [class.active]="view() === 'workspaces'" (click)="view.set('workspaces')">Workspaces</button>
         <button [class.active]="view() === 'types'" (click)="view.set('types')">Agent Types</button>
         <button [class.active]="view() === 'skills'" (click)="view.set('skills')">Skills</button>
+        <button [class.active]="view() === 'rag'" (click)="view.set('rag')">RAG</button>
         <button [class.active]="view() === 'integrations'" (click)="view.set('integrations')">Integrations</button>
         <button [class.active]="view() === 'credentials'" (click)="view.set('credentials')">Credentials</button>
         <button [class.active]="view() === 'usage'" (click)="view.set('usage')">Usage</button>
@@ -137,6 +138,9 @@
         }
         @case ('skills') {
           <dw-skills />
+        }
+        @case ('rag') {
+          <dw-rag />
         }
         @case ('integrations') {
           <dw-integrations />

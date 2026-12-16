@@ -96,6 +96,23 @@ type Config struct {
 	// LocalRequireCgroup makes a local start fail when cgroup limits are
 	// configured but cgroup v2 is not writable.
 	LocalRequireCgroup bool
+
+	// RAG integration (opt-in). Backend is embedded (default) or qdrant.
+	RAGEnabled            bool
+	RAGBackend            string
+	RAGRoot               string
+	RAGChunkChars         int
+	RAGOverlap            int
+	RAGMaxFileBytes       int64
+	RAGMaxFiles           int
+	RAGMaxChunks          int
+	RAGEmbeddingsURL      string
+	RAGEmbeddingsModel    string
+	RAGEmbeddingsKeyFile  string
+	RAGQdrantURL          string
+	RAGQdrantCollection   string
+	RAGQdrantKeyFile      string
+	RAGDefaultSearchLimit int
 }
 
 // Default returns the default configuration.
@@ -107,23 +124,32 @@ func Default() Config {
 		AllowedRoots: []string{
 			"/srv", "/home", "/opt/projects", "/var/lib/dockweave/shared",
 		},
-		AdminUIDs:          []uint32{0},
-		MonitorUIDs:        nil,
-		AgentUID:           1000,
-		AgentGID:           1000,
-		AllowRootContainer: false,
-		SocketGroup:        "dockweave",
-		KnowledgeDir:       "/var/lib/dockweave/knowledge",
-		TicketRolesFile:    "/etc/dockweave/ticket-roles.json",
-		ChatContinuity:     "daemon",
-		LocalRoot:          "/var/lib/dockweave/local",
-		LocalBaseRootfs:    "/var/lib/dockweave/local/rootfs",
-		LocalUIDStart:      200000,
-		LocalUIDEnd:        299999,
-		LocalHelperPath:    "/usr/local/bin/dockweave-local-init",
-		LocalCgroupRoot:    "/sys/fs/cgroup/dockweave",
-		LocalBrokerSocket:  "/var/lib/dockweave/broker/broker.sock",
-		LocalRequireCgroup: true,
+		AdminUIDs:             []uint32{0},
+		MonitorUIDs:           nil,
+		AgentUID:              1000,
+		AgentGID:              1000,
+		AllowRootContainer:    false,
+		SocketGroup:           "dockweave",
+		KnowledgeDir:          "/var/lib/dockweave/knowledge",
+		TicketRolesFile:       "/etc/dockweave/ticket-roles.json",
+		ChatContinuity:        "daemon",
+		LocalRoot:             "/var/lib/dockweave/local",
+		LocalBaseRootfs:       "/var/lib/dockweave/local/rootfs",
+		LocalUIDStart:         200000,
+		LocalUIDEnd:           299999,
+		LocalHelperPath:       "/usr/local/bin/dockweave-local-init",
+		LocalCgroupRoot:       "/sys/fs/cgroup/dockweave",
+		LocalBrokerSocket:     "/var/lib/dockweave/broker/broker.sock",
+		LocalRequireCgroup:    true,
+		RAGBackend:            "embedded",
+		RAGRoot:               "/var/lib/dockweave/rag",
+		RAGChunkChars:         1200,
+		RAGOverlap:            200,
+		RAGMaxFileBytes:       2 << 20,
+		RAGMaxFiles:           5000,
+		RAGMaxChunks:          200000,
+		RAGQdrantCollection:   "dockweave_rag",
+		RAGDefaultSearchLimit: 5,
 	}
 }
 
@@ -277,6 +303,36 @@ func applyPairs(cfg *Config, lines []string) {
 			cfg.LocalBrokerSocket = v
 		case "LOCAL_REQUIRE_CGROUP":
 			cfg.LocalRequireCgroup = v == "true" || v == "1"
+		case "RAG_ENABLED":
+			cfg.RAGEnabled = v == "true" || v == "1"
+		case "RAG_BACKEND":
+			cfg.RAGBackend = strings.ToLower(v)
+		case "RAG_ROOT":
+			cfg.RAGRoot = v
+		case "RAG_CHUNK_CHARS":
+			fmt.Sscanf(v, "%d", &cfg.RAGChunkChars)
+		case "RAG_OVERLAP":
+			fmt.Sscanf(v, "%d", &cfg.RAGOverlap)
+		case "RAG_MAX_FILE_BYTES":
+			fmt.Sscanf(v, "%d", &cfg.RAGMaxFileBytes)
+		case "RAG_MAX_FILES":
+			fmt.Sscanf(v, "%d", &cfg.RAGMaxFiles)
+		case "RAG_MAX_CHUNKS":
+			fmt.Sscanf(v, "%d", &cfg.RAGMaxChunks)
+		case "RAG_EMBEDDINGS_URL":
+			cfg.RAGEmbeddingsURL = v
+		case "RAG_EMBEDDINGS_MODEL":
+			cfg.RAGEmbeddingsModel = v
+		case "RAG_EMBEDDINGS_KEY_FILE":
+			cfg.RAGEmbeddingsKeyFile = v
+		case "RAG_QDRANT_URL":
+			cfg.RAGQdrantURL = v
+		case "RAG_QDRANT_COLLECTION":
+			cfg.RAGQdrantCollection = v
+		case "RAG_QDRANT_KEY_FILE":
+			cfg.RAGQdrantKeyFile = v
+		case "RAG_DEFAULT_SEARCH_LIMIT":
+			fmt.Sscanf(v, "%d", &cfg.RAGDefaultSearchLimit)
 		}
 	}
 }

@@ -27,6 +27,7 @@ import (
 	"github.com/ananta888/dockweave/internal/nativeagent"
 	"github.com/ananta888/dockweave/internal/persistence"
 	"github.com/ananta888/dockweave/internal/pipeline"
+	"github.com/ananta888/dockweave/internal/rag"
 	"github.com/ananta888/dockweave/internal/skillcatalog"
 	"github.com/ananta888/dockweave/internal/ticketing"
 	"github.com/ananta888/dockweave/internal/ticketing/authz"
@@ -116,6 +117,9 @@ type Server struct {
 	// Skills is the managed skill catalog (optional).
 	Skills *skillcatalog.Catalog
 
+	// RAG is the optional daemon-side retrieval service.
+	RAG *rag.Service
+
 	// Pipeline evaluates gate -> agent admission (optional; nil uses the
 	// store and the gate fingerprint, see pipelineEvaluator).
 	Pipeline *pipeline.Evaluator
@@ -192,6 +196,24 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/v1/skills/catalog", s.skillCatalog)
 	s.mux.HandleFunc("POST /api/v1/skills/install", s.installCatalogSkill)
 	s.mux.HandleFunc("DELETE /api/v1/skills/{name}", s.deleteCatalogSkill)
+	s.mux.HandleFunc("GET /api/v1/rag/status", s.ragStatus)
+	s.mux.HandleFunc("GET /api/v1/rag/collections", s.ragListCollections)
+	s.mux.HandleFunc("POST /api/v1/rag/collections", s.ragCreateCollection)
+	s.mux.HandleFunc("GET /api/v1/rag/collections/{name}", s.ragGetCollection)
+	s.mux.HandleFunc("DELETE /api/v1/rag/collections/{name}", s.ragDeleteCollection)
+	s.mux.HandleFunc("GET /api/v1/rag/collections/{name}/sources", s.ragListSources)
+	s.mux.HandleFunc("POST /api/v1/rag/collections/{name}/sources", s.ragAddSource)
+	s.mux.HandleFunc("DELETE /api/v1/rag/collections/{name}/sources/{source}", s.ragDeleteSource)
+	s.mux.HandleFunc("GET /api/v1/rag/collections/{name}/documents", s.ragListDocuments)
+	s.mux.HandleFunc("DELETE /api/v1/rag/collections/{name}/documents", s.ragDeleteDocument)
+	s.mux.HandleFunc("POST /api/v1/rag/collections/{name}/index", s.ragStartIndex)
+	s.mux.HandleFunc("GET /api/v1/rag/jobs", s.ragListJobs)
+	s.mux.HandleFunc("GET /api/v1/rag/jobs/{id}", s.ragGetJob)
+	s.mux.HandleFunc("POST /api/v1/rag/collections/{name}/search", s.ragSearch)
+	s.mux.HandleFunc("POST /api/v1/rag/collections/{name}/context", s.ragContext)
+	s.mux.HandleFunc("GET /api/v1/rag/collections/{name}/grants", s.ragListGrants)
+	s.mux.HandleFunc("POST /api/v1/rag/collections/{name}/grants", s.ragAddGrant)
+	s.mux.HandleFunc("DELETE /api/v1/rag/collections/{name}/grants/{target}", s.ragRevokeGrant)
 	s.mux.HandleFunc("GET /api/v1/agent-types/{type}/skills", s.listTypeSkills)
 	s.mux.HandleFunc("POST /api/v1/agent-types/{type}/skills", s.addTypeSkill)
 	s.mux.HandleFunc("PATCH /api/v1/agent-types/{type}/skills/{skill}", s.updateTypeSkill)

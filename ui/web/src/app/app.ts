@@ -12,6 +12,7 @@ import { DirPickerComponent } from './components/dir-picker.component';
 import { GraphComponent } from './components/graph.component';
 import { AgentTypesComponent } from './components/agent-types.component';
 import { SkillsComponent } from './components/skills.component';
+import { RagComponent } from './components/rag.component';
 import { IntegrationsComponent } from './components/integrations/integrations.component';
 import { CredentialsComponent } from './components/credentials.component';
 import { UsageComponent } from './components/usage.component';
@@ -23,11 +24,11 @@ import { figureSvg } from './core/figures';
 import { UiBridgeService } from './core/ui-bridge.service';
 import { Agent } from './core/models';
 
-type View = 'agent' | 'graph' | 'analysis' | 'workspaces' | 'types' | 'skills' | 'integrations' | 'credentials' | 'usage' | 'productivity' | 'tickets';
+type View = 'agent' | 'graph' | 'analysis' | 'workspaces' | 'types' | 'skills' | 'rag' | 'integrations' | 'credentials' | 'usage' | 'productivity' | 'tickets';
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, KeyValuePipe, NgFor, TerminalComponent, ConfigComponent, AnalysisComponent, DirPickerComponent, GraphComponent, AgentTypesComponent, SkillsComponent, IntegrationsComponent, CredentialsComponent, UsageComponent, ProductivityComponent, TicketsComponent],
+  imports: [FormsModule, KeyValuePipe, NgFor, TerminalComponent, ConfigComponent, AnalysisComponent, DirPickerComponent, GraphComponent, AgentTypesComponent, SkillsComponent, RagComponent, IntegrationsComponent, CredentialsComponent, UsageComponent, ProductivityComponent, TicketsComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

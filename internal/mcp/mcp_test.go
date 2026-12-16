@@ -69,8 +69,8 @@ func TestInitializeAndToolsList(t *testing.T) {
 		t.Fatalf("bad protocol version: %v", init["protocolVersion"])
 	}
 	tools := replies[1]["result"].(map[string]any)["tools"].([]any)
-	if len(tools) != 7 {
-		t.Fatalf("expected 7 tools, got %d", len(tools))
+	if len(tools) != 11 {
+		t.Fatalf("expected 11 tools, got %d", len(tools))
 	}
 }
 
