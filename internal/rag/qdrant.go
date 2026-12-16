@@ -3,6 +3,8 @@ package rag
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -276,11 +278,41 @@ type qdrantPoint struct {
 	Payload map[string]any `json:"payload"`
 }
 
+// qdrantPointID maps an internal chunk id to a deterministic Qdrant point UUID.
+// Qdrant only accepts unsigned integer or UUID point IDs; the original chunk id
+// stays in the payload for citations and payload-based deletion.
+func qdrantPointID(chunkID string) string {
+	if isUUID(chunkID) {
+		return chunkID
+	}
+	h := sha256.Sum256([]byte("dockweave-rag-point:" + chunkID))
+	b := h[:16]
+	b[6] = (b[6] & 0x0f) | 0x40 // UUID v4 bits
+	b[8] = (b[8] & 0x3f) | 0x80 // RFC 4122 variant
+	hexs := hex.EncodeToString(b)
+	return hexs[0:8] + "-" + hexs[8:12] + "-" + hexs[12:16] + "-" + hexs[16:20] + "-" + hexs[20:32]
+}
+
+func isUUID(s string) bool {
+	if len(s) != 36 || s[8] != '-' || s[13] != '-' || s[18] != '-' || s[23] != '-' {
+		return false
+	}
+	for i, r := range s {
+		if i == 8 || i == 13 || i == 18 || i == 23 {
+			continue
+		}
+		if !((r >= '0' && r <= '9') || (r >= 'a' && r <= 'f') || (r >= 'A' && r <= 'F')) {
+			return false
+		}
+	}
+	return true
+}
+
 func (q *QdrantClient) Upsert(ctx context.Context, chunks []*model.RAGChunk) error {
 	points := make([]qdrantPoint, 0, len(chunks))
 	for _, c := range chunks {
 		points = append(points, qdrantPoint{
-			ID:     c.ID,
+			ID:     qdrantPointID(c.ID),
 			Vector: c.Embedding,
 			Payload: map[string]any{
 				"chunk_id": c.ID, "collection_id": c.CollectionID, "document_id": c.DocumentID,

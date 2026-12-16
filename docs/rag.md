@@ -237,3 +237,19 @@ It supports BM25 offline, optional embeddings/hybrid and `--backend qdrant`
 (see its `SKILL.md`). When the daemon bridge is active
 (`DOCKWEAVE_RAG_URL`), `dockweave rag` CLI/MCP use the per-agent endpoint;
 `dockweave mcp` exposes only the read-only RAG tools in that mode.
+
+## Docker/local image smoke test
+
+`scripts/test-rag-smoke.sh` builds a disposable image tag
+(`dockweave/local:rag-smoke`, separate from a running `dw-local-team`),
+starts an isolated privileged container, and verifies daemon RAG with an
+encrypted store, embedded BM25 indexing/search/citations, `.env` exclusion,
+local agent start with per-agent bridge and pinned identity, ACL default-deny
+(ungranted collection 403), rejected bridge mutation, denied daemon admin
+socket access, materialized `rag-example` skill + MCP config, MCP bridge mode
+exposing only `rag_*` tools, offline fallback inside the offline netns, and
+optionally a real `qdrant/qdrant:v1.12.4` backend with a local fake embeddings
+endpoint (`--with-qdrant`). It records the existing `dw-local-team` container
+state before/after and fails if it changed; all containers, networks and temp
+state are disposable. Run `make test-rag-smoke` or
+`scripts/test-rag-smoke.sh --build --with-qdrant`.

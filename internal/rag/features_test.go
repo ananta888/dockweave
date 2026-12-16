@@ -526,6 +526,10 @@ func TestQdrantClientHardening(t *testing.T) {
 	if !found {
 		t.Fatalf("payload indexes not created: %v", paths)
 	}
+	pid := qdrantPointID("chk1")
+	if !isUUID(pid) || pid == qdrantPointID("chk2") || pid != qdrantPointID("chk1") {
+		t.Fatalf("point id not deterministic UUID: %q", pid)
+	}
 	chunks := []*model.RAGChunk{{ID: "chk1", CollectionID: "col", Path: "/x.md", Text: "hello", Embedding: []float64{1, 0, 0}}}
 	if err := q.Upsert(ctx, chunks); err != nil {
 		t.Fatal(err)

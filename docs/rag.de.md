@@ -243,3 +243,20 @@ Er unterstützt offline BM25, optionale Embeddings/Hybrid und `--backend qdrant`
 (siehe `SKILL.md`). Bei aktiver Daemon-Bridge (`DOCKWEAVE_RAG_URL`) nutzen
 `dockweave rag` CLI/MCP den per-Agent-Endpunkt; `dockweave mcp` bietet dann nur
 die lesenden RAG-Tools an.
+
+## Docker-/Local-Image-Smoke-Test
+
+`scripts/test-rag-smoke.sh` baut ein wegwerfbares Image-Tag
+(`dockweave/local:rag-smoke`, getrennt von einem laufenden `dw-local-team`),
+startet einen isolierten privilegierten Container und prüft Daemon-RAG mit
+verschlüsseltem Store, Embedded-BM25-Indexierung/Suche/Zitate, `.env`-
+Ausschluss, lokalen Agentenstart mit Per-Agent-Bridge und gepinnter Identität,
+ACL-Default-Deny (nicht freigegebene Collection 403), abgelehnte Bridge-
+Mutation, verweigerten Daemon-Admin-Socket-Zugriff, materialisierten
+`rag-example`-Skill + MCP-Konfiguration, MCP-Bridge-Modus nur mit `rag_*`-
+Tools, Offline-Fallback im Offline-Netns und optional ein echtes
+`qdrant/qdrant:v1.12.4`-Backend mit lokalem Fake-Embeddings-Endpunkt
+(`--with-qdrant`). Der Zustand des bestehenden `dw-local-team`-Containers wird
+vor/nach erfasst; Änderungen lassen den Test fehlschlagen; Container, Netze
+und Temp-State sind wegwerfbar. Aufruf: `make test-rag-smoke` bzw.
+`scripts/test-rag-smoke.sh --build --with-qdrant`.

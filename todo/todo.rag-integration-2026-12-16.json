@@ -1514,7 +1514,8 @@
       ],
       "resolved": [
         "2026-12-16: Qdrant-REST-Adapter (Collection/Upsert/Delete/Search/Filter/query-Fallback) implementiert; Aliases/Payload-Index/echte Integrationstests offen.",
-        "2026-12-16: Qdrant-Adapter mit URL/TLS/Key, Retries/Backoff, Fehlerklassifikation, Dimensionsprüfung, Payload-Indizes, Batch-Upsert/Delete, /points/search→/points/query-Fallback, Alias-Switch und Qdrant-Hybrid; Fake-Client- und Service-Integrationstests."
+        "2026-12-16: Qdrant-Adapter mit URL/TLS/Key, Retries/Backoff, Fehlerklassifikation, Dimensionsprüfung, Payload-Indizes, Batch-Upsert/Delete, /points/search→/points/query-Fallback, Alias-Switch und Qdrant-Hybrid; Fake-Client- und Service-Integrationstests.",
+        "2026-12-16: Zusätzlich im echten Qdrant-v1.12.4-Container-Smoke-test verifiziert; dabei den Qdrant-Point-ID-Bug (chk_* ist keine gültige Qdrant-ID) gefunden und mit deterministischen UUID-Point-IDs (Payload behält chunk_id) behoben."
       ]
     },
     {
@@ -2274,7 +2275,8 @@
       ],
       "resolved": [
         "2026-12-16: Build/Tests größtenteils grün; Release-/Rollout-Checkliste noch nicht final abgeschlossen.",
-        "2026-12-16: Build/Web-UI-Build, go test ./..., go test -race ./..., make test-wrapper (98 Tests), make test-local, make openapi-check (74 Fixtures), make test-rag-eval, go vet und staticcheck (make lint) grün; Docker-/Compose-Konfiguration validiert, keine Secrets im Repo; UI-Playwright-RAG-Tests grün."
+        "2026-12-16: Build/Web-UI-Build, go test ./..., go test -race ./..., make test-wrapper (98 Tests), make test-local, make openapi-check (74 Fixtures), make test-rag-eval, go vet und staticcheck (make lint) grün; Docker-/Compose-Konfiguration validiert, keine Secrets im Repo; UI-Playwright-RAG-Tests grün.",
+        "2026-12-16: Docker-/Local-Image-Smoke-Test nachgeholt: wegwerfbares Image dockweave/local:rag-smoke gebaut und scripts/test-rag-smoke.sh --build --with-qdrant grün ausgeführt (Embedded+Encrypted, .env-Ausschluss, lokaler Agent mit rag-example-Skill/MCP, Per-Agent-Bridge/ACL/403, MCP-Bridge nur rag_*, Offline-Fallback, echter Qdrant-v1.12.4-Backend); dw-local-team vor/nach unverändert (gleiche Container-ID/StartedAt/Running)."
       ]
     }
   ],

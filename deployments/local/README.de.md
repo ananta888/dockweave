@@ -90,3 +90,31 @@ printf '%s' "$DEEPSEEK_API_KEY" | docker exec -i \
 ```
 
 Grant und Session wie gewohnt.
+
+## Optionale RAG-Integration
+
+Das lokale Image kann den daemon-verwalteten RAG-Dienst betreiben. Den
+Verschlüsselungsschlüssel als 0600-Datei bereitstellen (nie ins Image
+einbacken) und RAG über die bestehenden `DOCKWEAVE_*`-Env-Overrides
+aktivieren:
+
+```bash
+install -m 0600 /dev/null /var/lib/dockweave/rag.key
+head -c 32 /dev/urandom > /var/lib/dockweave/rag.key
+docker run --privileged \
+  -e DOCKWEAVE_LOCAL_ENABLED=true -e DOCKWEAVE_LOCAL_CGROUP_ROOT= \
+  -e DOCKWEAVE_LOCAL_REQUIRE_CGROUP=false \
+  -e DOCKWEAVE_RAG_ENABLED=true -e DOCKWEAVE_RAG_BACKEND=embedded \
+  -e DOCKWEAVE_RAG_ENCRYPTION_KEY_FILE=/run/secrets/rag.key \
+  -v /var/lib/dockweave/rag.key:/run/secrets/rag.key:ro \
+  -v dockweave-state:/var/lib/dockweave -v dockweave-run:/run/dockweave \
+  dockweave/local:local
+```
+
+Danach `docker exec <container> dockweave rag status --json`. Für das optionale
+Qdrant-Backend `--profile rag` sowie `DOCKWEAVE_RAG_BACKEND=qdrant`,
+`DOCKWEAVE_RAG_QDRANT_URL`, `DOCKWEAVE_RAG_EMBEDDINGS_URL` und
+`DOCKWEAVE_RAG_EMBEDDINGS_MODEL` setzen (siehe [docs/rag.de.md](../../docs/rag.de.md)).
+Wegwerfbaren Image-/Container-Smoke-Test (Embedded + echtes Qdrant, ohne
+laufendes `dw-local-team` anzufassen) mit `make test-rag-smoke` bzw.
+`scripts/test-rag-smoke.sh --build --with-qdrant` ausführen.

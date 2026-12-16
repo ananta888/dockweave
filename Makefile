@@ -6,7 +6,7 @@ GOFLAGS   ?=
 BIN_DIR   := bin
 VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
-.PHONY: all build web install test test-wrapper test-local test-race test-integration test-rag-eval vet lint openapi-check clean docker-image install-tools agent-images local-image
+.PHONY: all build web install test test-wrapper test-local test-race test-integration test-rag-eval test-rag-smoke vet lint openapi-check clean docker-image install-tools agent-images local-image
 
 all: build
 
@@ -80,6 +80,11 @@ test-integration:
 test-rag-eval:
 	$(GO) test ./internal/rag -run 'TestEval' -v
 	$(GO) run ./cmd/dockweave-rag-eval -fixture internal/rag/testdata/eval/questions.json
+
+# Disposable privileged Docker image/container smoke test (RAG-075); builds a
+# separate tag and never touches the running dw-local-team container.
+test-rag-smoke:
+	bash scripts/test-rag-smoke.sh --build --with-qdrant
 
 vet:
 	$(GO) vet ./...
