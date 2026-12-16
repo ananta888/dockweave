@@ -40,6 +40,7 @@ RUN = os.environ.get("PAPERCLIP_RUN_ID") or ""
 ME = os.environ.get("PAPERCLIP_AGENT_ID") or ""
 CLI = os.environ.get("PAPERCLIPAI_BIN") or shutil.which("paperclipai") or "paperclipai"
 REVIEWER_KEYS = ("_reviewer", "reviewer", "qa")
+DEFAULT_MAX_REVIEW_ROUNDS = 2
 
 
 def api(method, path, body=None):
@@ -68,13 +69,71 @@ def review_config(workspace):
     return cfg.get("review") or {}
 
 
-def team_reviewer(review):
-    """Paperclip agent id of the team's reviewer (roles file), or review.agent_id."""
+def load_roles():
+    return load_json(os.environ.get("DOCKWEAVE_PAPERCLIP_ROLES") or
+                     os.path.expanduser("~/.config/dockweave/paperclip-roles.json")) or {}
+
+
+def reviewer_keys(roles):
+    keys = []
+    for key in REVIEWER_KEYS:
+        if key not in keys:
+            keys.append(key)
+    for key in roles:
+        if isinstance(key, str) and key.startswith("reviewer") and key not in keys:
+            keys.append(key)
+    return keys
+
+
+def reviewer_ids(roles):
+    out = set()
+    for key in reviewer_keys(roles):
+        value = roles.get(key)
+        if isinstance(value, str) and value:
+            out.add(value)
+    return out
+
+
+def max_review_rounds(roles=None):
+    raw = os.environ.get("DOCKWEAVE_MAX_REVIEW_ROUNDS", "").strip()
+    if raw:
+        try:
+            return max(1, int(raw))
+        except ValueError:
+            pass
+    roles = roles if isinstance(roles, dict) else load_roles()
+    try:
+        return max(1, int(roles.get("_max_review_rounds", DEFAULT_MAX_REVIEW_ROUNDS)))
+    except (TypeError, ValueError):
+        return DEFAULT_MAX_REVIEW_ROUNDS
+
+
+def lead_agent_id(roles=None):
+    roles = roles if isinstance(roles, dict) else load_roles()
+    for key in ("_lead", "lead"):
+        value = roles.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return ""
+
+
+def team_reviewer(review, issue=None, roles=None):
+    """Paperclip agent id of the complementary reviewer.
+
+    Roles files may map executor agent IDs to reviewers via ``_review_map`` so
+    two developers with different models are cross-reviewed (DeepSeek work by
+    the local Qwen reviewer and local Qwen work by the DeepSeek reviewer).
+    """
     if review.get("agent_id"):
         return review["agent_id"]
-    roles = load_json(os.environ.get("DOCKWEAVE_PAPERCLIP_ROLES") or
-                      os.path.expanduser("~/.config/dockweave/paperclip-roles.json")) or {}
-    for key in ([review["role"]] if review.get("role") else []) + list(REVIEWER_KEYS):
+    roles = roles if isinstance(roles, dict) else load_roles()
+    assignee = (issue or {}).get("assigneeAgentId") or ""
+    review_map = roles.get("_review_map")
+    if isinstance(review_map, dict) and assignee:
+        mapped = review_map.get(assignee)
+        if isinstance(mapped, str) and mapped:
+            return mapped
+    for key in ([review["role"]] if review.get("role") else []) + reviewer_keys(roles):
         if isinstance(roles.get(key), str) and roles[key]:
             return roles[key]
     return ""
@@ -91,11 +150,22 @@ def ensure(issue_id, workspace):
     issue = api("GET", "/api/issues/%s" % issue_id)
     if issue.get("executionPolicy"):
         return "KEEP\tissue already has an execution policy"
-    reviewer = team_reviewer(review)
+    roles = load_roles()
+    reviewer = team_reviewer(review, issue, roles)
+    assignee = issue.get("assigneeAgentId") or ""
+    if reviewer == assignee:
+        # Prefer a second, complementary reviewer when one is configured.
+        alt = ""
+        for key in reviewer_keys(roles):
+            value = roles.get(key)
+            if isinstance(value, str) and value and value != assignee:
+                alt = value
+                break
+        if not alt:
+            return "SKIP\tthe reviewer is the assignee (review issues are not reviewed again)"
+        reviewer = alt
     if not reviewer:
         return "ERR\tno reviewer: set review.agent_id or a reviewer role in the team roles file"
-    if reviewer == (issue.get("assigneeAgentId") or ""):
-        return "SKIP\tthe reviewer is the assignee (review issues are not reviewed again)"
     api("PATCH", "/api/issues/%s" % issue_id, {"executionPolicy": policy_for(reviewer)})
     return "OK\treview stage set, reviewer %s" % reviewer
 
@@ -149,16 +219,72 @@ def brief(issue_id):
         for c in recent:
             lines.append("- " + (c.get("body") or "").strip().replace("\n", "\n  ")[:1500])
         lines.append("")
+    max_rounds = max_review_rounds()
     lines += ["Pruefe die Umsetzung im Projekt (Code, Tests, Ergebnisdateien) gegen die Aufgabe. Aendere selbst nichts.",
+              "Du bist der komplementaere Reviewer (anderes Modell als der Entwickler); pruefe besonders die",
+              "Staerken deiner Rolle und ergaenze den anderen Reviewer, statt nur zu wiederholen.",
               "Beende deine Antwort mit genau diesen Zeilen:",
               "  VERDICT: PASS   (freigegeben)  oder  VERDICT: FAIL   (Nacharbeit noetig)",
-              "  REASON: <ein Satz Begruendung; bei FAIL konkret, was fehlt>"]
+              "  REASON: <ein Satz Begruendung; bei FAIL konkret, was fehlt>",
+              "",
+              "Begrenzte Runden: maximal %d Review-Runde(n) pro Issue; danach eskaliert das System an den Lead." % max_rounds]
     return "\n".join(lines)
 
 
+def fail_rounds(issue_id, roles):
+    """Count prior reviewer FAIL verdicts on the issue (bounded rework)."""
+    try:
+        comments = api("GET", "/api/issues/%s/comments" % issue_id)
+    except Exception:
+        return 0
+    if isinstance(comments, dict):
+        comments = comments.get("items") or comments.get("comments") or []
+    ids = reviewer_ids(roles)
+    count = 0
+    for c in comments:
+        body = str(c.get("body") or "").upper()
+        if "VERDICT: FAIL" not in body:
+            continue
+        author = c.get("authorAgentId") or ""
+        if author and ids and author not in ids:
+            continue
+        count += 1
+    return count
+
+
+def escalate_to_lead(issue_id, reason, roles):
+    lead = lead_agent_id(roles)
+    if not lead:
+        return False, "no lead configured"
+    company = ""
+    try:
+        company = (api("GET", "/api/issues/%s" % issue_id) or {}).get("companyId") or company_id()
+    except Exception:
+        company = company_id()
+    p = subprocess.run([CLI, "issue", "update", issue_id, "--status", "in_progress",
+                        "--assignee-agent-id", lead, "--comment", reason, "--json"],
+                       capture_output=True, text=True, timeout=60)
+    if p.returncode != 0:
+        return False, ((p.stderr or p.stdout).strip().splitlines() or ["escalation update failed"])[-1][:200]
+    if company:
+        subprocess.run([CLI, "agent", "wake", lead, "-C", company, "--source", "assignment",
+                        "--trigger", "manual", "--reason", "Review-Rundenlimit erreicht", "--json"],
+                       capture_output=True, text=True, timeout=30)
+    return True, ""
+
+
 def decide(issue_id, verdict, comment):
+    roles = load_roles()
     status = "done" if verdict == "PASS" else "in_progress"
     body = (comment or "").strip() or ("VERDICT: %s" % verdict)
+    escalate = False
+    max_rounds = max_review_rounds(roles)
+    if verdict == "FAIL":
+        prior = fail_rounds(issue_id, roles)
+        if prior + 1 >= max_rounds:
+            escalate = True
+            body += ("\n\nReview-Rundenlimit erreicht (%d Runde(n) ohne PASS): Eskalation an den Lead "
+                     "statt weiterer Rework-Schleife." % max_rounds)
     p = subprocess.run([CLI, "issue", "update", issue_id, "--status", status, "--comment", body, "--json"],
                        capture_output=True, text=True, timeout=60)
     if p.returncode != 0:
@@ -168,7 +294,14 @@ def decide(issue_id, verdict, comment):
     except Exception:
         out = {}
     state = out.get("executionState") or {}
-    return "OK\t%s\tissue %s, stage %s" % (verdict, out.get("status", "?"), state.get("status") or state.get("lastDecisionOutcome") or "-")
+    base = "OK\t%s\tissue %s, stage %s" % (verdict, out.get("status", "?"), state.get("status") or state.get("lastDecisionOutcome") or "-")
+    if escalate:
+        # Reassign to the Lead so the executor does not start another rework loop.
+        ok, err = escalate_to_lead(issue_id, "Eskalation an Lead nach %d Review-Runde(n) (VERDICT: FAIL)." % max_rounds, roles)
+        if ok:
+            return "ESCALATED\tFAIL\t" + base.split("\t", 2)[2]
+        return base + " (escalation failed: %s)" % err
+    return base
 
 
 def main(argv):

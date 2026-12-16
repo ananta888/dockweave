@@ -119,5 +119,52 @@ class ReviewStageTest(unittest.TestCase):
         self.assertEqual(calls[1][calls[1].index("--status") + 1], "in_progress")
 
 
+    def test_ensure_cross_review_map_uses_complementary_reviewer(self):
+        self.gates({"required": True})
+        with open(self.roles, "w") as fh:
+            json.dump({
+                "developer": "dev-ds", "developer-qwen": "dev-qw",
+                "reviewer": "rev-qwen", "reviewer-deepseek": "rev-ds",
+                "_reviewer": "rev-qwen",
+                "_review_map": {"dev-ds": "rev-qwen", "dev-qw": "rev-ds"},
+            }, fh)
+        rs.api = FakeAPI({"i1": {"id": "i1", "assigneeAgentId": "dev-ds"},
+                          "i2": {"id": "i2", "assigneeAgentId": "dev-qw"}})
+        self.assertTrue(rs.ensure("i1", self.ws).startswith("OK"))
+        self.assertTrue(rs.ensure("i2", self.ws).startswith("OK"))
+        self.assertEqual(rs.api.patches[0][1]["executionPolicy"]["stages"][0]["participants"][0]["agentId"], "rev-qwen")
+        self.assertEqual(rs.api.patches[1][1]["executionPolicy"]["stages"][0]["participants"][0]["agentId"], "rev-ds")
+
+    def test_decide_escalates_after_max_review_rounds(self):
+        with open(self.roles, "w") as fh:
+            json.dump({
+                "developer": EXECUTOR, "reviewer": REVIEWER, "_reviewer": REVIEWER,
+                "_lead": "lead-1", "_max_review_rounds": 2,
+            }, fh)
+        class CommentsAPI(FakeAPI):
+            def __call__(self, method, path, body=None):
+                if method == "GET" and path.endswith("/comments"):
+                    return [{"body": "VERDICT: FAIL\nREASON: tests fehlen", "authorAgentId": REVIEWER}]
+                if method == "GET" and path.startswith("/api/issues/"):
+                    return {"id": "b", "companyId": "c", "assigneeAgentId": EXECUTOR}
+                return super().__call__(method, path, body)
+        calls = []
+        def fake_run(cmd, **kw):
+            calls.append(cmd)
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps({"status": "in_progress"}), stderr="")
+        rs.api = CommentsAPI({})
+        orig = rs.subprocess.run
+        rs.subprocess.run = fake_run
+        try:
+            res = rs.decide("b", "FAIL", "nochmal fehlgeschlagen")
+        finally:
+            rs.subprocess.run = orig
+        self.assertTrue(res.startswith("ESCALATED"), res)
+        updates = [c for c in calls if c[:3] == [rs.CLI, "issue", "update"]]
+        self.assertTrue(any("--assignee-agent-id" in c and "lead-1" in c for c in updates), updates)
+        wakes = [c for c in calls if c[:3] == [rs.CLI, "agent", "wake"]]
+        self.assertTrue(any("lead-1" in c for c in wakes), wakes)
+
+
 if __name__ == "__main__":
     unittest.main()

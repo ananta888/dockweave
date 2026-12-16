@@ -272,22 +272,52 @@ if [ "$MODE" = "orchestrate" ]; then
   PROMPT=$(python3 - "$TASK" "$WORKSPACE" "$ROLES_FILE" "${DOCKWEAVE_PAPERCLIP_TEAM:-DockWeave-Engineering}" <<'EOF'
 import json, sys
 task, ws, roles_file, team = sys.argv[1:5]
-# the roles come from the team's roles file (role -> Paperclip agent id)
+# the roles come from the team's roles file (role -> Paperclip agent id);
+# meta entries starting with "_" describe coordination/review rules.
 try:
-    roles = [r for r in json.load(open(roles_file)) if isinstance(r, str) and r.strip() and not r.startswith("_")]
+    data = json.load(open(roles_file))
 except Exception:
-    roles = []
+    data = {}
+if not isinstance(data, dict):
+    data = {}
+roles = [r for r, v in data.items() if isinstance(r, str) and isinstance(v, str) and v.strip() and not r.startswith("_")]
 if not roles:
     roles = ["backend", "frontend", "reviewer", "platform"]
 listed = ", ".join(roles[:-1]) + " und " + roles[-1] if len(roles) > 1 else roles[0]
+info = data.get("_role_info") if isinstance(data.get("_role_info"), dict) else {}
+role_lines = []
+for r in roles:
+    desc = info.get(r) if isinstance(info.get(r), str) else ""
+    role_lines.append("- `%s`%s" % (r, (": " + desc) if desc else ""))
+try:
+    max_coord = int(data.get("_max_coordination_rounds", 2))
+except Exception:
+    max_coord = 2
+try:
+    max_review = int(data.get("_max_review_rounds", 2))
+except Exception:
+    max_review = 2
+dev_roles = [r for r in roles if "developer" in r or r.startswith("dev")]
+rev_roles = [r for r in roles if "reviewer" in r or r == "qa"]
 print(task + """
 
-Du bist der Lead/CEO des """ + team + """-Teams. Zerlege das Goal in konkrete Child-Issues fuer die Rollen """ + listed + """.
+Du bist der Lead/CEO des """ + team + """-Teams.
+Rollen:
+""" + "\n".join(role_lines) + """
+
 Gemeinsames Arbeitsverzeichnis: """ + ws + """
 
+Verbindliche Team-Regeln (Dual-Model, begrenzte Runden):
+- Zerlege das Goal in kleine, klar abgegrenzte Child-Issues (title, description, role, depends_on).
+- Zwei Entwickler arbeiten PARALLEL: verteile unabhaengige Tickets auf """ + (", ".join(dev_roles) or "die Entwicklerrollen") + """. Setze depends_on nur fuer echte Abhaengigkeiten; unabhaengige Tickets ohne depends_on, damit beide Entwickler gleichzeitig arbeiten. Vermeide parallele Schreibzugriffe auf dieselben Dateien/Module und nenne im Ticket den Dateibereich und Pruefweg.
+- Cross-Review: Jedes Entwickler-Ticket wird vom Reviewer des anderen Modells geprueft (DeepSeek-Entwickler -> lokaler Qwen-Reviewer; lokaler Qwen-Entwickler -> DeepSeek-Reviewer). Reviewer-Rollen """ + (", ".join(rev_roles) or "reviewer") + """ nur fuer Review-Aufgaben vergeben oder die automatische Review-Stufe nutzen.
+- Absprache ist auf maximal """ + str(max_coord) + """ Abstimmungsrunden zwischen Lead und Entwicklern begrenzt; danach entscheidest du oder eskalierst an den Menschen.
+- Review/Rework ist auf maximal """ + str(max_review) + """ Runden pro Issue begrenzt; danach uebernimmst du als Lead oder eskalierst an den Menschen. Keine endlosen Kommentar-Schleifen.
+- Aufgaben kommen als Paperclip-Issues; Entwickler duerfen nur im zugewiesenen Dateibereich schreiben, Tests nicht aufweichen, keine Pushes/Merges/Loeschungen.
+
 Antworte NUR mit einem JSON-Objekt in einem ```json-Block:
-""" + '{"tasks":[{"title":"...","description":"...","role":' + json.dumps(roles[0]) + ',"depends_on":[]}]}' + """
-Jede Aufgabe braucht title, description und role. Keine Prosa ausserhalb des JSON-Blocks.
+""" + '{"tasks":[{"title":"...","description":"...","role":' + json.dumps(roles[1] if len(roles) > 1 else roles[0]) + ',"depends_on":[]}]}' + """
+Jede Aufgabe braucht title, description und role (role muss einer der Rollen-Schluessel oben sein). Keine Prosa ausserhalb des JSON-Blocks.
 """)
 EOF
 )
@@ -316,22 +346,50 @@ Antwort. Beende deine Antwort mit genau einer Statuszeile:
   STATUS: BLOCKED     - du brauchst eine Entscheidung oder fehlende Rechte
   STATUS: IN_PROGRESS - Teilarbeit erledigt, Rest offen
 Ohne diese Zeile gilt die Aufgabe als IN_PROGRESS."
-  REVIEWER_ID=$(python3 -c 'import json,sys
+  IS_REVIEWER=$(python3 - "$ROLES_FILE" "${PAPERCLIP_AGENT_ID:-}" <<'PY'
+import json, sys
+roles = {}
 try:
-    print(json.load(open(sys.argv[1])).get("reviewer") or "")
+    data = json.load(open(sys.argv[1]))
+    if isinstance(data, dict):
+        roles = data
 except Exception:
-    print("")' "$ROLES_FILE" 2>/dev/null)
-  if [ -n "${PAPERCLIP_AGENT_ID:-}" ] && [ "$PAPERCLIP_AGENT_ID" = "$REVIEWER_ID" ]; then
+    roles = {}
+me = sys.argv[2]
+ids = []
+for key, value in roles.items():
+    if not isinstance(key, str) or not isinstance(value, str) or not value:
+        continue
+    if key in ("_reviewer", "reviewer", "qa") or key.startswith("reviewer"):
+        ids.append(value)
+print("yes" if me and me in set(ids) else "")
+PY
+)
+  if [ "${IS_REVIEWER:-}" = "yes" ]; then
+    MAX_REVIEW_ROUNDS=$(python3 - "$ROLES_FILE" <<'PY'
+import json, os, sys
+try:
+    data = json.load(open(sys.argv[1]))
+    n = int(data.get("_max_review_rounds", 2)) if isinstance(data, dict) else 2
+except Exception:
+    n = 2
+print(os.environ.get("DOCKWEAVE_MAX_REVIEW_ROUNDS") or max(1, n))
+PY
+)
     PROMPT="$PROMPT
 
-Review-Vertrag: Pruefe die Arbeit der anderen Rollen. Lies deren Berichte aus dem
+Review-Vertrag: Du bist ein komplementaerer Reviewer (anderes Modell als der Entwickler).
+Pruefe die Arbeit der anderen Rollen. Lies deren Berichte aus dem
 Issue-Text, den Dateien im Projekt (z. B. artifacts/, results/, docs/) oder
 Paperclip-Kommentaren - wenn keine Berichte vorliegen, ist das ein FAIL mit klarer Begruendung.
+Ergaenze den anderen Reviewer um deine Staerken (lokales Qwen: gruendlich, Tests/Gates/Langtext/Edge-Cases;
+DeepSeek: schnell, Architektur/Vertraege/Konsistenz) statt nur zu wiederholen.
+Begrenzte Runden: maximal ${MAX_REVIEW_ROUNDS} Review-Runden pro Issue; danach eskaliert das System an den Lead.
 Beende deine Antwort zusaetzlich mit:
   VERDICT: PASS   - freigegeben
   VERDICT: FAIL   - nicht freigegeben
   REASON: <ein Satz Begruendung>
-Bei FAIL wird automatisch ein Rework-Issue beim Autor angelegt."
+Bei FAIL wird automatisch ein Rework-Issue beim Autor angelegt (begrenzt auf ${MAX_REVIEW_ROUNDS} Runden)."
   fi
 fi
 

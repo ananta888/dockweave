@@ -39,11 +39,48 @@ def issue_json(issue_id):
         return {}
 
 
+def load_roles():
+    path = os.environ.get("DOCKWEAVE_PAPERCLIP_ROLES") or os.path.expanduser("~/.config/dockweave/paperclip-roles.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def max_rounds(roles):
+    raw = os.environ.get("DOCKWEAVE_MAX_REVIEW_ROUNDS", "").strip()
+    if raw:
+        try:
+            return max(1, int(raw))
+        except ValueError:
+            pass
+    try:
+        return max(1, int(roles.get("_max_review_rounds", 2)))
+    except (TypeError, ValueError):
+        return 2
+
+
+def list_issues(company):
+    p = cli(["issue", "list", "-C", company, "--json"])
+    if p.returncode != 0:
+        return []
+    try:
+        items = json.loads(p.stdout)
+    except Exception:
+        return []
+    if isinstance(items, dict):
+        items = items.get("issues") or items.get("data") or []
+    return items
+
+
 def rework(issue_id, reason):
-    """Create a rework issue for the author of the first dependency."""
+    """Create a rework issue for the author of the first dependency, bounded by max rounds."""
     review = issue_json(issue_id)
     parent = review.get("parentId")
     company = review.get("companyId")
+    roles = load_roles()
     deps = []
     m = re.search(r"DEPENDS_ON:\s*([A-Za-z0-9_,-]+)", review.get("description") or "")
     if m:
@@ -56,10 +93,42 @@ def rework(issue_id, reason):
             break
     if not (company and assignee):
         return {"ok": False, "error": "no parent/assignee for rework"}
+    limit = max_rounds(roles)
+    title = "Rework: " + (review.get("title") or issue_id)
+    siblings = list_issues(company)
+    # Count existing rework/review-round issues in this branch of the ticket tree.
+    prior = 0
+    for item in siblings:
+        it_title = (item.get("title") or "")
+        if item.get("parentId") == parent and it_title.startswith("Rework: "):
+            prior += 1
+    if prior >= limit:
+        lead = roles.get("_lead") or roles.get("lead") if isinstance(roles, dict) else ""
+        if not isinstance(lead, str) or not lead:
+            return {"ok": False, "error": "review round limit reached and no lead configured"}
+        args = ["issue", "create", "-C", company,
+                "--title", "Eskalation Review-Rundenlimit: " + (review.get("title") or issue_id),
+                "--description", "Maximal %d Review-/Rework-Runde(n) erreicht; Eskalation an den Lead.\n\n%s" % (limit, reason.strip()),
+                "--assignee-agent-id", lead, "--json"]
+        if parent:
+            args += ["--parent-id", parent]
+        if review.get("goalId"):
+            args += ["--goal-id", review["goalId"]]
+        if review.get("projectId"):
+            args += ["--project-id", review["projectId"]]
+        p = cli(args)
+        if p.returncode != 0:
+            return {"ok": False, "error": (p.stderr or p.stdout).strip()[:200]}
+        try:
+            data = json.loads(p.stdout)
+        except Exception:
+            data = {}
+        cli(["agent", "wake", lead, "-C", company, "--source", "assignment",
+             "--trigger", "manual", "--reason", "Review-Rundenlimit erreicht", "--json"])
+        return {"ok": True, "escalated": True, "issue": data.get("identifier") or data.get("id"), "assignee": lead}
     args = ["issue", "create", "-C", company,
-            "--title", "Rework: " + (review.get("title") or issue_id),
-            "--description", "Review-Ergebnis:\n\n" + reason.strip() +
-            "\n\nBitte nachbessern und erneut STATUS: DONE melden.",
+            "--title", title,
+            "--description", "Review-Ergebnis (Runde %d/%d):\n\n%s\n\nBitte nachbessern und erneut STATUS: DONE melden." % (prior + 1, limit, reason.strip()),
             "--assignee-agent-id", assignee, "--json"]
     if parent:
         args += ["--parent-id", parent]

@@ -1,5 +1,6 @@
 """RF-030: which protection steps run in each wrapper mode (see the mode
 matrix in docs/paperclip-delegation.md). No real Paperclip or Docker calls."""
+import json
 import os
 import subprocess
 import unittest
@@ -85,6 +86,46 @@ class WrapperModeTest(unittest.TestCase):
         p = self.run_wrapper("beta", "orchestrate")
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(self.endpoint_calls(), [])
+
+    def test_orchestrate_prompt_lists_dual_roles_and_round_limits(self):
+        roles = os.path.join(self.f.dir, "roles.json")
+        with open(roles, "w") as fh:
+            json.dump({
+                "developer": "dev-ds", "developer-qwen": "dev-qw",
+                "reviewer": "rev-qwen", "reviewer-deepseek": "rev-ds",
+                "_max_coordination_rounds": 2, "_max_review_rounds": 2,
+                "_role_info": {"developer": "DeepSeek", "developer-qwen": "Qwen lokal"},
+            }, fh)
+        env = self.f.env(DOCKWEAVE_DEFAULT_TASK="Bitte X", DOCKWEAVE_PAPERCLIP_HELPER_DIR=DIR,
+                         DOCKWEAVE_PAPERCLIP_ENV=os.path.join(self.f.dir, "none.env"),
+                         DOCKWEAVE_HOST_WORKSPACE=self.ws, DOCKWEAVE_PAPERCLIP_ROLES=roles)
+        p = subprocess.run(["sh", os.path.join(DIR, "dockweave-run.sh"), "beta", "orchestrate"],
+                           capture_output=True, text=True, env=env, timeout=120)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        call = "\n".join(self.endpoint_calls())
+        self.assertIn("developer-qwen", call)
+        self.assertIn("PARALLEL", call)
+        self.assertIn("maximal 2", call)
+        self.assertIn("Cross-Review", call)
+
+    def test_second_reviewer_gets_review_contract(self):
+        roles = os.path.join(self.f.dir, "roles.json")
+        with open(roles, "w") as fh:
+            json.dump({
+                "developer": "dev-ds", "developer-qwen": "dev-qw",
+                "reviewer": "rev-qwen", "reviewer-deepseek": "rev-ds",
+                "_max_review_rounds": 2,
+            }, fh)
+        env = self.f.env(DOCKWEAVE_DEFAULT_TASK="Review bitte", DOCKWEAVE_PAPERCLIP_HELPER_DIR=DIR,
+                         DOCKWEAVE_PAPERCLIP_ENV=os.path.join(self.f.dir, "none.env"),
+                         DOCKWEAVE_HOST_WORKSPACE=self.ws, DOCKWEAVE_PAPERCLIP_ROLES=roles,
+                         PAPERCLIP_AGENT_ID="rev-ds")
+        p = subprocess.run(["sh", os.path.join(DIR, "dockweave-run.sh"), "beta"],
+                           capture_output=True, text=True, env=env, timeout=120)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        call = "\n".join(self.endpoint_calls())
+        self.assertIn("komplementaerer Reviewer", call)
+        self.assertIn("maximal 2 Review-Runden", call)
 
     def test_legacy_target_is_unprotected_and_says_so(self):
         p = self.run_wrapper("dockweave-ag123", "opencode", "/memory/.local/bin/opencode")
