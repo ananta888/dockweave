@@ -25,8 +25,10 @@ type Client struct {
 	base string // optional http base URL (tests, proxies)
 }
 
-// New creates a client for the daemon socket at socketPath.
+// New creates a client for the daemon socket at socketPath. A "unix://"
+// prefix (per-agent RAG bridge URL) is accepted and stripped.
 func New(socketPath string) *Client {
+	socketPath = strings.TrimPrefix(socketPath, "unix://")
 	hc := &http.Client{
 		// The gate run is long-running (up to its own timeout, default 15 min),
 		// so the HTTP client must not cap it at a shorter deadline.

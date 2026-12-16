@@ -271,11 +271,62 @@ func writeGeneric(memDir string, mcps []*model.AgentMCP, skills []*model.AgentSk
 		}
 	}
 	manifest := map[string]any{"mcpServers": servers, "skills": skills}
+	if _, ok := servers["dockweave"]; ok {
+		manifest["rag"] = map[string]any{
+			"enabled":        true,
+			"endpoint_env":   "DOCKWEAVE_RAG_URL",
+			"permission":     "read-only bridge, identity pinned by daemon socket",
+			"tools":          []string{"rag_status", "rag_collections", "rag_search", "rag_context"},
+			"untrusted_data": true,
+		}
+	}
 	b, _ := json.MarshalIndent(manifest, "", "  ")
 	if err := os.MkdirAll(filepath.Join(memDir, ".dockweave"), 0o755); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(memDir, ".dockweave", "config.json"), append(b, '\n'), 0o644)
+}
+
+const mcpManifestFile = "mcp-managed.json"
+
+// mergeManagedMCP preserves user-created MCP entries once DockWeave has
+// written a manifest, while still cleaning up entries it managed earlier.
+func mergeManagedMCP(memDir string, existing, managed map[string]any) map[string]any {
+	manifestPath := filepath.Join(memDir, ".dockweave", mcpManifestFile)
+	var prev []string
+	prevSet := map[string]bool{}
+	if b, err := os.ReadFile(manifestPath); err == nil {
+		_ = json.Unmarshal(b, &prev)
+		for _, n := range prev {
+			prevSet[n] = true
+		}
+		out := map[string]any{}
+		// Only keep entries that were not managed by a previous DockWeave run.
+		for k, v := range existing {
+			if !prevSet[k] {
+				out[k] = v
+			}
+		}
+		for k, v := range managed {
+			out[k] = v
+		}
+		saveManagedMCP(memDir, managed)
+		return out
+	}
+	// First managed write (legacy behavior: replace the managed section).
+	saveManagedMCP(memDir, managed)
+	return managed
+}
+
+func saveManagedMCP(memDir string, managed map[string]any) {
+	names := make([]string, 0, len(managed))
+	for k := range managed {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	b, _ := json.Marshal(names)
+	_ = os.MkdirAll(filepath.Join(memDir, ".dockweave"), 0o755)
+	_ = os.WriteFile(filepath.Join(memDir, ".dockweave", mcpManifestFile), b, 0o644)
 }
 
 func writeOpenCode(memDir string, mcps []*model.AgentMCP) error {
@@ -296,7 +347,11 @@ func writeOpenCode(memDir string, mcps []*model.AgentMCP) error {
 			mcp[m.Name] = map[string]any{"type": "remote", "url": m.URL, "enabled": true}
 		}
 	}
-	cfg["mcp"] = mcp
+	existing, _ := cfg["mcp"].(map[string]any)
+	if existing == nil {
+		existing = map[string]any{}
+	}
+	cfg["mcp"] = mergeManagedMCP(memDir, existing, mcp)
 	return writeJSONMap(path, cfg)
 }
 
@@ -320,7 +375,11 @@ func writeClaude(memDir string, mcps []*model.AgentMCP) error {
 			servers[m.Name] = map[string]any{"type": "http", "url": m.URL}
 		}
 	}
-	cfg["mcpServers"] = servers
+	existing, _ := cfg["mcpServers"].(map[string]any)
+	if existing == nil {
+		existing = map[string]any{}
+	}
+	cfg["mcpServers"] = mergeManagedMCP(memDir, existing, servers)
 	return writeJSONMap(path, cfg)
 }
 

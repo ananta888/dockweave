@@ -609,11 +609,29 @@ indexes/caches can retain personal or confidential data.
    stay loopback/private unless the operator explicitly configures otherwise.
 
 **Residual risk:** Prompt injection from retrieved documents is a model-level
-risk; context labelling and tool isolation are defence in depth. File-based
-secret references are an interim measure until credential-vault/broker
-integration is completed. Retention/encryption-at-rest/OCR/PII redaction and
-full Qdrant operational hardening are tracked in
-`todo/todo.rag-integration-2026-12-16.json`.
+risk; context labelling and tool isolation are defence in depth. Secret
+references are validated 0600 files (owner-only); a credential vault/broker can
+front those references without changing the daemon contract.
+
+**Final review addendum (2026-12-16):** Per-agent unix bridges (`internal/rag/
+bridge.go`) are read-only, identity-pinned and mounted/forwarded per agent;
+Docker mounts only the bridge directory (never the daemon socket) and local
+init forwards via a root helper in the agent netns, failing closed on errors.
+The embedded store is encrypted at rest (AES-256-GCM) with a 0600 key file,
+fingerprint check and transactional key rotation; unencrypted operation requires
+the explicit `RAG_ALLOW_UNENCRYPTED=true` opt-in and is visible in status.
+Remote embeddings/Qdrant/reranker endpoints require HTTPS+TLS verification
+unless loopback or explicitly allowed for tests; URLs/keys/errors are redacted.
+PII/secret detection supports `off|redact|block` (fail-closed on blocked
+documents), retention supports dry-run + verified purge + audit events,
+subject reports are metadata-only, destructive APIs/CLI require confirmation,
+and rate/query/job/file/chunk limits are enforced. Security tests cover
+encryption/rotation, secret file permissions, ACL/monitor denial, bridge
+isolation, prompt-injection envelope, PII redaction, retention and Qdrant
+retry/fail-closed behavior; `go test ./...`, `go test -race ./...`,
+`make openapi-check` and `make test-rag-eval` are green. Remaining accepted
+risks are model-level prompt injection and operator-supplied reranker/OCR
+external dependencies (documented) — no open critical/high findings.
 
 ## SD-026 — Local process backend is opt-in and weaker than containers (2026-12-09)
 

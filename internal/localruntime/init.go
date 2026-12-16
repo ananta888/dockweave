@@ -40,6 +40,23 @@ func RunInit(spec InitSpec) (int, error) {
 			}
 		}()
 	}
+	var ragFwd *exec.Cmd
+	if spec.RAGBridgeSocket != "" {
+		if spec.RAGBridgeListen == "" {
+			return 0, errors.New("init spec: rag_bridge_listen is required with rag_bridge_socket")
+		}
+		var err error
+		ragFwd, err = startForwarderChild(spec.RAGBridgeListen, spec.RAGBridgeSocket)
+		if err != nil {
+			return 0, err
+		}
+		defer func() {
+			if ragFwd.Process != nil {
+				_ = ragFwd.Process.Kill()
+				_, _ = ragFwd.Process.Wait()
+			}
+		}()
+	}
 	prefix, err := setupRootfs(spec)
 	if err != nil {
 		return 0, err

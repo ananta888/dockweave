@@ -3,12 +3,16 @@ package rag
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math/rand"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -16,31 +20,92 @@ import (
 // Embedder calls an OpenAI-compatible /embeddings endpoint. It is optional:
 // without an endpoint embedded BM25 remains available.
 type Embedder struct {
-	URL     string
-	Model   string
-	APIKey  string
-	Client  *http.Client
-	Retries int
+	URL               string
+	Model             string
+	APIKey            string
+	Client            *http.Client
+	Retries           int
+	BatchSize         int
+	RetryBase         time.Duration
+	AllowInsecureHTTP bool
+	TLSClient         *http.Client
+}
+
+// EmbedderOptions holds optional network/batch settings.
+type EmbedderOptions struct {
+	KeyFile           string
+	AllowInsecureHTTP bool
+	TLSCAFile         string
+	Timeout           time.Duration
+	Retries           int
+	BatchSize         int
 }
 
 func NewEmbedder(url, model, keyFile string) (*Embedder, error) {
-	url = strings.TrimRight(strings.TrimSpace(url), "/")
+	return NewEmbedderWithOptions(url, model, EmbedderOptions{KeyFile: keyFile})
+}
+
+// NewEmbedderWithOptions validates the endpoint URL/TLS and builds an
+// embedder. Without URL+model it returns (nil, nil) so embedded BM25 works.
+func NewEmbedderWithOptions(rawURL, model string, opts EmbedderOptions) (*Embedder, error) {
+	rawURL = strings.TrimRight(strings.TrimSpace(rawURL), "/")
 	model = strings.TrimSpace(model)
-	if url == "" && model == "" {
+	if rawURL == "" && model == "" {
 		return nil, nil
 	}
-	if url == "" || model == "" {
+	if rawURL == "" || model == "" {
 		return nil, errors.New("RAG embeddings require both URL and model")
 	}
+	if err := ValidateEndpointURL(rawURL, opts.AllowInsecureHTTP); err != nil {
+		return nil, fmt.Errorf("rag embeddings: %w", err)
+	}
 	key := ""
-	if keyFile != "" {
-		b, err := os.ReadFile(keyFile)
+	if opts.KeyFile != "" {
+		var err error
+		key, err = ReadSecretFile(opts.KeyFile)
 		if err != nil {
 			return nil, fmt.Errorf("read embeddings key file: %w", err)
 		}
-		key = strings.TrimSpace(string(b))
 	}
-	return &Embedder{URL: url, Model: model, APIKey: key, Client: &http.Client{Timeout: 90 * time.Second}, Retries: 2}, nil
+	timeout := opts.Timeout
+	if timeout <= 0 {
+		timeout = 90 * time.Second
+	}
+	hc, err := NewHTTPClient(timeout, opts.TLSCAFile, opts.AllowInsecureHTTP)
+	if err != nil {
+		return nil, fmt.Errorf("rag embeddings: %w", err)
+	}
+	retries := opts.Retries
+	if retries < 0 {
+		retries = 0
+	}
+	if optionsRetriesZero(opts) {
+		retries = 2
+	}
+	batch := opts.BatchSize
+	if batch <= 0 {
+		batch = 32
+	}
+	if batch > 2048 {
+		batch = 2048
+	}
+	return &Embedder{
+		URL: rawURL, Model: model, APIKey: key, Client: hc, TLSClient: hc,
+		Retries: retries, BatchSize: batch, RetryBase: 250 * time.Millisecond,
+		AllowInsecureHTTP: opts.AllowInsecureHTTP,
+	}, nil
+}
+
+func optionsRetriesZero(opts EmbedderOptions) bool { return opts.Retries == 0 }
+
+// CacheKey identifies the embedding provider/model/dimension namespace used
+// by the persistent embedding cache.
+func (e *Embedder) CacheKey() string {
+	if e == nil {
+		return ""
+	}
+	h := sha256.Sum256([]byte(e.URL))
+	return e.Model + "@" + hex.EncodeToString(h[:6])
 }
 
 type embedResponse struct {
@@ -59,7 +124,10 @@ func (e *Embedder) EmbedBatch(ctx context.Context, texts []string) ([][]float64,
 	if len(texts) == 0 {
 		return nil, nil
 	}
-	const batchSize = 32
+	batchSize := e.BatchSize
+	if batchSize <= 0 {
+		batchSize = 32
+	}
 	var out [][]float64
 	for start := 0; start < len(texts); start += batchSize {
 		end := start + batchSize
@@ -86,15 +154,20 @@ func (e *Embedder) embedOnce(ctx context.Context, batch []string) ([][]float64, 
 	var lastErr error
 	for attempt := 0; attempt <= e.Retries; attempt++ {
 		if attempt > 0 {
+			delay := e.RetryBase * time.Duration(attempt*attempt)
+			if delay <= 0 {
+				delay = 300 * time.Millisecond
+			}
+			jitter := time.Duration(rand.Int63n(int64(delay/2 + 1)))
 			select {
 			case <-ctx.Done():
 				return nil, ctx.Err()
-			case <-time.After(time.Duration(attempt*attempt) * 300 * time.Millisecond):
+			case <-time.After(delay + jitter):
 			}
 		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(data))
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("embeddings request: %s", redactSecret(err.Error(), e.APIKey))
 		}
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("User-Agent", "dockweave-rag/1.0")
@@ -103,7 +176,7 @@ func (e *Embedder) embedOnce(ctx context.Context, batch []string) ([][]float64, 
 		}
 		resp, err := e.Client.Do(req)
 		if err != nil {
-			lastErr = fmt.Errorf("embeddings request: %w", err)
+			lastErr = fmt.Errorf("embeddings request: %s", redactSecret(err.Error(), e.APIKey))
 			continue
 		}
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
@@ -113,8 +186,19 @@ func (e *Embedder) embedOnce(ctx context.Context, batch []string) ([][]float64, 
 			if len(msg) > 240 {
 				msg = msg[:240]
 			}
-			lastErr = fmt.Errorf("embeddings endpoint HTTP %d: %s", resp.StatusCode, msg)
-			if resp.StatusCode == 429 || resp.StatusCode >= 500 {
+			lastErr = fmt.Errorf("embeddings endpoint HTTP %d: %s", resp.StatusCode, redactSecret(msg, e.APIKey))
+			if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
+				if ra := resp.Header.Get("Retry-After"); ra != "" {
+					if sec, err := strconv.Atoi(ra); err == nil && sec > 0 && sec <= 30 {
+						select {
+						case <-ctx.Done():
+							return nil, ctx.Err()
+						case <-time.After(time.Duration(sec) * time.Second):
+						}
+					}
+				} else {
+					continue
+				}
 				continue
 			}
 			return nil, lastErr
@@ -147,5 +231,11 @@ func (e *Embedder) embedOnce(ctx context.Context, batch []string) ([][]float64, 
 		}
 		return out, nil
 	}
+	if lastErr == nil {
+		lastErr = errors.New("embeddings request failed")
+	}
 	return nil, lastErr
 }
+
+// Ensure os import remains used if future key reading is moved here.
+var _ = os.ErrNotExist

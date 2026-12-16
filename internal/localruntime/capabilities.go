@@ -93,7 +93,7 @@ func Detect() Capabilities {
 // Ready reports whether the requested isolation level can be provided.
 func (c Capabilities) Ready(isolation string) error {
 	if c.LandlockABI == 0 {
-		return fmt.Errorf("Landlock is unavailable (kernel %s)", c.Kernel)
+		return fmt.Errorf("landlock is unavailable (kernel %s)", c.Kernel)
 	}
 	if !c.Seccomp {
 		return fmt.Errorf("seccomp is unavailable")

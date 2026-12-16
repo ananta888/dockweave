@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"math/rand"
 	"net/http"
 	"strings"
 	"time"
@@ -19,53 +21,136 @@ type QdrantClient struct {
 	Collection string
 	APIKey     string
 	Client     *http.Client
+	Retries    int
+	RetryBase  time.Duration
+}
+
+// QdrantOptions configures endpoint validation, TLS and retry behavior.
+type QdrantOptions struct {
+	AllowInsecureHTTP bool
+	TLSCAFile         string
+	Timeout           time.Duration
+	Retries           int
+}
+
+// QdrantError classifies Qdrant failures while staying fail-closed.
+type QdrantError struct {
+	Status  int
+	Message string
+}
+
+func (e *QdrantError) Error() string { return fmt.Sprintf("qdrant HTTP %d: %s", e.Status, e.Message) }
+
+func IsQdrantNotFound(err error) bool {
+	var qe *QdrantError
+	return errors.As(err, &qe) && qe.Status == http.StatusNotFound
 }
 
 func NewQdrantClient(url, collection, apiKey string) (*QdrantClient, error) {
-	url = strings.TrimRight(strings.TrimSpace(url), "/")
-	if url == "" {
+	return NewQdrantClientWithOptions(url, collection, apiKey, QdrantOptions{})
+}
+
+func NewQdrantClientWithOptions(rawURL, collection, apiKey string, opts QdrantOptions) (*QdrantClient, error) {
+	rawURL = strings.TrimRight(strings.TrimSpace(rawURL), "/")
+	if rawURL == "" {
 		return nil, nil
+	}
+	if err := ValidateEndpointURL(rawURL, opts.AllowInsecureHTTP); err != nil {
+		return nil, fmt.Errorf("rag qdrant: %w", err)
 	}
 	if collection == "" {
 		collection = "dockweave_rag"
 	}
-	return &QdrantClient{URL: url, Collection: collection, APIKey: apiKey, Client: &http.Client{Timeout: 60 * time.Second}}, nil
+	timeout := opts.Timeout
+	if timeout <= 0 {
+		timeout = 60 * time.Second
+	}
+	hc, err := NewHTTPClient(timeout, opts.TLSCAFile, opts.AllowInsecureHTTP)
+	if err != nil {
+		return nil, fmt.Errorf("rag qdrant: %w", err)
+	}
+	retries := opts.Retries
+	if retries <= 0 {
+		retries = 2
+	}
+	return &QdrantClient{URL: rawURL, Collection: collection, APIKey: apiKey, Client: hc, Retries: retries, RetryBase: 250 * time.Millisecond}, nil
+}
+
+// ForCollection returns a shallow copy that targets a specific physical
+// Qdrant collection (used for per-RAG-collection/blue-green collections).
+func (q *QdrantClient) ForCollection(name string) *QdrantClient {
+	if q == nil {
+		return nil
+	}
+	cp := *q
+	if name != "" {
+		cp.Collection = name
+	}
+	return &cp
 }
 
 func (q *QdrantClient) do(ctx context.Context, method, path string, body any) (int, map[string]any, error) {
-	var rdr io.Reader
+	var rawBody []byte
 	if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
 			return 0, nil, err
 		}
-		rdr = bytes.NewReader(b)
+		rawBody = b
 	}
-	req, err := http.NewRequestWithContext(ctx, method, q.URL+path, rdr)
-	if err != nil {
-		return 0, nil, err
+	var lastErr error
+	for attempt := 0; attempt <= q.Retries; attempt++ {
+		if attempt > 0 {
+			delay := q.RetryBase * time.Duration(attempt*attempt)
+			if delay <= 0 {
+				delay = 250 * time.Millisecond
+			}
+			jitter := time.Duration(rand.Int63n(int64(delay/2 + 1)))
+			select {
+			case <-ctx.Done():
+				return 0, nil, ctx.Err()
+			case <-time.After(delay + jitter):
+			}
+		}
+		var rdr io.Reader
+		if rawBody != nil {
+			rdr = bytes.NewReader(rawBody)
+		}
+		req, err := http.NewRequestWithContext(ctx, method, q.URL+path, rdr)
+		if err != nil {
+			return 0, nil, err
+		}
+		if body != nil {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		if q.APIKey != "" {
+			req.Header.Set("api-key", q.APIKey)
+		}
+		req.Header.Set("User-Agent", "dockweave-rag/1.0")
+		resp, err := q.Client.Do(req)
+		if err != nil {
+			lastErr = fmt.Errorf("qdrant request: %s", redactSecret(err.Error(), q.APIKey))
+			continue
+		}
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
+		resp.Body.Close()
+		var out map[string]any
+		if len(raw) > 0 {
+			_ = json.Unmarshal(raw, &out)
+		}
+		if resp.StatusCode >= 300 {
+			lastErr = &QdrantError{Status: resp.StatusCode, Message: redactSecret(truncate(string(raw), 240), q.APIKey)}
+			if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
+				continue
+			}
+			return resp.StatusCode, out, lastErr
+		}
+		return resp.StatusCode, out, nil
 	}
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+	if lastErr == nil {
+		lastErr = errors.New("qdrant request failed")
 	}
-	if q.APIKey != "" {
-		req.Header.Set("api-key", q.APIKey)
-	}
-	req.Header.Set("User-Agent", "dockweave-rag/1.0")
-	resp, err := q.Client.Do(req)
-	if err != nil {
-		return 0, nil, fmt.Errorf("qdrant request: %w", err)
-	}
-	defer resp.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
-	var out map[string]any
-	if len(raw) > 0 {
-		_ = json.Unmarshal(raw, &out)
-	}
-	if resp.StatusCode >= 300 {
-		return resp.StatusCode, out, fmt.Errorf("qdrant HTTP %d: %s", resp.StatusCode, truncate(string(raw), 240))
-	}
-	return resp.StatusCode, out, nil
+	return 0, nil, lastErr
 }
 
 func truncate(s string, n int) string {
@@ -76,7 +161,8 @@ func truncate(s string, n int) string {
 	return s
 }
 
-// EnsureCollection creates the collection if missing and validates dimension.
+// EnsureCollection creates the collection if missing, validates dimension and
+// creates payload indexes for filterable fields.
 func (q *QdrantClient) EnsureCollection(ctx context.Context, dim int, recreate bool) error {
 	if dim <= 0 {
 		return fmt.Errorf("qdrant requires positive embedding dimension")
@@ -87,11 +173,11 @@ func (q *QdrantClient) EnsureCollection(ctx context.Context, dim int, recreate b
 	st, data, err := q.do(ctx, http.MethodGet, "/collections/"+q.Collection, nil)
 	if err == nil && st == 200 {
 		if size := qdrantVectorSize(data); size > 0 && size != dim {
-			return fmt.Errorf("qdrant collection %q has vector size %d, want %d (use recreate)", q.Collection, size, dim)
+			return fmt.Errorf("qdrant collection %q has vector size %d, want %d (create a reindex collection)", q.Collection, size, dim)
 		}
-		return nil
+		return q.EnsurePayloadIndexes(ctx)
 	}
-	if err != nil && st != 404 {
+	if err != nil && !IsQdrantNotFound(err) {
 		return err
 	}
 	_, _, err = q.do(ctx, http.MethodPut, "/collections/"+q.Collection, map[string]any{
@@ -99,6 +185,26 @@ func (q *QdrantClient) EnsureCollection(ctx context.Context, dim int, recreate b
 	})
 	if err != nil {
 		return err
+	}
+	return q.EnsurePayloadIndexes(ctx)
+}
+
+// EnsurePayloadIndexes creates keyword indexes for collection/source/path/kind
+// filters; existing indexes are accepted idempotently.
+func (q *QdrantClient) EnsurePayloadIndexes(ctx context.Context) error {
+	for _, field := range []string{"collection_id", "source_id", "path", "kind", "trust"} {
+		st, _, err := q.do(ctx, http.MethodPut, "/collections/"+q.Collection+"/index?wait=true", map[string]any{
+			"field_name": field, "field_schema": "keyword",
+		})
+		if err != nil {
+			if st == http.StatusConflict {
+				continue
+			}
+			if strings.Contains(strings.ToLower(err.Error()), "already exists") {
+				continue
+			}
+			return err
+		}
 	}
 	return nil
 }
@@ -112,6 +218,56 @@ func qdrantVectorSize(data map[string]any) int {
 		return int(f)
 	}
 	return 0
+}
+
+func (q *QdrantClient) CollectionExists(ctx context.Context) (bool, error) {
+	st, _, err := q.do(ctx, http.MethodGet, "/collections/"+q.Collection, nil)
+	if IsQdrantNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return st == 200, nil
+}
+
+func (q *QdrantClient) DeleteCollection(ctx context.Context) error {
+	err := q.doDelete(ctx, "/collections/"+q.Collection)
+	if IsQdrantNotFound(err) {
+		return nil
+	}
+	return err
+}
+
+func (q *QdrantClient) doDelete(ctx context.Context, path string) error {
+	_, _, err := q.do(ctx, http.MethodDelete, path, nil)
+	return err
+}
+
+// SwitchAlias atomically points a Qdrant alias at target (blue-green switch).
+func (q *QdrantClient) SwitchAlias(ctx context.Context, alias, target string) error {
+	if alias == "" || target == "" {
+		return errors.New("qdrant alias and target are required")
+	}
+	actions := []map[string]any{
+		{"delete_alias": map[string]any{"alias_name": alias}},
+		{"create_alias": map[string]any{"collection_name": target, "alias_name": alias}},
+	}
+	_, _, err := q.do(ctx, http.MethodPost, "/collections/aliases", map[string]any{"actions": actions})
+	if err != nil {
+		// Retry with create-only if delete_alias failed on missing alias.
+		_, _, cerr := q.do(ctx, http.MethodPost, "/collections/aliases", map[string]any{
+			"actions": []map[string]any{{"create_alias": map[string]any{"collection_name": target, "alias_name": alias}}},
+		})
+		if cerr == nil {
+			return nil
+		}
+		if IsQdrantNotFound(err) {
+			return cerr
+		}
+		return err
+	}
+	return nil
 }
 
 type qdrantPoint struct {
@@ -129,8 +285,8 @@ func (q *QdrantClient) Upsert(ctx context.Context, chunks []*model.RAGChunk) err
 			Payload: map[string]any{
 				"chunk_id": c.ID, "collection_id": c.CollectionID, "document_id": c.DocumentID,
 				"source_id": c.SourceID, "path": c.Path, "start_line": c.StartLine,
-				"end_line": c.EndLine, "page": c.Page, "heading": c.Heading, "kind": c.Kind,
-				"text": c.Text,
+				"end_line": c.EndLine, "page": c.Page, "heading": c.Heading,
+				"section": c.Section, "kind": c.Kind, "trust": c.Trust, "text": c.Text,
 			},
 		})
 	}
@@ -157,15 +313,23 @@ func (q *QdrantClient) DeleteByPayload(ctx context.Context, must map[string]any)
 }
 
 func (q *QdrantClient) Search(ctx context.Context, vector []float64, collectionID string, limit int) ([]model.RAGSearchResult, error) {
+	return q.SearchFiltered(ctx, vector, collectionID, limit, nil)
+}
+
+// SearchFiltered performs dense vector search with optional additional payload
+// filter conditions. It uses /points/search with /points/query fallback.
+func (q *QdrantClient) SearchFiltered(ctx context.Context, vector []float64, collectionID string, limit int, extraMust []map[string]any) ([]model.RAGSearchResult, error) {
+	must := []map[string]any{{"key": "collection_id", "match": map[string]any{"value": collectionID}}}
+	must = append(must, extraMust...)
 	body := map[string]any{
 		"vector": vector, "limit": limit, "with_payload": true, "with_vector": false,
-		"filter": map[string]any{"must": []map[string]any{{"key": "collection_id", "match": map[string]any{"value": collectionID}}}},
+		"filter": map[string]any{"must": must},
 	}
 	st, data, err := q.do(ctx, http.MethodPost, "/collections/"+q.Collection+"/points/search", body)
 	if err != nil && st == 404 {
-		st, data, err = q.do(ctx, http.MethodPost, "/collections/"+q.Collection+"/points/query", map[string]any{
+		_, data, err = q.do(ctx, http.MethodPost, "/collections/"+q.Collection+"/points/query", map[string]any{
 			"query": vector, "limit": limit, "with_payload": true,
-			"filter": map[string]any{"must": []map[string]any{{"key": "collection_id", "match": map[string]any{"value": collectionID}}}},
+			"filter": map[string]any{"must": must},
 		})
 		if err == nil {
 			res, _ := data["result"].(map[string]any)
@@ -183,8 +347,10 @@ func (q *QdrantClient) Search(ctx context.Context, vector []float64, collectionI
 		score, _ := item["score"].(float64)
 		res := model.RAGSearchResult{
 			ChunkID: stringVal(payload, "chunk_id"), CollectionID: stringVal(payload, "collection_id"),
-			Path: stringVal(payload, "path"), Heading: stringVal(payload, "heading"),
-			Kind: stringVal(payload, "kind"), Text: stringVal(payload, "text"),
+			SourceID: stringVal(payload, "source_id"),
+			Path:     stringVal(payload, "path"), Heading: stringVal(payload, "heading"),
+			Section: stringVal(payload, "section"), Kind: stringVal(payload, "kind"),
+			Trust: stringVal(payload, "trust"), Text: stringVal(payload, "text"),
 			StartLine: intVal(payload, "start_line"), EndLine: intVal(payload, "end_line"), Page: intVal(payload, "page"),
 			Score: score, VectorScore: score,
 		}

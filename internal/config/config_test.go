@@ -169,3 +169,64 @@ func TestUnknownLocalConfigKeyFailsClosed(t *testing.T) {
 		t.Fatalf("known LOCAL_ keys rejected: %v", err)
 	}
 }
+
+func TestRAGConfigFailClosedValidation(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	bad := map[string]string{
+		"unknown-key.conf":      "RAG_ENABLED=true\nRAG_TYPO=1\n",
+		"qdrant-no-url.conf":    "RAG_ENABLED=true\nRAG_BACKEND=qdrant\nRAG_EMBEDDINGS_URL=http://127.0.0.1:8080/v1\nRAG_EMBEDDINGS_MODEL=m\n",
+		"embeddings-half.conf":  "RAG_EMBEDDINGS_URL=http://127.0.0.1:8080/v1\n",
+		"chunking.conf":         "RAG_CHUNK_CHARS=50\n",
+		"pii.conf":              "RAG_PII_MODE=destroy\n",
+		"alpha.conf":            "RAG_HYBRID_ALPHA=1.5\n",
+		"remote-http.conf":      "RAG_ENABLED=true\nRAG_BACKEND=qdrant\nRAG_QDRANT_URL=http://qdrant.example:6333\nRAG_EMBEDDINGS_URL=http://127.0.0.1:8080/v1\nRAG_EMBEDDINGS_MODEL=m\n",
+		"missing-secret.conf":   "RAG_EMBEDDINGS_KEY_FILE=" + filepath.Join(dir, "missing.key") + "\n",
+		"bad-shortcut-key.conf": "RAG_TYPO=true\n",
+	}
+	for name, body := range bad {
+		if _, err := Load(write(name, body)); err == nil {
+			t.Errorf("%s: invalid RAG config accepted", name)
+		}
+	}
+	// Insecure permissions on secret reference are rejected.
+	insecure := filepath.Join(dir, "insecure.key")
+	_ = os.WriteFile(insecure, []byte("secret"), 0o644)
+	if _, err := Load(write("insecure-perm.conf", "RAG_EMBEDDINGS_KEY_FILE="+insecure+"\n")); err == nil {
+		t.Error("insecure key file permissions accepted")
+	}
+}
+
+func TestRAGExtendedConfigLoad(t *testing.T) {
+	dir := t.TempDir()
+	key := filepath.Join(dir, "rag.key")
+	if err := os.WriteFile(key, []byte("0123456789abcdef0123456789abcdef"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	body := "RAG_ENABLED=true\nRAG_BACKEND=embedded\nRAG_ROOT=" + filepath.Join(dir, "rag") + "\n" +
+		"RAG_ENCRYPTION_KEY_FILE=" + key + "\nRAG_PII_MODE=redact\nRAG_RETENTION_DAYS=30\n" +
+		"RAG_AUTO_REINDEX=true\nRAG_OCR_ENABLED=true\nRAG_MAX_TOKENS=1024\nRAG_RATE_LIMIT_PER_MIN=10\n" +
+		"RAG_MAX_CONCURRENT_JOBS=3\nRAG_JOB_TIMEOUT_SEC=120\nRAG_HYBRID_ALPHA=0.6\nRAG_MMR_LAMBDA=0.7\n" +
+		"RAG_MIN_SCORE=0.1\nRAG_MAX_PER_SOURCE=2\nRAG_STOPWORDS=foo,bar\nRAG_RERANKER_FAIL_OPEN=true\n"
+	p := filepath.Join(dir, "dockweaved.conf")
+	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.RAGEncryptionKeyFile != key || cfg.RAGPIIMode != "redact" || cfg.RAGRetentionDays != 30 ||
+		!cfg.RAGAutoReindex || !cfg.RAGOCREnabled || cfg.RAGMaxTokens != 1024 ||
+		cfg.RAGRatelimitPerMin != 10 || cfg.RAGMaxConcurrentJobs != 3 || cfg.RAGMaxJobDurationSec != 120 ||
+		cfg.RAGHybridAlpha != 0.6 || cfg.RAGMMRLambda != 0.7 || cfg.RAGMinScore != 0.1 ||
+		cfg.RAGMaxPerSource != 2 || len(cfg.RAGStopwords) != 2 || !cfg.RAGRerankerFailOpen {
+		t.Fatalf("extended rag config not applied: %+v", cfg)
+	}
+}

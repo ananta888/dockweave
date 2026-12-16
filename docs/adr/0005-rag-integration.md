@@ -39,6 +39,43 @@ central configuration, ACL, incremental jobs or production Qdrant handling.
    standard skill prefers the daemon API/CLI/MCP when enabled and falls back to
    its standalone script otherwise.
 
+## Alternatives considered
+
+- **Per-agent standalone JSON index only** (`rag-example` script): no shared
+  ACL, no daemon-managed incremental jobs, no central audit/cache, hard to
+  encrypt or migrate consistently. Kept as offline fallback.
+- **External hosted RAG/vector SaaS by default**: violates offline/no-provider
+  constraint and data-protection expectations for local/legal documents.
+- **Direct agent access to Qdrant/embedding endpoints**: exposes admin
+  credentials to untrusted agent processes. Rejected in favour of the
+  per-agent read-only daemon bridge and pinned identity.
+- **Separate search server (Elastic/OpenSearch)**: heavier operationally and
+  unnecessary for the single-host embedded default; SQLite+BM25 hybrid covers
+  local scale and Qdrant is optional for growth.
+
+## Non-goals
+
+- No mandatory external LLM/embedding provider; no automatic cloud egress.
+- No general-purpose agent memory indexing: only explicitly registered sources
+  are read; `/memory` and agent-private stores are never auto-indexed.
+- No silent migration/deletion of existing v1 JSON indexes or Qdrant
+  collections; imports/reindexes require explicit operator action.
+
+## Migration path
+
+1. Existing `rag-example` JSON indexes remain usable offline and can be
+   imported explicitly (`import-json`/API). Existing Qdrant collections are
+   reused or rebuilt via explicit reindex; no implicit deletion.
+2. Existing installations opt in by setting `RAG_ENABLED=true` plus an
+   `RAG_ENCRYPTION_KEY_FILE` (or explicit dev opt-in); persistence migrates
+   idempotently from schema 31 to 32 without changing agents/workspaces/grants.
+3. When enabled, standard skill/MCP defaults are registered for all agent
+   types and backfilled into existing agents without overwriting existing
+   entries; per-agent bridge sockets are created at agent start.
+4. Rolling back to disabled is non-destructive: disable RAG, agents lose the
+   bridge env at next start and continue with the offline skill fallback; the
+   RAG store under `RAG_ROOT` can be backed up or removed separately.
+
 ## Consequences
 
 - The service is opt-in and single-container friendly; Docker remains

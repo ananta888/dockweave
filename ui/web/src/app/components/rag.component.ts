@@ -7,7 +7,9 @@ interface RagSource { id: string; name: string; path: string; trust?: string; en
 interface RagJob { id: string; type: string; status: string; progress_percent: number; error?: string; result?: string; }
 interface RagResult { path: string; start_line: number; end_line: number; heading?: string; text: string; score: number; }
 interface RagContext { mode: string; text: string; results: RagResult[]; }
-interface RagStatus { enabled: boolean; backend: string; embedding_model?: string; qdrant_url?: string; qdrant_collection?: string; collections: number; documents: number; chunks: number; jobs_running: number; healthy: boolean; error?: string; }
+interface RagGrant { id: string; agent_id: string; permission: string; created_by?: string; }
+interface RagDocument { id: string; path: string; status: string; chunk_count: number; size?: number; indexed_at?: string; }
+interface RagStatus { enabled: boolean; backend: string; encrypted?: boolean; embedding_model?: string; qdrant_url?: string; qdrant_collection?: string; collections: number; stale_collections?: number; documents: number; chunks: number; jobs_running: number; healthy: boolean; error?: string; }
 
 @Component({
   selector: 'dw-rag',
@@ -24,11 +26,14 @@ interface RagStatus { enabled: boolean; backend: string; embedding_model?: strin
       </div>
       @if (message()) { <div class="notice">{{ message() }}</div> }
       @if (error()) { <div class="notice error">{{ error() }}</div> }
+      @if (readOnly()) { <div class="notice">Read-only role: mutations are hidden; search and context remain available.</div> }
       @if (status(); as st) {
         <section class="status">
           <span class="badge" [class.on]="st.healthy">{{ st.healthy ? 'healthy' : (st.enabled ? 'error' : 'disabled') }}</span>
           <span>Backend: <strong>{{ st.backend }}</strong></span>
+          <span>Encrypted: {{ st.encrypted ? 'AES-256-GCM' : 'no (dev opt-in)' }}</span>
           <span>Collections: {{ st.collections }} · Docs: {{ st.documents }} · Chunks: {{ st.chunks }} · Jobs: {{ st.jobs_running }}</span>
+          @if (st.stale_collections) { <span class="err">{{ st.stale_collections }} stale — reindex required</span> }
           @if (st.embedding_model) { <span>Embeddings: {{ st.embedding_model }}</span> }
           @if (st.qdrant_url) { <span>Qdrant: {{ st.qdrant_url }}/{{ st.qdrant_collection }}</span> }
           @if (st.error) { <span class="err">{{ st.error }}</span> }
@@ -36,21 +41,25 @@ interface RagStatus { enabled: boolean; backend: string; embedding_model?: strin
       }
       <section>
         <h3>Collections</h3>
-        <div class="row">
-          <input name="newCollection" [(ngModel)]="newCollection" placeholder="collection name" />
-          <select name="newBackend" [(ngModel)]="newBackend">
-            <option value="">default backend</option>
-            <option value="embedded">embedded</option>
-            <option value="qdrant">qdrant</option>
-          </select>
-          <button class="small primary" (click)="createCollection()" [disabled]="busy() || !newCollection.trim()">Create</button>
-        </div>
+        @if (!readOnly()) {
+          <div class="row">
+            <input name="newCollection" [(ngModel)]="newCollection" placeholder="collection name" />
+            <select name="newBackend" [(ngModel)]="newBackend">
+              <option value="">default backend</option>
+              <option value="embedded">embedded</option>
+              <option value="qdrant">qdrant</option>
+            </select>
+            <button class="small primary" (click)="createCollection()" [disabled]="busy() || !newCollection.trim()">Create</button>
+          </div>
+        }
         @for (c of collections(); track c.id) {
           <div class="row collection" [class.selected]="selected() === c.name">
             <button class="link" (click)="select(c.name)">{{ c.name }}</button>
             <span class="muted">{{ c.backend }} · {{ c.chunk_chars }} chars / {{ c.overlap }} overlap @if (c.embedding_dim) { · dim {{ c.embedding_dim }} }</span>
             <span class="spacer"></span>
-            <button class="small danger" (click)="deleteCollection(c.name)" [disabled]="busy()">delete</button>
+            @if (!readOnly()) {
+              <button class="small danger" (click)="deleteCollection(c.name)" [disabled]="busy()">delete</button>
+            }
           </div>
         }
         @if (!collections().length) { <p class="muted">No collections yet.</p> }
@@ -59,19 +68,33 @@ interface RagStatus { enabled: boolean; backend: string; embedding_model?: strin
       @if (selected()) {
         <section>
           <h3>Collection: {{ selected() }}</h3>
-          <div class="row">
-            <input name="sourceName" [(ngModel)]="sourceName" placeholder="source name (optional)" />
-            <input name="sourcePath" [(ngModel)]="sourcePath" placeholder="absolute file/directory path" />
-            <button class="small primary" (click)="addSource()" [disabled]="busy() || !sourcePath.trim()">Add source</button>
-            <button class="small" (click)="startIndex()" [disabled]="busy()">Index</button>
-          </div>
+          @if (!readOnly()) {
+            <div class="row">
+              <input name="sourceName" [(ngModel)]="sourceName" placeholder="source name (optional)" />
+              <input name="sourcePath" [(ngModel)]="sourcePath" placeholder="absolute file/directory path" />
+              <button class="small primary" (click)="addSource()" [disabled]="busy() || !sourcePath.trim()">Add source</button>
+              <button class="small" (click)="startIndex()" [disabled]="busy()">Index</button>
+            </div>
+          }
           @for (s of sources(); track s.id) {
             <div class="row">
               <span class="mono">{{ s.name }}</span>
               <span class="muted">{{ s.path }}</span>
               <span class="badge">{{ s.trust || 'untrusted' }}</span>
               <span class="spacer"></span>
-              <button class="small danger" (click)="deleteSource(s.name)" [disabled]="busy()">remove</button>
+              @if (!readOnly()) {
+                <button class="small danger" (click)="deleteSource(s.name)" [disabled]="busy()">remove</button>
+              }
+            </div>
+          }
+          @for (d of documents(); track d.id) {
+            <div class="row">
+              <span class="mono">{{ d.path }}</span>
+              <span class="muted">{{ d.chunk_count }} chunks · {{ d.status }}</span>
+              <span class="spacer"></span>
+              @if (!readOnly()) {
+                <button class="small danger" (click)="deleteDocument(d.path)" [disabled]="busy()">delete</button>
+              }
             </div>
           }
           @for (j of jobs(); track j.id) {
@@ -94,6 +117,7 @@ interface RagStatus { enabled: boolean; backend: string; embedding_model?: strin
               <option value="vector">vector</option>
             </select>
             <input name="ragTop" type="number" min="1" max="50" [(ngModel)]="top" class="num" />
+            <input name="ragMaxChars" type="number" min="500" max="200000" [(ngModel)]="maxChars" class="num" title="maximum context characters" />
             <input name="ragAgent" [(ngModel)]="agentId" placeholder="agent id (optional ACL)" />
             <button class="small primary" (click)="search()" [disabled]="busy() || !query.trim()">Search</button>
             <button class="small" (click)="context()" [disabled]="busy() || !query.trim()">Context</button>
@@ -106,7 +130,36 @@ interface RagStatus { enabled: boolean; backend: string; embedding_model?: strin
               </div>
             }
           }
-          @if (contextText()) { <pre class="context">{{ contextText() }}</pre> }
+          @if (contextText()) {
+            <div class="muted">context length: {{ contextText().length }} / {{ maxChars }} chars (untrusted data; cite [n] with path/line)</div>
+            <pre class="context">{{ contextText() }}</pre>
+          }
+        </section>
+        <section>
+          <h3>ACL Grants</h3>
+          @if (!readOnly()) {
+            <div class="row">
+              <input name="grantAgent" [(ngModel)]="grantAgent" placeholder="agent id/name" />
+              <input name="grantWorkspace" [(ngModel)]="grantWorkspace" placeholder="or workspace" />
+              <select name="grantPerm" [(ngModel)]="grantPerm">
+                <option value="read">read</option>
+                <option value="write">write</option>
+                <option value="manage">manage</option>
+              </select>
+              <button class="small primary" (click)="addGrant()" [disabled]="busy() || (!grantAgent.trim() && !grantWorkspace.trim())">Grant</button>
+            </div>
+          }
+          @for (g of grants(); track g.id) {
+            <div class="row">
+              <span class="mono">{{ g.agent_id }}</span>
+              <span class="badge">{{ g.permission }}</span>
+              <span class="spacer"></span>
+              @if (!readOnly()) {
+                <button class="small danger" (click)="revokeGrant(g.agent_id)" [disabled]="busy()">revoke</button>
+              }
+            </div>
+          }
+          @if (!grants().length) { <p class="muted">No grants (default-deny for agent-scoped access).</p> }
         </section>
       }
     </div>
@@ -147,11 +200,14 @@ export class RagComponent implements OnInit {
   status = signal<RagStatus | null>(null);
   collections = signal<RagCollection[]>([]);
   sources = signal<RagSource[]>([]);
+  documents = signal<RagDocument[]>([]);
   jobs = signal<RagJob[]>([]);
   results = signal<RagResult[]>([]);
   contextText = signal('');
   selected = signal('');
+  grants = signal<RagGrant[]>([]);
   busy = signal(false);
+  readOnly = signal(false);
   message = signal('');
   error = signal('');
   newCollection = '';
@@ -161,12 +217,21 @@ export class RagComponent implements OnInit {
   query = '';
   mode = 'auto';
   top = 5;
+  maxChars = 6000;
   agentId = '';
+  grantAgent = '';
+  grantWorkspace = '';
+  grantPerm = 'read';
 
   ngOnInit(): void { this.load(); }
 
-  private fail(e: { message?: string }): void {
+  private fail(e: { message?: string; status?: number }): void {
     this.busy.set(false);
+    if (e.status === 403) {
+      this.readOnly.set(true);
+      this.error.set('Read-only role: ' + (e.message ?? 'mutation forbidden'));
+      return;
+    }
     this.error.set(e.message ?? 'request failed');
   }
 
@@ -193,6 +258,8 @@ export class RagComponent implements OnInit {
   select(name: string): void {
     this.selected.set(name); this.results.set([]); this.contextText.set('');
     this.api.ragSources(name).subscribe({ next: s => this.sources.set(s ?? []), error: e => this.fail(e) });
+    this.api.ragDocuments(name).subscribe({ next: d => this.documents.set(d ?? []), error: e => this.fail(e) });
+    this.api.ragListGrants(name).subscribe({ next: g => this.grants.set(g ?? []), error: e => this.fail(e) });
     this.api.ragJobs().subscribe({ next: j => this.jobs.set(j ?? []), error: () => {} });
   }
 
@@ -232,6 +299,16 @@ export class RagComponent implements OnInit {
     });
   }
 
+  deleteDocument(path: string): void {
+    if (!this.selected()) return;
+    if (!confirm(`Dokument ${path} aus dem Index löschen?`)) return;
+    this.busy.set(true); this.error.set('');
+    this.api.ragDeleteDocument(this.selected(), path).subscribe({
+      next: () => { this.select(this.selected()); this.busy.set(false); },
+      error: e => this.fail(e),
+    });
+  }
+
   startIndex(): void {
     if (!this.selected()) return;
     this.busy.set(true); this.error.set('');
@@ -253,8 +330,30 @@ export class RagComponent implements OnInit {
   context(): void {
     const query = this.query.trim(); if (!query || !this.selected()) return;
     this.busy.set(true); this.error.set('');
-    this.api.ragContext(this.selected(), { query, top: this.top, mode: this.mode, max_chars: 6000, agent_id: this.agentId || undefined }).subscribe({
+    this.api.ragContext(this.selected(), { query, top: this.top, mode: this.mode, max_chars: this.maxChars, agent_id: this.agentId || undefined }).subscribe({
       next: out => { this.contextText.set(out.text ?? ''); this.results.set(out.results ?? []); this.busy.set(false); },
+      error: e => this.fail(e),
+    });
+  }
+
+  addGrant(): void {
+    if (!this.selected()) return;
+    const body: { agent_id?: string; workspace?: string; permission: string } = { permission: this.grantPerm || 'read' };
+    if (this.grantWorkspace.trim()) body.workspace = this.grantWorkspace.trim();
+    else body.agent_id = this.grantAgent.trim();
+    this.busy.set(true); this.error.set('');
+    this.api.ragAddGrant(this.selected(), body).subscribe({
+      next: () => { this.grantAgent = ''; this.grantWorkspace = ''; this.select(this.selected()); this.busy.set(false); },
+      error: e => this.fail(e),
+    });
+  }
+
+  revokeGrant(target: string): void {
+    if (!this.selected()) return;
+    if (!confirm(`Grant f\u00fcr ${target} widerrufen?`)) return;
+    this.busy.set(true); this.error.set('');
+    this.api.ragRevokeGrant(this.selected(), target).subscribe({
+      next: () => { this.select(this.selected()); this.busy.set(false); },
       error: e => this.fail(e),
     });
   }

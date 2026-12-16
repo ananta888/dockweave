@@ -784,8 +784,293 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/PipelineBlocked" }
 
+  /api/v1/rag/status:
+    get:
+      summary: RAG service status (enabled, backend, health, counts, metrics summary)
+      responses:
+        "200":
+          description: RAG status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled: { type: boolean }
+                  backend: { type: string }
+                  encrypted: { type: boolean }
+                  embedding_model: { type: string }
+                  qdrant_url: { type: string }
+                  qdrant_collection: { type: string }
+                  collections: { type: integer }
+                  stale_collections: { type: integer }
+                  documents: { type: integer }
+                  chunks: { type: integer }
+                  jobs_running: { type: integer }
+                  jobs_succeeded: { type: integer }
+                  jobs_failed: { type: integer }
+                  avg_job_duration_ms: { type: integer }
+                  index_bytes: { type: integer }
+                  healthy: { type: boolean }
+                  error: { type: string }
+                  metrics: { type: object }
+        "501": { $ref: "#/components/responses/NotImplemented" }
+  /api/v1/rag/metrics:
+    get:
+      summary: RAG operation metrics
+      responses:
+        "200":
+          description: Metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  collections: { type: integer }
+                  documents: { type: integer }
+                  chunks: { type: integer }
+                  index_bytes: { type: integer }
+                  jobs_running: { type: integer }
+                  jobs_succeeded: { type: integer }
+                  jobs_failed: { type: integer }
+                  avg_job_duration_ms: { type: integer }
+                  searches: { type: integer }
+                  search_errors: { type: integer }
+                  search_latency_avg_ms: { type: number }
+                  embedding_cache_hits: { type: integer }
+                  embedding_requests: { type: integer }
+                  qdrant_requests: { type: integer }
+                  qdrant_errors: { type: integer }
+                  rate_limited: { type: integer }
+                  encrypted: { type: boolean }
+        "501": { $ref: "#/components/responses/NotImplemented" }
+  /api/v1/rag/collections:
+    get:
+      summary: List RAG collections
+      responses:
+        "200":
+          description: Collections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    backend: { type: string }
+                    description: { type: string }
+                    embedding_model: { type: string }
+                    embedding_dim: { type: integer }
+                    chunk_chars: { type: integer }
+                    overlap: { type: integer }
+                    index_version: { type: integer }
+                    qdrant_collection: { type: string }
+                    stale: { type: boolean }
+    post:
+      summary: Create a RAG collection (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], properties: { name: { type: string }, description: { type: string }, backend: { type: string, enum: [embedded, qdrant] }, embedding_model: { type: string }, chunk_chars: { type: integer }, overlap: { type: integer } } }
+      responses:
+        "201": { description: "Created" , content: { application/json: { schema: { type: object } } } }
+        "400": { description: Invalid request, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/rag/collections/{name}:
+    get:
+      summary: Get a RAG collection (resolves blue-green aliases)
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: "Collection" , content: { application/json: { schema: { type: object } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Delete a RAG collection (admin; requires confirm=true, removes chunks/vectors/grants)
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }, { name: confirm, in: query, required: true, schema: { type: boolean } }]
+      responses:
+        "204": { description: Deleted }
+        "400": { description: Missing confirmation, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/rag/collections/{name}/reindex:
+    post:
+      summary: Build a new collection (blue-green) and optionally activate the alias after success (admin)
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { new_name: { type: string }, embedding_model: { type: string }, chunk_chars: { type: integer }, overlap: { type: integer }, activate: { type: boolean } } } } } }
+      responses:
+        "202": { description: "Reindex accepted", content: { application/json: { schema: { type: object, properties: { collection: { type: object }, job: { type: object } } } } } }
+        "400": { description: Invalid request, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/rag/collections/{name}/import-json:
+    post:
+      summary: Import a legacy rag-example v1 JSON index (admin)
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [chunks], properties: { format: { type: string }, chunks: { type: array, items: { type: object } } } } } } }
+      responses:
+        "200": { description: "Import stats", content: { application/json: { schema: { type: object, properties: { documents: { type: integer }, chunks: { type: integer } } } } } }
+        "400": { description: Invalid request, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/rag/collections/{name}/sources:
+    get:
+      summary: List collection sources
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: "Sources" , content: { application/json: { schema: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string }, path: { type: string }, scope: { type: string }, include: { type: string }, exclude: { type: string }, trust: { type: string }, tags: { type: string }, enabled: { type: boolean } } } } } } }
+    post:
+      summary: Add a collection source (admin; canonicalized/allowlisted path)
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [path], properties: { name: { type: string }, path: { type: string }, scope: { type: string }, include: { type: string }, exclude: { type: string }, trust: { type: string, enum: [trusted, internal, untrusted, quarantined] }, tags: { type: string }, enabled: { type: boolean } } } } } }
+      responses:
+        "201": { description: "Added" , content: { application/json: { schema: { type: object } } } }
+        "400": { description: Invalid request/path, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/rag/collections/{name}/sources/{source}:
+    delete:
+      summary: Remove a collection source and its documents/chunks/vectors (admin)
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }, { name: source, in: path, required: true, schema: { type: string } }, { name: confirm, in: query, required: true, schema: { type: boolean } }]
+      responses:
+        "204": { description: Removed }
+        "400": { description: Missing confirmation, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/rag/sources/changed:
+    post:
+      summary: Mark collections stale when a skill/plugin/source path changed; optionally reindex (admin)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [path], properties: { path: { type: string } } } } } }
+      responses:
+        "200": { description: "Marked stale" , content: { application/json: { schema: { type: object, properties: { marked_stale: { type: integer } } } } } }
+        "400": { description: Invalid request, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/rag/collections/{name}/documents:
+    get:
+      summary: List indexed documents
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: "Documents" , content: { application/json: { schema: { type: array, items: { type: object } } } } }
+    delete:
+      summary: Delete an indexed document (admin)
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }, { name: path, in: query, required: true, schema: { type: string } }, { name: confirm, in: query, required: true, schema: { type: boolean } }]
+      responses:
+        "204": { description: Deleted }
+        "400": { description: Missing confirmation/path, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/rag/collections/{name}/index:
+    post:
+      summary: Start an asynchronous index job with timeout/cancellation/concurrency limits (admin)
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      responses:
+        "202": { description: "Job accepted" , content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "Concurrent job limit reached", content: { application/json: { schema: { type: object } } } }
+  /api/v1/rag/jobs:
+    get:
+      summary: List RAG jobs
+      parameters: [{ name: collection, in: query, schema: { type: string } }]
+      responses:
+        "200": { description: "Jobs" , content: { application/json: { schema: { type: array, items: { type: object } } } } }
+  /api/v1/rag/jobs/{id}:
+    get:
+      summary: Get a RAG job (queued/running/succeeded/failed/cancelled, progress, result)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: "Job" , content: { application/json: { schema: { type: object } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/rag/jobs/{id}/cancel:
+    post:
+      summary: Cancel a queued/running RAG job (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "204": { description: Cancelled }
+        "400": { description: Job cannot be cancelled, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/rag/collections/{name}/search:
+    post:
+      summary: Search a RAG collection (lexical/hybrid/vector/auto, filters, ACL, citations)
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [query], properties: { query: { type: string }, top: { type: integer }, mode: { type: string, enum: [auto, lexical, hybrid, vector] }, agent_id: { type: string }, workspace: { type: string }, filter: { type: object, properties: { source: { type: string }, path: { type: string }, kind: { type: string }, trust: { type: string }, tag: { type: string }, since: { type: string, format: date-time }, until: { type: string, format: date-time } } } } } } } }
+      responses:
+        "200": { description: "Results" , content: { application/json: { schema: { type: object, properties: { query: { type: string }, mode: { type: string }, results: { type: array, items: { type: object, properties: { chunk_id: { type: string }, collection_id: { type: string }, source_id: { type: string }, path: { type: string }, start_line: { type: integer }, end_line: { type: integer }, page: { type: integer }, heading: { type: string }, section: { type: string }, kind: { type: string }, trust: { type: string }, text: { type: string }, score: { type: number }, lexical_score: { type: number }, vector_score: { type: number } } } } } } } } }
+        "400": { description: Invalid query, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { description: "Rate limit exceeded", content: { application/json: { schema: { type: object, properties: { error: { type: object } } } } } }
+  /api/v1/rag/collections/{name}/context:
+    post:
+      summary: Build prompt-ready cited RAG context with untrusted-data envelope and char budget
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [query], properties: { query: { type: string }, top: { type: integer }, mode: { type: string }, max_chars: { type: integer }, agent_id: { type: string }, workspace: { type: string }, filter: { type: object } } } } } }
+      responses:
+        "200": { description: "Context" , content: { application/json: { schema: { type: object, properties: { query: { type: string }, mode: { type: string }, text: { type: string }, results: { type: array, items: { type: object } } } } } } }
+        "400": { description: Invalid query, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { description: Rate limit exceeded }
+  /api/v1/rag/collections/{name}/grants:
+    get:
+      summary: List RAG grants
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: "Grants" , content: { application/json: { schema: { type: array, items: { type: object } } } } }
+    post:
+      summary: Add a RAG grant for an agent (id/name) or workspace subject (admin)
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { agent_id: { type: string }, workspace: { type: string }, permission: { type: string, enum: [read, write, manage] } } } } } }
+      responses:
+        "201": { description: "Grant created" , content: { application/json: { schema: { type: object } } } }
+        "400": { description: Invalid request, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/rag/collections/{name}/grants/{target}:
+    delete:
+      summary: Revoke a RAG grant (admin)
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }, { name: target, in: path, required: true, schema: { type: string } }]
+      responses:
+        "204": { description: Revoked }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/rag/retention/purge:
+    post:
+      summary: Run retention/DSGVO purge for documents older than N days, with dry-run (admin)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { collection: { type: string }, older_than_days: { type: integer }, dry_run: { type: boolean } } } } } }
+      responses:
+        "200": { description: "Purge report" , content: { application/json: { schema: { type: object, properties: { dry_run: { type: boolean }, older_than_days: { type: integer }, documents: { type: integer }, chunks: { type: integer }, cache_entries: { type: integer }, removed_paths: { type: array, items: { type: string } }, verified_empty: { type: boolean }, qdrant_failures: { type: integer } } } } } }
+        "400": { description: Invalid retention config, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/rag/subject-report:
+    get:
+      summary: Metadata-only GDPR/data-subject export (no chunk text)
+      parameters: [{ name: collection, in: query, schema: { type: string } }]
+      responses:
+        "200": { description: "Subject report" , content: { application/json: { schema: { type: object, properties: { generated_at: { type: string, format: date-time }, collections: { type: array, items: { type: object } }, audit_hint: { type: string } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/rag/encryption/rotate:
+    post:
+      summary: Rotate the RAG encryption key using a 0600 key file path (admin)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [key_file], properties: { key_file: { type: string } } } } } }
+      responses:
+        "200": { description: "Rotated" , content: { application/json: { schema: { type: object, properties: { rotated: { type: boolean } } } } } }
+        "400": { description: Invalid request/key, content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/rag/cache/prune:
+    post:
+      summary: Prune cached embeddings by model/age (admin)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { model: { type: string }, older_than_days: { type: integer } } } } } }
+      responses:
+        "200": { description: "Pruned entries" , content: { application/json: { schema: { type: object, properties: { entries: { type: integer } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
 components:
   responses:
+    NotImplemented:
+      description: Feature is not configured/enabled
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
     NotFound:
       description: Not found
       content:

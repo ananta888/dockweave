@@ -176,3 +176,15 @@ without starting its nested daemon, but still ships the Docker binaries.
 For local agents the web terminal / `dockweave attach` opens an interactive
 shell in the agent's namespaces (the main harness TUI is retained for native
 sessions but not shared as the attach TTY yet).
+
+## RAG bridge and /knowledge
+
+When the daemon RAG service is enabled, `dockweave-local-init` starts a
+per-agent loopback forwarder (`rag_bridge_socket`/`rag_bridge_listen` in the
+init spec) that proxies the agent's dedicated read-only unix bridge socket.
+The agent receives `DOCKWEAVE_RAG_URL=http://127.0.0.1:<per-agent-port>` and
+never the daemon admin socket; bridge failures abort the start (fail-closed).
+Rootful local agents also receive the shared `/knowledge` mount when
+`KNOWLEDGE_DIR` is configured; rootless agents do not create bind mounts.
+Docker agents get their own bridge directory read-only at
+`/run/dockweave/rag` and the shared `/knowledge` directory when present.

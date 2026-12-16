@@ -57,15 +57,23 @@ func writeHermes(memDir string, mcps []*model.AgentMCP) error {
 	if root.Kind != yaml.MappingNode {
 		return fmt.Errorf("%s: top level is not a mapping", path)
 	}
+	existingServers := map[string]any{}
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		if root.Content[i].Value == hermesMCPKey {
+			_ = root.Content[i+1].Decode(&existingServers)
+			break
+		}
+	}
+	mergedServers := mergeManagedMCP(memDir, existingServers, servers)
 
 	var value yaml.Node
-	if err := value.Encode(servers); err != nil {
+	if err := value.Encode(mergedServers); err != nil {
 		return fmt.Errorf("encode hermes mcp_servers: %w", err)
 	}
 	replaced := false
 	for i := 0; i+1 < len(root.Content); i += 2 {
 		if root.Content[i].Value == hermesMCPKey {
-			if len(servers) == 0 {
+			if len(mergedServers) == 0 {
 				root.Content = append(root.Content[:i], root.Content[i+2:]...)
 			} else {
 				root.Content[i+1] = &value
@@ -75,7 +83,7 @@ func writeHermes(memDir string, mcps []*model.AgentMCP) error {
 		}
 	}
 	if !replaced {
-		if len(servers) == 0 {
+		if len(mergedServers) == 0 {
 			return nil
 		}
 		root.Content = append(root.Content,

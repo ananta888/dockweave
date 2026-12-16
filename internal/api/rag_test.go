@@ -30,7 +30,7 @@ func TestRAGAPIWorkflow(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(docs, "a.md"), []byte("# Sonderurlaub\n\nPflege eines Kindes: zehn Arbeitstage.\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	svc, err := rag.NewService(rag.Config{Enabled: true, Root: filepath.Join(root, "rag"), Backend: "embedded"})
+	svc, err := rag.NewService(rag.Config{Enabled: true, Root: filepath.Join(root, "rag"), Backend: "embedded", AllowUnencrypted: true})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -26,6 +26,9 @@ type Server struct {
 	// Out/In default to os.Stdout/os.Stdin (injectable for tests).
 	In  io.Reader
 	Out io.Writer
+	// RAGOnly restricts tools/list and tools/call to the read-only RAG tools
+	// when connected through the per-agent RAG bridge.
+	RAGOnly bool
 }
 
 // latest protocol version this server speaks.
@@ -94,7 +97,17 @@ func (s *Server) dispatch(ctx context.Context, req rpcRequest) (any, *rpcError) 
 	case "ping":
 		return map[string]any{}, nil
 	case "tools/list":
-		return map[string]any{"tools": toolDefs()}, nil
+		defs := toolDefs()
+		if s.RAGOnly {
+			filtered := defs[:0]
+			for _, d := range defs {
+				if strings.HasPrefix(d.Name, "rag_") {
+					filtered = append(filtered, d)
+				}
+			}
+			defs = filtered
+		}
+		return map[string]any{"tools": defs}, nil
 	case "tools/call":
 		var p struct {
 			Name      string          `json:"name"`
@@ -154,6 +167,9 @@ func toolDefs() []toolDef {
 }
 
 func (s *Server) callTool(ctx context.Context, name string, args json.RawMessage) (any, *rpcError) {
+	if s.RAGOnly && !strings.HasPrefix(name, "rag_") {
+		return nil, &rpcError{errMethod, "tool not available on the read-only agent RAG bridge: " + name}
+	}
 	var a map[string]any
 	if len(args) > 0 {
 		if err := json.Unmarshal(args, &a); err != nil {

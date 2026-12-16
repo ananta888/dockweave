@@ -32,7 +32,11 @@ license notices) are copied into the agent, not just a stub.
   agent-type skills API). When the daemon RAG service is enabled
   (`RAG_ENABLED=true`), the skill uses `dockweave rag ...` and the read-only
   MCP tools (`rag_status`, `rag_collections`, `rag_search`, `rag_context`)
-  instead of a private index; see [rag.md](rag.md). Optional Qdrant backend:
+  instead of a private index; the daemon also registers the skill and the
+  read-only DockWeave MCP server as defaults for every agent type
+  (`opencode`, `claude`, `codex`, `hermes`, `gemini`, `antigravity`, `custom`)
+  and backfills existing agents without overwriting user/type entries. See
+  [rag.md](rag.md). Optional Qdrant backend:
   `--backend qdrant` uses the Qdrant REST API (dense embeddings required; no
   BM25) for larger collections; the embedded JSON store remains the
   default/fallback. The local Compose file offers an optional `rag` profile

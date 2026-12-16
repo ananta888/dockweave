@@ -32,6 +32,11 @@ type InitSpec struct {
 	OverlayDir string `json:"overlay_dir,omitempty"`
 	// Forwards expose TCP targets inside the netns through unix sockets.
 	Forwards []ForwardSpec `json:"forwards,omitempty"`
+	// RAGBridgeSocket is the per-agent daemon RAG unix socket; the init
+	// starts a root forwarder child exposing it on loopback TCP inside the
+	// agent netns (RAGBridgeListen).
+	RAGBridgeSocket string `json:"rag_bridge_socket,omitempty"`
+	RAGBridgeListen string `json:"rag_bridge_listen,omitempty"`
 }
 
 // BindMount mounts Source at Target. ReadOnly remounts it read-only.

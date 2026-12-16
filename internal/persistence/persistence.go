@@ -26,7 +26,7 @@ var ErrNotFound = errors.New("not found")
 // ErrConflict is returned on uniqueness violations (duplicate names, double grants).
 var ErrConflict = errors.New("conflict")
 
-const schemaVersion = 31
+const schemaVersion = 32
 
 var migrations = []string{
 	`CREATE TABLE IF NOT EXISTS agents (
@@ -485,6 +485,29 @@ var migrations = []string{
 		isolation TEXT NOT NULL DEFAULT '',
 		detail TEXT NOT NULL DEFAULT '{}'
 	);`,
+	// 32: RAG metadata schema (the RAG service keeps its own rag.db; these
+	// tables keep registry-level collection/source/ACL data versioned and
+	// available for export/backup compatibility).
+	`CREATE TABLE IF NOT EXISTS rag_collections (
+		id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, description TEXT NOT NULL DEFAULT '',
+		backend TEXT NOT NULL DEFAULT 'embedded', embedding_model TEXT NOT NULL DEFAULT '',
+		embedding_dim INTEGER NOT NULL DEFAULT 0, chunk_chars INTEGER NOT NULL DEFAULT 1200,
+		overlap INTEGER NOT NULL DEFAULT 200, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+	);
+	CREATE TABLE IF NOT EXISTS rag_sources (
+		id TEXT PRIMARY KEY, collection_id TEXT NOT NULL, name TEXT NOT NULL,
+		path TEXT NOT NULL, include_glob TEXT NOT NULL DEFAULT '',
+		exclude_glob TEXT NOT NULL DEFAULT '', trust TEXT NOT NULL DEFAULT 'untrusted',
+		enabled INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+		UNIQUE(collection_id, name)
+	);
+	CREATE TABLE IF NOT EXISTS rag_grants (
+		id TEXT PRIMARY KEY, collection_id TEXT NOT NULL, agent_id TEXT NOT NULL,
+		permission TEXT NOT NULL, created_by TEXT NOT NULL DEFAULT '',
+		created_at TEXT NOT NULL, revoked_at TEXT NOT NULL DEFAULT '',
+		UNIQUE(collection_id, agent_id, permission)
+	);
+	CREATE INDEX IF NOT EXISTS idx_rag_grants_collection ON rag_grants(collection_id);`,
 }
 
 // Store is the DockWeave registry.

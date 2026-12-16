@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"path/filepath"
 )
 
 // skillCatalog lists bundled, installed and curated store skills.
@@ -34,6 +35,9 @@ func (s *Server) installCatalogSkill(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "skill_install_failed", err)
 		return
 	}
+	if s.RAG != nil && s.RAG.Enabled() && entry.Path != "" {
+		_, _ = s.RAG.SourceChanged(r.Context(), entry.Path, actor(r))
+	}
 	writeJSON(w, http.StatusCreated, entry)
 }
 
@@ -43,9 +47,16 @@ func (s *Server) deleteCatalogSkill(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotImplemented, "not_implemented", errSkillsUnavailable)
 		return
 	}
-	if err := s.Skills.Delete(r.PathValue("name")); err != nil {
+	name := r.PathValue("name")
+	if err := s.Skills.Delete(name); err != nil {
 		writeErr(w, http.StatusNotFound, "not_found", err)
 		return
+	}
+	if s.RAG != nil && s.RAG.Enabled() {
+		dir := s.Skills.Dir()
+		if dir != "" {
+			_, _ = s.RAG.SourceChanged(r.Context(), filepath.Join(dir, name), actor(r))
+		}
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

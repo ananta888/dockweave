@@ -241,24 +241,42 @@ func run(cfgPath string) error {
 	native.PressEnter = sessions.PressEnter
 	apiSrv.Native = native
 	apiSrv.LocalPrompt = agentSvc.PromptLocal
+	var skillsCatalog *skillcatalog.Catalog
 	if skills, err := skillcatalog.New(filepath.Join(cfg.Root, "skills")); err != nil {
 		log.Printf("skill catalog disabled: %v", err)
 	} else {
 		apiSrv.Skills = skills
+		skillsCatalog = skills
 	}
+	agentSvc.Skills = skillsCatalog
 	if cfg.BrokerAdminSocket != "" {
 		apiSrv.Broker = brokerclient.New(cfg.BrokerAdminSocket)
 	}
-	readKey := func(path string) string {
+	readSecret := func(label, path string) (string, error) {
 		if strings.TrimSpace(path) == "" {
-			return ""
+			return "", nil
 		}
-		b, err := os.ReadFile(path)
+		v, err := rag.ReadSecretFile(path)
 		if err != nil {
-			log.Printf("rag: cannot read key file: %v", err)
-			return ""
+			return "", fmt.Errorf("%s: %w", label, err)
 		}
-		return strings.TrimSpace(string(b))
+		return v, nil
+	}
+	embKey, err := readSecret("rag embeddings key file", cfg.RAGEmbeddingsKeyFile)
+	if err != nil {
+		return err
+	}
+	qdrantKey, err := readSecret("rag qdrant key file", cfg.RAGQdrantKeyFile)
+	if err != nil {
+		return err
+	}
+	encKey, err := readSecret("rag encryption key file", cfg.RAGEncryptionKeyFile)
+	if err != nil {
+		return err
+	}
+	rerankKey, err := readSecret("rag reranker key file", cfg.RAGRerankerKeyFile)
+	if err != nil {
+		return err
 	}
 	ragAllowed := append([]string{}, cfg.AllowedRoots...)
 	if cfg.Root != "" {
@@ -267,15 +285,31 @@ func run(cfgPath string) error {
 	if cfg.KnowledgeDir != "" {
 		ragAllowed = append(ragAllowed, cfg.KnowledgeDir)
 	}
+	var encKeyBytes []byte
+	if encKey != "" {
+		encKeyBytes = []byte(encKey)
+	}
 	ragSvc, err := rag.NewService(rag.Config{
 		Enabled: cfg.RAGEnabled, Root: cfg.RAGRoot, Backend: cfg.RAGBackend,
-		ChunkChars: cfg.RAGChunkChars, Overlap: cfg.RAGOverlap,
+		ChunkChars: cfg.RAGChunkChars, Overlap: cfg.RAGOverlap, MaxTokens: cfg.RAGMaxTokens,
 		MaxFileBytes: cfg.RAGMaxFileBytes, MaxFiles: cfg.RAGMaxFiles, MaxChunks: cfg.RAGMaxChunks,
 		EmbeddingsURL: cfg.RAGEmbeddingsURL, EmbeddingsModel: cfg.RAGEmbeddingsModel,
-		EmbeddingsAPIKey: readKey(cfg.RAGEmbeddingsKeyFile),
+		EmbeddingsAPIKey: embKey, EmbeddingsKeyFile: "", EmbeddingsTLSCAFile: cfg.RAGEmbeddingsTLSCAFile,
+		EmbeddingsBatchSize: cfg.RAGEmbeddingsBatchSize, EmbeddingsRetries: cfg.RAGEmbeddingsRetries,
+		EmbeddingsTimeoutSec: cfg.RAGEmbeddingsTimeoutSec,
 		QdrantURL:        cfg.RAGQdrantURL, QdrantCollection: cfg.RAGQdrantCollection,
-		QdrantAPIKey:       readKey(cfg.RAGQdrantKeyFile),
+		QdrantAPIKey: qdrantKey, QdrantKeyFile: "", QdrantTLSCAFile: cfg.RAGQdrantTLSCAFile,
+		QdrantRetries: cfg.RAGQdrantRetries, QdrantTimeoutSec: cfg.RAGQdrantTimeoutSec,
 		DefaultSearchLimit: cfg.RAGDefaultSearchLimit, AllowedRoots: ragAllowed,
+		AllowInsecureHTTP: cfg.RAGAllowInsecureHTTP, AllowUnencrypted: cfg.RAGAllowUnencrypted,
+		EncryptionKey: encKeyBytes, RetentionDays: cfg.RAGRetentionDays, AutoReindex: cfg.RAGAutoReindex,
+		OCREnabled: cfg.RAGOCREnabled, PIIMode: cfg.RAGPIIMode, Stopwords: cfg.RAGStopwords,
+		MaxQueryChars: cfg.RAGMaxQueryChars, MaxContextChars: cfg.RAGMaxContextChars,
+		MaxConcurrentJobs: cfg.RAGMaxConcurrentJobs, JobTimeout: time.Duration(cfg.RAGMaxJobDurationSec) * time.Second,
+		RateLimitPerMin: cfg.RAGRatelimitPerMin, HybridAlpha: cfg.RAGHybridAlpha, MMRLambda: cfg.RAGMMRLambda,
+		MinScore: cfg.RAGMinScore, MaxPerSource: cfg.RAGMaxPerSource,
+		RerankerURL: cfg.RAGRerankerURL, RerankerAPIKey: rerankKey,
+		RerankerTimeout: time.Duration(cfg.RAGRerankerTimeoutSec) * time.Second, RerankerFailOpen: cfg.RAGRerankerFailOpen,
 	})
 	if err != nil {
 		return fmt.Errorf("rag: %w", err)
@@ -289,7 +323,21 @@ func run(cfgPath string) error {
 	})
 	apiSrv.RAG = ragSvc
 	if cfg.RAGEnabled {
-		log.Printf("rag enabled (backend=%s root=%s)", cfg.RAGBackend, cfg.RAGRoot)
+		agentSvc.RAGEnabled = true
+		agentSvc.RAGBridge = func(agentID string) (string, string, error) {
+			b, err := ragSvc.EnsureAgentBridge(agentID)
+			if err != nil {
+				return "", "", err
+			}
+			return b.SocketPath(), b.Dir(), nil
+		}
+		if err := agentSvc.EnsureRAGDefaults(context.Background(), "daemon"); err != nil {
+			log.Printf("rag defaults: %v", err)
+		}
+		if encKey == "" && !cfg.RAGAllowUnencrypted {
+			return errors.New("RAG is enabled without RAG_ENCRYPTION_KEY_FILE; set RAG_ALLOW_UNENCRYPTED=true only for test/dev")
+		}
+		log.Printf("rag enabled (backend=%s root=%s encrypted=%v)", cfg.RAGBackend, cfg.RAGRoot, encKey != "")
 	}
 	var usage gateexec.UsageChecker
 	if apiSrv.Broker != nil {
@@ -307,19 +355,24 @@ func run(cfgPath string) error {
 		Store:      store,
 		Agents:     agentSvc,
 		Workspaces: wsSvc,
+		RAG: ragSvc,
 		DaemonConfig: map[string]string{
-			"KNOWLEDGE_DIR":         cfg.KnowledgeDir,
-			"AGENT_UID":             fmt.Sprint(cfg.AgentUID),
-			"AGENT_GID":             fmt.Sprint(cfg.AgentGID),
-			"ALLOW_ROOT_CONTAINER":  fmt.Sprint(cfg.AllowRootContainer),
-			"SOCKET_GROUP":          cfg.SocketGroup,
-			"ALLOWED_ROOTS":         strings.Join(cfg.AllowedRoots, ":"),
-			"RAG_ENABLED":           fmt.Sprint(cfg.RAGEnabled),
-			"RAG_BACKEND":           cfg.RAGBackend,
-			"RAG_ROOT":              cfg.RAGRoot,
-			"RAG_EMBEDDINGS_MODEL":  cfg.RAGEmbeddingsModel,
-			"RAG_QDRANT_URL":        cfg.RAGQdrantURL,
-			"RAG_QDRANT_COLLECTION": cfg.RAGQdrantCollection,
+			"KNOWLEDGE_DIR":           cfg.KnowledgeDir,
+			"AGENT_UID":               fmt.Sprint(cfg.AgentUID),
+			"AGENT_GID":               fmt.Sprint(cfg.AgentGID),
+			"ALLOW_ROOT_CONTAINER":    fmt.Sprint(cfg.AllowRootContainer),
+			"SOCKET_GROUP":            cfg.SocketGroup,
+			"ALLOWED_ROOTS":           strings.Join(cfg.AllowedRoots, ":"),
+			"RAG_ENABLED":             fmt.Sprint(cfg.RAGEnabled),
+			"RAG_BACKEND":             cfg.RAGBackend,
+			"RAG_ROOT":                cfg.RAGRoot,
+			"RAG_EMBEDDINGS_URL":      cfg.RAGEmbeddingsURL,
+			"RAG_EMBEDDINGS_MODEL":    cfg.RAGEmbeddingsModel,
+			"RAG_QDRANT_URL":          cfg.RAGQdrantURL,
+			"RAG_QDRANT_COLLECTION":   cfg.RAGQdrantCollection,
+			"RAG_PII_MODE":            cfg.RAGPIIMode,
+			"RAG_RETENTION_DAYS":      fmt.Sprint(cfg.RAGRetentionDays),
+			"RAG_ENCRYPTION_REQUIRED": fmt.Sprint(!cfg.RAGAllowUnencrypted),
 		},
 	}
 	// Deterministic collector: presence-based agent runtime and broker deltas.

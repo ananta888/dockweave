@@ -4,16 +4,19 @@ import "time"
 
 // RAGCollection is a logical index with its own backend/model configuration.
 type RAGCollection struct {
-	ID             string    `json:"id"`
-	Name           string    `json:"name"`
-	Description    string    `json:"description,omitempty"`
-	Backend        string    `json:"backend"`
-	EmbeddingModel string    `json:"embedding_model,omitempty"`
-	EmbeddingDim   int       `json:"embedding_dim,omitempty"`
-	ChunkChars     int       `json:"chunk_chars"`
-	Overlap        int       `json:"overlap"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	ID               string    `json:"id"`
+	Name             string    `json:"name"`
+	Description      string    `json:"description,omitempty"`
+	Backend          string    `json:"backend"`
+	EmbeddingModel   string    `json:"embedding_model,omitempty"`
+	EmbeddingDim     int       `json:"embedding_dim,omitempty"`
+	ChunkChars       int       `json:"chunk_chars"`
+	Overlap          int       `json:"overlap"`
+	IndexVersion     int       `json:"index_version,omitempty"`
+	QdrantCollection string    `json:"qdrant_collection,omitempty"`
+	Stale            bool      `json:"stale,omitempty"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 // RAGSource is a registered file or directory source for a collection.
@@ -22,9 +25,11 @@ type RAGSource struct {
 	CollectionID string    `json:"collection_id"`
 	Name         string    `json:"name"`
 	Path         string    `json:"path"`
+	Scope        string    `json:"scope,omitempty"` // e.g. docs, skill, plugin, knowledge
 	Include      string    `json:"include,omitempty"`
 	Exclude      string    `json:"exclude,omitempty"`
 	Trust        string    `json:"trust,omitempty"`
+	Tags         string    `json:"tags,omitempty"` // comma separated metadata tags
 	Enabled      bool      `json:"enabled"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
@@ -43,6 +48,7 @@ type RAGDocument struct {
 	Error        string    `json:"error,omitempty"`
 	ChunkCount   int       `json:"chunk_count"`
 	PageCount    int       `json:"page_count,omitempty"`
+	Extractor    string    `json:"extractor,omitempty"`
 	IndexedAt    time.Time `json:"indexed_at"`
 }
 
@@ -57,7 +63,9 @@ type RAGChunk struct {
 	EndLine      int       `json:"end_line"`
 	Page         int       `json:"page,omitempty"`
 	Heading      string    `json:"heading,omitempty"`
+	Section      string    `json:"section,omitempty"`
 	Kind         string    `json:"kind,omitempty"`
+	Trust        string    `json:"trust,omitempty"`
 	Text         string    `json:"text"`
 	Embedding    []float64 `json:"embedding,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
@@ -77,12 +85,13 @@ type RAGJob struct {
 	FinishedAt   time.Time `json:"finished_at,omitempty"`
 }
 
-// RAGGrant authorizes an agent to read or manage a collection.
+// RAGGrant authorizes an agent (or workspace:<name> subject) to access a collection.
 type RAGGrant struct {
 	ID           string     `json:"id"`
 	CollectionID string     `json:"collection_id"`
 	AgentID      string     `json:"agent_id"`
-	Permission   string     `json:"permission"` // read|write|manage
+	Subject      string     `json:"subject,omitempty"` // optional normalized subject (agent id or workspace:<name>)
+	Permission   string     `json:"permission"`        // read|write|manage
 	CreatedBy    string     `json:"created_by,omitempty"`
 	CreatedAt    time.Time  `json:"created_at"`
 	RevokedAt    *time.Time `json:"revoked_at,omitempty"`
@@ -92,12 +101,15 @@ type RAGGrant struct {
 type RAGSearchResult struct {
 	ChunkID      string  `json:"chunk_id"`
 	CollectionID string  `json:"collection_id"`
+	SourceID     string  `json:"source_id,omitempty"`
 	Path         string  `json:"path"`
 	StartLine    int     `json:"start_line"`
 	EndLine      int     `json:"end_line"`
 	Page         int     `json:"page,omitempty"`
 	Heading      string  `json:"heading,omitempty"`
+	Section      string  `json:"section,omitempty"`
 	Kind         string  `json:"kind,omitempty"`
+	Trust        string  `json:"trust,omitempty"`
 	Text         string  `json:"text"`
 	Score        float64 `json:"score"`
 	LexicalScore float64 `json:"lexical_score,omitempty"`
@@ -114,15 +126,80 @@ type RAGContextResult struct {
 
 // RAGStatus reports daemon-wide RAG health and counts.
 type RAGStatus struct {
-	Enabled          bool   `json:"enabled"`
-	Backend          string `json:"backend"`
-	EmbeddingModel   string `json:"embedding_model,omitempty"`
-	QdrantURL        string `json:"qdrant_url,omitempty"`
-	QdrantCollection string `json:"qdrant_collection,omitempty"`
-	Collections      int    `json:"collections"`
-	Documents        int    `json:"documents"`
-	Chunks           int    `json:"chunks"`
-	JobsRunning      int    `json:"jobs_running"`
-	Healthy          bool   `json:"healthy"`
-	Error            string `json:"error,omitempty"`
+	Enabled          bool           `json:"enabled"`
+	Backend          string         `json:"backend"`
+	Encrypted        bool           `json:"encrypted"`
+	EmbeddingModel   string         `json:"embedding_model,omitempty"`
+	QdrantURL        string         `json:"qdrant_url,omitempty"`
+	QdrantCollection string         `json:"qdrant_collection,omitempty"`
+	Collections      int            `json:"collections"`
+	StaleCollections int            `json:"stale_collections"`
+	Documents        int            `json:"documents"`
+	Chunks           int            `json:"chunks"`
+	JobsRunning      int            `json:"jobs_running"`
+	JobsSucceeded    int            `json:"jobs_succeeded"`
+	JobsFailed       int            `json:"jobs_failed"`
+	AvgJobDurationMS int64          `json:"avg_job_duration_ms"`
+	IndexBytes       int64          `json:"index_bytes"`
+	Healthy          bool           `json:"healthy"`
+	Error            string         `json:"error,omitempty"`
+	Metrics          map[string]any `json:"metrics,omitempty"`
+}
+
+// RAGMetrics contains operation counters and latency information.
+type RAGMetrics struct {
+	Collections        int     `json:"collections"`
+	Documents          int     `json:"documents"`
+	Chunks             int     `json:"chunks"`
+	IndexBytes         int64   `json:"index_bytes"`
+	JobsRunning        int     `json:"jobs_running"`
+	JobsSucceeded      int     `json:"jobs_succeeded"`
+	JobsFailed         int     `json:"jobs_failed"`
+	AvgJobDurationMS   int64   `json:"avg_job_duration_ms"`
+	Searches           int64   `json:"searches"`
+	SearchErrors       int64   `json:"search_errors"`
+	SearchLatencyAvgMS float64 `json:"search_latency_avg_ms"`
+	EmbeddingCacheHits int64   `json:"embedding_cache_hits"`
+	EmbeddingRequests  int64   `json:"embedding_requests"`
+	QdrantRequests     int64   `json:"qdrant_requests"`
+	QdrantErrors       int64   `json:"qdrant_errors"`
+	RateLimited        int64   `json:"rate_limited"`
+	Encrypted          bool    `json:"encrypted"`
+}
+
+// RAGPurgeReport describes a retention/dry-run deletion.
+type RAGPurgeReport struct {
+	DryRun         bool     `json:"dry_run"`
+	OlderThanDays  int      `json:"older_than_days"`
+	Documents      int      `json:"documents"`
+	Chunks         int      `json:"chunks"`
+	CacheEntries   int      `json:"cache_entries"`
+	RemovedPaths   []string `json:"removed_paths,omitempty"`
+	VerifiedEmpty  bool     `json:"verified_empty"`
+	QdrantFailures int      `json:"qdrant_failures,omitempty"`
+}
+
+// RAGSubjectReport is a metadata-only GDPR/data-subject export (no chunk text).
+type RAGSubjectReport struct {
+	GeneratedAt time.Time              `json:"generated_at"`
+	Collections []RAGSubjectCollection `json:"collections"`
+	AuditHint   string                 `json:"audit_hint,omitempty"`
+}
+
+// RAGSubjectCollection is one collection's metadata in a subject report.
+type RAGSubjectCollection struct {
+	Collection *RAGCollection `json:"collection"`
+	Sources    []*RAGSource   `json:"sources"`
+	Documents  []*RAGDocument `json:"documents"`
+	Grants     []*RAGGrant    `json:"grants"`
+	Chunks     int            `json:"chunks"`
+}
+
+// RAGReindexRequest describes a blue-green reindex into a new collection.
+type RAGReindexRequest struct {
+	NewName        string `json:"new_name,omitempty"`
+	EmbeddingModel string `json:"embedding_model,omitempty"`
+	ChunkChars     int    `json:"chunk_chars,omitempty"`
+	Overlap        int    `json:"overlap,omitempty"`
+	Activate       bool   `json:"activate,omitempty"`
 }

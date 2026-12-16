@@ -173,3 +173,15 @@ Docker-Binaries.
 Bei lokalen Agenten öffnet das Web-Terminal / `dockweave attach` eine
 interaktive Shell in den Namespaces des Agenten (die Haupt-TUI bleibt für
 native Sessions reserviert, wird aber noch nicht als Attach-TTY geteilt).
+
+## RAG-Bridge und /knowledge
+
+Bei aktiviertem Daemon-RAG startet `dockweave-local-init` einen per-Agent-
+Loopback-Forwarder (`rag_bridge_socket`/`rag_bridge_listen` im Init-Spec), der
+den dedizierten lesenden Unix-Bridge-Socket des Agenten proxyt. Der Agent
+erhält `DOCKWEAVE_RAG_URL=http://127.0.0.1:<per-Agent-Port>` und niemals den
+Daemon-Admin-Socket; Bridge-Fehler brechen den Start fail-closed ab. Rootful-
+lokale Agenten erhalten zudem bei konfiguriertem `KNOWLEDGE_DIR` den
+gemeinsamen `/knowledge`-Mount; rootless Agenten legen keine Bind-Mounts an.
+Docker-Agenten erhalten ihr eigenes Bridge-Verzeichnis read-only unter
+`/run/dockweave/rag` sowie bei Vorhandensein `/knowledge`.

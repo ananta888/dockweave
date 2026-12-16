@@ -36,8 +36,12 @@ in den Agenten kopiert, nicht nur ein Stub.
   JSON-Store bleibt Standard/Fallback. Ist der Daemon-RAG-Dienst aktiviert
   (`RAG_ENABLED=true`), nutzt der Skill `dockweave rag ...` und die lesenden
   MCP-Tools (`rag_status`, `rag_collections`, `rag_search`, `rag_context`);
-  siehe [rag.de.md](rag.de.md). Die lokale Compose-Datei bietet dafür ein
-  optionales Profil `rag` für einen Loopback-only-Qdrant-Sidecar.
+  der Daemon registriert Skill und lesenden DockWeave-MCP-Server zudem als
+  Standard für alle Agententypen (`opencode`, `claude`, `codex`, `hermes`,
+  `gemini`, `antigravity`, `custom`) und ergänzt Bestandsagenten, ohne
+  Nutzer-/Type-Einträge zu überschreiben; siehe [rag.de.md](rag.de.md). Die
+  lokale Compose-Datei bietet dafür ein optionales Profil `rag` für einen
+  Loopback-only-Qdrant-Sidecar.
 
 ## Stores
 

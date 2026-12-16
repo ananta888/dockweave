@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"github.com/ananta888/dockweave/internal/memory"
 	"github.com/ananta888/dockweave/internal/model"
 	"github.com/ananta888/dockweave/internal/persistence"
+	"github.com/ananta888/dockweave/internal/skillcatalog"
 )
 
 // MountOps abstracts the privileged mount manager (enables unit tests
@@ -89,6 +91,11 @@ type Service struct {
 	// Grants revokes grants during agent removal (usually *workspaces.Service).
 	// Required before removing agents that hold grants.
 	Grants GrantRevoker
+	// RAG integration: when enabled, agents receive a per-agent read-only
+	// bridge (RAGBridge callback) and standard skill/MCP defaults.
+	RAGEnabled bool
+	RAGBridge  func(agentID string) (socketPath, dir string, err error)
+	Skills     *skillcatalog.Catalog
 }
 
 // ErrMemoryUnavailable is returned when memory snapshotting is not configured.
@@ -1026,11 +1033,130 @@ func (s *Service) materializeConfigInto(ctx context.Context, a *model.Agent, age
 	if err != nil {
 		return err
 	}
-	if err := agentconfig.Write(memPath, a.Type, a.UID, a.GID,
-		mergeMCP(typeMCP, mcps), mergeSkills(typeSkills, skills)); err != nil {
+	mergedMCP := mergeMCP(typeMCP, mcps)
+	mergedSkills := mergeSkills(typeSkills, skills)
+	if s.RAGEnabled {
+		mergedMCP = ensureRAGMCPServer(mergedMCP)
+		mergedSkills = s.ensureRAGSkill(mergedSkills)
+	}
+	if err := agentconfig.Write(memPath, a.Type, a.UID, a.GID, mergedMCP, mergedSkills); err != nil {
 		return err
 	}
 	return agentconfig.WriteInstructions(agentDir, memPath, a.Type, a.UID, a.GID)
+}
+
+func ensureRAGMCPServer(mcps []*model.AgentMCP) []*model.AgentMCP {
+	for _, m := range mcps {
+		if m.Name == "dockweave" {
+			return mcps // never overwrite an operator-defined entry
+		}
+	}
+	return append(mcps, &model.AgentMCP{
+		Name: "dockweave", Transport: model.MCPStdio, Command: "dockweave",
+		Args: []string{"mcp"}, EnvKeys: []string{"DOCKWEAVE_RAG_URL"}, Enabled: true,
+		Contract: "Read-only DockWeave MCP tools including rag_status, rag_collections, rag_search, rag_context; uses the per-agent DOCKWEAVE_RAG_URL bridge.",
+	})
+}
+
+func (s *Service) ensureRAGSkill(skills []*model.AgentSkill) []*model.AgentSkill {
+	for _, sk := range skills {
+		if sk.Name == "rag-example" {
+			return skills
+		}
+	}
+	sk := &model.AgentSkill{
+		Name: "rag-example", Enabled: true,
+		Description: "RAG standard skill: daemon-mediated retrieval or offline stdlib fallback.",
+	}
+	if s.Skills != nil {
+		if p, ok := s.Skills.Path("rag-example"); ok {
+			sk.SourcePath = p
+		}
+	}
+	return append(skills, sk)
+}
+
+// EnsureRAGDefaults registers the standard RAG skill and DockWeave MCP server
+// as type defaults for all agent types and backfills missing per-agent rows
+// without overwriting existing operator configuration.
+func (s *Service) EnsureRAGDefaults(ctx context.Context, actor string) error {
+	if !s.RAGEnabled {
+		return nil
+	}
+	types := []string{"opencode", "claude", "codex", "hermes", "gemini", "antigravity", "custom"}
+	sort.Strings(types)
+	now := time.Now()
+	skillPath := ""
+	if s.Skills != nil {
+		if p, ok := s.Skills.Path("rag-example"); ok {
+			skillPath = p
+		}
+	}
+	addedMCP, addedSkills := 0, 0
+	for _, typ := range types {
+		rm, err := s.Store.ListAgentTypeMCP(ctx, typ)
+		if err != nil {
+			return err
+		}
+		haveMCP := false
+		for _, m := range rm {
+			if m.Name == "dockweave" {
+				haveMCP = true
+				break
+			}
+		}
+		if !haveMCP {
+			m := &model.AgentTypeMCP{
+				ID: model.NewID("tmcp"), AgentType: typ, Name: "dockweave",
+				Transport: model.MCPStdio, Command: "dockweave", Args: []string{"mcp"},
+				EnvKeys: []string{"DOCKWEAVE_RAG_URL"}, Enabled: true,
+				Contract:  "Read-only DockWeave MCP tools including RAG tools.",
+				CreatedAt: now, UpdatedAt: now,
+			}
+			if err := s.Store.CreateAgentTypeMCP(ctx, m); err == nil {
+				addedMCP++
+			}
+		}
+		rs, err := s.Store.ListAgentTypeSkills(ctx, typ)
+		if err != nil {
+			return err
+		}
+		haveSkill := false
+		for _, sk := range rs {
+			if sk.Name == "rag-example" {
+				haveSkill = true
+				break
+			}
+		}
+		if !haveSkill {
+			sk := &model.AgentTypeSkill{
+				ID: model.NewID("tskl"), AgentType: typ, Name: "rag-example",
+				Description: "RAG standard skill: daemon-mediated retrieval or offline fallback.",
+				SourcePath:  skillPath, Enabled: true, CreatedAt: now, UpdatedAt: now,
+			}
+			if err := s.Store.CreateAgentTypeSkill(ctx, sk); err == nil {
+				addedSkills++
+			}
+		}
+	}
+	// Backfill existing agents without touching configured entries.
+	agts, err := s.Store.ListAgents(ctx)
+	if err != nil {
+		return err
+	}
+	agentMCP, agentSkills := 0, 0
+	for _, a := range agts {
+		m, sk, err := s.seedAgentDefaults(ctx, a.ID, a.Type)
+		if err != nil {
+			return err
+		}
+		agentMCP += m
+		agentSkills += sk
+	}
+	if addedMCP+addedSkills+agentMCP+agentSkills > 0 {
+		s.event(ctx, model.EventAgentIdentity, actor, "", fmt.Sprintf("rag defaults ensured: type mcp=%d skills=%d agent mcp=%d skills=%d", addedMCP, addedSkills, agentMCP, agentSkills))
+	}
+	return nil
 }
 
 // Instructions returns the role instructions (/agent/AGENTS.md) of an agent.
@@ -1487,6 +1613,23 @@ func (s *Service) Start(ctx context.Context, idOrName, actor string) (*model.Age
 	if err != nil {
 		return nil, err
 	}
+	ragBridgeDir := ""
+	if s.RAGEnabled {
+		if s.RAGBridge == nil {
+			return nil, errors.New("rag is enabled but no agent bridge is configured (fail closed)")
+		}
+		_, dir, err := s.RAGBridge(a.ID)
+		if err != nil {
+			return nil, fmt.Errorf("start rag agent bridge: %w", err)
+		}
+		if dir == "" {
+			return nil, errors.New("rag agent bridge returned no directory (fail closed)")
+		}
+		ragBridgeDir = dir
+		runtimeAgent.Env = appendDefaultEnv(runtimeAgent.Env, "DOCKWEAVE_RAG_URL", "unix:///run/dockweave/rag/rag.sock")
+		runtimeAgent.Env = appendDefaultEnv(runtimeAgent.Env, "DOCKWEAVE_RAG_ENABLED", "true")
+		runtimeAgent.Env = appendDefaultEnv(runtimeAgent.Env, "DOCKWEAVE_RAG_AGENT_ID", a.ID)
+	}
 	ncid, err := s.Docker.Create(ctx, dockerclient.ContainerSpec{
 		Agent:        &runtimeAgent,
 		AgentDir:     s.agentDir(a),
@@ -1497,6 +1640,7 @@ func (s *Service) Start(ctx context.Context, idOrName, actor string) (*model.Age
 		WorkingDir:   workDir,
 		Members:      memberMounts,
 		InitScript:   initScript,
+		RAGBridgeDir: ragBridgeDir,
 	})
 	if err != nil {
 		return nil, err

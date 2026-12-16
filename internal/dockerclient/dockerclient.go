@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -83,6 +84,10 @@ type ContainerSpec struct {
 	// InitScript is a host file mounted at /run/dockweave/pod-init.sh and run
 	// as the container command when Members is non-empty.
 	InitScript string
+	// RAGBridgeDir is the per-agent read-only bridge directory mounted at
+	// /run/dockweave/rag (contains rag.sock). No daemon admin socket is ever
+	// mounted into the container.
+	RAGBridgeDir string
 }
 
 // ContainerName returns the deterministic container name for an agent.
@@ -220,6 +225,16 @@ func containerEnv(agentEnv []string) []string {
 	return append([]string{"HOME=/memory"}, agentEnv...)
 }
 
+func hasEnvKey(env []string, key string) bool {
+	prefix := key + "="
+	for _, e := range env {
+		if strings.HasPrefix(e, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
 // Create creates (but does not start) the hardened agent container.
 func (c *Client) Create(ctx context.Context, spec ContainerSpec) (string, error) {
 	a := spec.Agent
@@ -281,6 +296,21 @@ func (c *Client) Create(ctx context.Context, spec ContainerSpec) (string, error)
 			mount.Mount{Type: mount.TypeBind, Source: m.AgentDir, Target: "/members/" + m.Name + "/agent", ReadOnly: m.AgentRO},
 			mount.Mount{Type: mount.TypeBind, Source: m.MemoryDir, Target: "/members/" + m.Name + "/memory"},
 		)
+	}
+	if spec.KnowledgeDir != "" {
+		if fi, err := os.Stat(spec.KnowledgeDir); err == nil && fi.IsDir() {
+			mounts = append(mounts, mount.Mount{Type: mount.TypeBind, Source: spec.KnowledgeDir, Target: "/knowledge"})
+			if !hasEnvKey(a.Env, "DOCKWEAVE_KNOWLEDGE_DIR") {
+				cfg.Env = append(cfg.Env, "DOCKWEAVE_KNOWLEDGE_DIR=/knowledge")
+			}
+		}
+	}
+	if spec.RAGBridgeDir != "" {
+		if fi, err := os.Stat(spec.RAGBridgeDir); err == nil && fi.IsDir() {
+			mounts = append(mounts, mount.Mount{Type: mount.TypeBind, Source: spec.RAGBridgeDir, Target: "/run/dockweave/rag", ReadOnly: true})
+		} else {
+			return "", fmt.Errorf("rag bridge dir unavailable: %w", err)
+		}
 	}
 	if len(spec.Members) > 0 && spec.InitScript != "" {
 		mounts = append(mounts, mount.Mount{Type: mount.TypeBind, Source: spec.InitScript, Target: PodInitPath, ReadOnly: true})

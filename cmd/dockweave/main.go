@@ -868,7 +868,17 @@ func mcpCmd() *cobra.Command {
 			"over stdio. Intended as an MCP server entrypoint for AI assistants;\n" +
 			"it never exposes mutating operations (no mounts, grants, lifecycle).",
 		Run: func(cmd *cobra.Command, args []string) {
-			srv := &mcp.Server{Client: sdk.New(socketPath), In: os.Stdin, Out: os.Stdout}
+			cl := sdk.New(socketPath)
+			ragOnly := false
+			if u := strings.TrimSpace(os.Getenv("DOCKWEAVE_RAG_URL")); u != "" {
+				ragOnly = true
+				if strings.HasPrefix(u, "unix://") {
+					cl = sdk.New(strings.TrimPrefix(u, "unix://"))
+				} else {
+					cl = sdk.NewHTTP(u)
+				}
+			}
+			srv := &mcp.Server{Client: cl, In: os.Stdin, Out: os.Stdout, RAGOnly: ragOnly}
 			if err := srv.Serve(context.Background()); err != nil {
 				fail(err)
 			}

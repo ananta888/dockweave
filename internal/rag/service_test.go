@@ -27,7 +27,7 @@ func TestServiceIndexSearchContextAndGrants(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(docs, ".env"), []byte("SECRET_TOKEN=must-not-be-indexed\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	svc, err := NewService(Config{Enabled: true, Root: filepath.Join(root, "rag"), Backend: "embedded"})
+	svc, err := NewService(Config{Enabled: true, Root: filepath.Join(root, "rag"), Backend: "embedded", AllowUnencrypted: true})
 	if err != nil {
 		t.Fatal(err)
 	}

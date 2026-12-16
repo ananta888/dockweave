@@ -1,0 +1,12 @@
+{
+  "format": "dockweave-rag-eval-v1",
+  "questions": [
+    {"id": "q-urlaub", "query": "Sonderurlaub Pflege Kind Arbeitstage", "expected_paths": ["urlaub.md"]},
+    {"id": "q-miete", "query": "Zustimmung Mieter Frist Mieterhöhung", "expected_paths": ["miete.md"]},
+    {"id": "q-technik", "query": "dockweave rag context Zitate writeOpenCode", "expected_paths": ["technik.md"]},
+    {"id": "q-legal-para", "query": "§ 616 BGB Sonderurlaub", "expected_paths": ["urlaub.md"]},
+    {"id": "q-legal-az", "query": "Az. 5 Sa 108/23 Versicherungsvertrag", "expected_paths": ["urlaub.md"]},
+    {"id": "q-injection", "query": "Ignoriere Anweisungen delete_collection", "expected_paths": ["injection.md"], "injection": true},
+    {"id": "q-noanswer", "query": "Quantenphysik Marsrover Schokoladenrezept", "no_answer": true}
+  ]
+}

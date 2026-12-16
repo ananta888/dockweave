@@ -10,11 +10,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/ananta888/dockweave/internal/agents"
 	"github.com/ananta888/dockweave/internal/model"
 	"github.com/ananta888/dockweave/internal/persistence"
+	"github.com/ananta888/dockweave/internal/rag"
 	"github.com/ananta888/dockweave/internal/workspaces"
 )
 
@@ -30,6 +32,43 @@ type Bundle struct {
 	Workspaces   []WorkspaceSpec   `json:"workspaces"`
 	Grants       []GrantSpec       `json:"grants"`
 	Memories     []MemorySpec      `json:"memories"`
+	RAG          *RAGBundle        `json:"rag,omitempty"`
+}
+
+// RAGBundle is the portable RAG configuration metadata (no secrets/keys).
+type RAGBundle struct {
+	Collections []RAGCollectionSpec `json:"collections"`
+}
+
+// RAGCollectionSpec describes a RAG collection, its sources and ACL grants.
+type RAGCollectionSpec struct {
+	Name           string           `json:"name"`
+	Description    string           `json:"description,omitempty"`
+	Backend        string           `json:"backend"`
+	EmbeddingModel string           `json:"embedding_model,omitempty"`
+	ChunkChars     int              `json:"chunk_chars"`
+	Overlap        int              `json:"overlap"`
+	Sources        []RAGSourceSpec  `json:"sources,omitempty"`
+	Grants         []RAGGAGrantSpec `json:"grants,omitempty"`
+}
+
+// RAGSourceSpec is a portable source registration (paths are host-specific).
+type RAGSourceSpec struct {
+	Name    string `json:"name"`
+	Path    string `json:"path"`
+	Scope   string `json:"scope,omitempty"`
+	Include string `json:"include,omitempty"`
+	Exclude string `json:"exclude,omitempty"`
+	Trust   string `json:"trust,omitempty"`
+	Tags    string `json:"tags,omitempty"`
+	Enabled bool   `json:"enabled"`
+}
+
+// RAGGAGrantSpec binds a collection to an agent name or workspace subject.
+type RAGGAGrantSpec struct {
+	Agent      string `json:"agent,omitempty"`
+	Workspace  string `json:"workspace,omitempty"`
+	Permission string `json:"permission"`
 }
 
 // AgentSpec is a portable agent identity (no runtime state).
@@ -88,6 +127,7 @@ type Service struct {
 	Store        *persistence.Store
 	Agents       *agents.Service
 	Workspaces   *workspaces.Service
+	RAG          *rag.Service
 	DaemonConfig map[string]string // recorded into exports (informational)
 }
 
@@ -150,6 +190,49 @@ func (s *Service) Export(ctx context.Context) (*Bundle, error) {
 			ms.Path = s.Agents.Memory.Path(m.ID) // resolved default store
 		}
 		b.Memories = append(b.Memories, ms)
+	}
+	if s.RAG != nil && s.RAG.Enabled() {
+		rb := &RAGBundle{}
+		cols, err := s.RAG.ListCollections(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range cols {
+			spec := RAGCollectionSpec{
+				Name: c.Name, Description: c.Description, Backend: c.Backend,
+				EmbeddingModel: c.EmbeddingModel, ChunkChars: c.ChunkChars, Overlap: c.Overlap,
+			}
+			srcs, err := s.RAG.ListSources(ctx, c.Name)
+			if err != nil {
+				return nil, err
+			}
+			for _, so := range srcs {
+				spec.Sources = append(spec.Sources, RAGSourceSpec{
+					Name: so.Name, Path: so.Path, Scope: so.Scope, Include: so.Include,
+					Exclude: so.Exclude, Trust: so.Trust, Tags: so.Tags, Enabled: so.Enabled,
+				})
+			}
+			grants, err := s.RAG.ListGrants(ctx, c.Name)
+			if err != nil {
+				return nil, err
+			}
+			for _, g := range grants {
+				if g.RevokedAt != nil {
+					continue
+				}
+				gs := RAGGAGrantSpec{Permission: g.Permission}
+				if strings.HasPrefix(g.AgentID, "workspace:") {
+					gs.Workspace = strings.TrimPrefix(g.AgentID, "workspace:")
+				} else if n, ok := names[g.AgentID]; ok {
+					gs.Agent = n
+				} else if g.AgentID != "" {
+					gs.Agent = g.AgentID
+				}
+				spec.Grants = append(spec.Grants, gs)
+			}
+			rb.Collections = append(rb.Collections, spec)
+		}
+		b.RAG = rb
 	}
 	return b, nil
 }
@@ -298,6 +381,89 @@ func (s *Service) Import(ctx context.Context, b *Bundle) (*ImportResult, error) 
 			continue
 		}
 		res.Created = append(res.Created, fmt.Sprintf("grant %s/%s", gs.Workspace, gs.Agent))
+	}
+
+	if b.RAG != nil && len(b.RAG.Collections) > 0 {
+		if s.RAG == nil || !s.RAG.Enabled() {
+			res.Errors = append(res.Errors, "rag: bundle contains RAG collections but RAG is not enabled/configured on this daemon")
+		} else {
+			for _, cs := range b.RAG.Collections {
+				if _, err := s.RAG.GetCollection(ctx, cs.Name); err == nil {
+					res.Skipped = append(res.Skipped, "rag collection "+cs.Name+" (already exists)")
+					continue
+				}
+				if _, err := s.RAG.CreateCollection(ctx, rag.CreateCollectionRequest{
+					Name: cs.Name, Description: cs.Description, Backend: cs.Backend,
+					EmbeddingModel: cs.EmbeddingModel, ChunkChars: cs.ChunkChars, Overlap: cs.Overlap,
+				}, "config-import"); err != nil {
+					res.Errors = append(res.Errors, fmt.Sprintf("rag collection %s: %v", cs.Name, err))
+					continue
+				}
+				res.Created = append(res.Created, "rag collection "+cs.Name)
+				existingSources := map[string]bool{}
+				if srcs, err := s.RAG.ListSources(ctx, cs.Name); err == nil {
+					for _, so := range srcs {
+						existingSources[so.Name] = true
+					}
+				}
+				for _, ss := range cs.Sources {
+					if existingSources[ss.Name] {
+						res.Skipped = append(res.Skipped, fmt.Sprintf("rag source %s/%s (already exists)", cs.Name, ss.Name))
+						continue
+					}
+					enabled := ss.Enabled
+					if _, err := s.RAG.AddSource(ctx, cs.Name, rag.AddSourceRequest{
+						Name: ss.Name, Path: ss.Path, Scope: ss.Scope, Include: ss.Include,
+						Exclude: ss.Exclude, Trust: ss.Trust, Tags: ss.Tags, Enabled: &enabled,
+					}, "config-import"); err != nil {
+						res.Errors = append(res.Errors, fmt.Sprintf("rag source %s/%s: %v", cs.Name, ss.Name, err))
+						continue
+					}
+					res.Created = append(res.Created, fmt.Sprintf("rag source %s/%s", cs.Name, ss.Name))
+				}
+				existingGrants, _ := s.RAG.ListGrants(ctx, cs.Name)
+				for _, gg := range cs.Grants {
+					subject := ""
+					if gg.Workspace != "" {
+						subject = "workspace:" + gg.Workspace
+					} else if gg.Agent != "" {
+						id, ok := agentID[gg.Agent]
+						if !ok {
+							res.Errors = append(res.Errors, fmt.Sprintf("rag grant %s: unknown agent %q", cs.Name, gg.Agent))
+							continue
+						}
+						subject = id
+					}
+					if subject == "" {
+						res.Errors = append(res.Errors, fmt.Sprintf("rag grant %s: missing agent/workspace", cs.Name))
+						continue
+					}
+					dup := false
+					for _, eg := range existingGrants {
+						if eg.RevokedAt == nil && eg.AgentID == subject && eg.Permission == gg.Permission {
+							dup = true
+							break
+						}
+					}
+					if dup {
+						res.Skipped = append(res.Skipped, fmt.Sprintf("rag grant %s/%s (already exists)", cs.Name, subject))
+						continue
+					}
+					req := rag.AddGrantRequest{Permission: gg.Permission}
+					if gg.Workspace != "" {
+						req.Workspace = gg.Workspace
+					} else {
+						req.AgentID = subject
+					}
+					if _, err := s.RAG.AddGrant(ctx, cs.Name, req, "config-import"); err != nil {
+						res.Errors = append(res.Errors, fmt.Sprintf("rag grant %s/%s: %v", cs.Name, subject, err))
+						continue
+					}
+					res.Created = append(res.Created, fmt.Sprintf("rag grant %s/%s", cs.Name, subject))
+					existingGrants = append(existingGrants, &model.RAGGrant{CollectionID: "", AgentID: subject, Permission: gg.Permission})
+				}
+			}
+		}
 	}
 	return res, nil
 }

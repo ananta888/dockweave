@@ -37,7 +37,9 @@ export class ApiService {
   private req<T>(obs: Observable<T>): Observable<T> {
     return obs.pipe(catchError((err: HttpErrorResponse) => {
       const msg = err.error?.error?.message || err.error?.error || err.message || 'request failed';
-      return throwError(() => new Error(msg));
+      const wrapped = new Error(msg) as Error & { status?: number };
+      wrapped.status = err.status;
+      return throwError(() => wrapped);
     }));
   }
 
@@ -200,6 +202,10 @@ export class ApiService {
   ragDeleteSource(name: string, source: string): Observable<unknown> {
     return this.req(this.http.delete(`${this.base}/rag/collections/${encodeURIComponent(name)}/sources/${encodeURIComponent(source)}`));
   }
+  ragDocuments(name: string): Observable<any[]> { return this.req(this.http.get<any[]>(`${this.base}/rag/collections/${encodeURIComponent(name)}/documents`)); }
+  ragDeleteDocument(name: string, path: string): Observable<unknown> {
+    return this.req(this.http.delete(`${this.base}/rag/collections/${encodeURIComponent(name)}/documents?path=${encodeURIComponent(path)}&confirm=true`));
+  }
   ragStartIndex(name: string): Observable<any> { return this.req(this.http.post<any>(`${this.base}/rag/collections/${encodeURIComponent(name)}/index`, {})); }
   ragJobs(): Observable<any[]> { return this.req(this.http.get<any[]>(`${this.base}/rag/jobs`)); }
   ragSearch(name: string, body: { query: string; top?: number; mode?: string; agent_id?: string }): Observable<{ query: string; mode: string; results: any[] }> {
@@ -209,7 +215,7 @@ export class ApiService {
     return this.req(this.http.post<{ query: string; mode: string; text: string; results: any[] }>(`${this.base}/rag/collections/${encodeURIComponent(name)}/context`, body));
   }
   ragListGrants(name: string): Observable<any[]> { return this.req(this.http.get<any[]>(`${this.base}/rag/collections/${encodeURIComponent(name)}/grants`)); }
-  ragAddGrant(name: string, body: { agent_id: string; permission?: string }): Observable<any> {
+  ragAddGrant(name: string, body: { agent_id?: string; workspace?: string; permission?: string }): Observable<any> {
     return this.req(this.http.post<any>(`${this.base}/rag/collections/${encodeURIComponent(name)}/grants`, body));
   }
   ragRevokeGrant(name: string, target: string): Observable<unknown> {

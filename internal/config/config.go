@@ -2,11 +2,42 @@
 package config
 
 import (
+	"errors"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 )
+
+func validateEndpointURL(raw string, allowInsecureHTTP bool) error {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return fmt.Errorf("invalid URL: %w", err)
+	}
+	switch u.Scheme {
+	case "https":
+		if u.Host == "" {
+			return errors.New("URL missing host")
+		}
+		return nil
+	case "http":
+		if u.Host == "" {
+			return errors.New("URL missing host")
+		}
+		h := u.Hostname()
+		if allowInsecureHTTP || strings.EqualFold(h, "localhost") {
+			return nil
+		}
+		if ip := net.ParseIP(h); ip != nil && ip.IsLoopback() {
+			return nil
+		}
+		return fmt.Errorf("insecure http URL %q (use https or RAG_ALLOW_INSECURE_HTTP=true for local tests)", u.Host)
+	default:
+		return fmt.Errorf("unsupported URL scheme %q", u.Scheme)
+	}
+}
 
 // Config holds daemon settings.
 type Config struct {
@@ -98,21 +129,50 @@ type Config struct {
 	LocalRequireCgroup bool
 
 	// RAG integration (opt-in). Backend is embedded (default) or qdrant.
-	RAGEnabled            bool
-	RAGBackend            string
-	RAGRoot               string
-	RAGChunkChars         int
-	RAGOverlap            int
-	RAGMaxFileBytes       int64
-	RAGMaxFiles           int
-	RAGMaxChunks          int
-	RAGEmbeddingsURL      string
-	RAGEmbeddingsModel    string
-	RAGEmbeddingsKeyFile  string
-	RAGQdrantURL          string
-	RAGQdrantCollection   string
-	RAGQdrantKeyFile      string
-	RAGDefaultSearchLimit int
+	RAGEnabled              bool
+	RAGBackend              string
+	RAGRoot                 string
+	RAGChunkChars           int
+	RAGOverlap              int
+	RAGMaxTokens            int
+	RAGMaxFileBytes         int64
+	RAGMaxFiles             int
+	RAGMaxChunks            int
+	RAGEmbeddingsURL        string
+	RAGEmbeddingsModel      string
+	RAGEmbeddingsKeyFile    string
+	RAGEmbeddingsTLSCAFile  string
+	RAGEmbeddingsBatchSize  int
+	RAGEmbeddingsRetries    int
+	RAGEmbeddingsTimeoutSec int
+	RAGQdrantURL            string
+	RAGQdrantCollection     string
+	RAGQdrantKeyFile        string
+	RAGQdrantTLSCAFile      string
+	RAGQdrantRetries        int
+	RAGQdrantTimeoutSec     int
+	RAGDefaultSearchLimit   int
+	RAGAllowInsecureHTTP    bool
+	RAGAllowUnencrypted     bool
+	RAGEncryptionKeyFile    string
+	RAGRetentionDays        int
+	RAGAutoReindex          bool
+	RAGOCREnabled           bool
+	RAGPIIMode              string
+	RAGStopwords            []string
+	RAGMaxQueryChars        int
+	RAGMaxContextChars      int
+	RAGMaxConcurrentJobs    int
+	RAGMaxJobDurationSec    int
+	RAGRatelimitPerMin      int
+	RAGHybridAlpha          float64
+	RAGMMRLambda            float64
+	RAGMinScore             float64
+	RAGMaxPerSource         int
+	RAGRerankerURL          string
+	RAGRerankerKeyFile      string
+	RAGRerankerTimeoutSec   int
+	RAGRerankerFailOpen     bool
 }
 
 // Default returns the default configuration.
@@ -124,32 +184,46 @@ func Default() Config {
 		AllowedRoots: []string{
 			"/srv", "/home", "/opt/projects", "/var/lib/dockweave/shared",
 		},
-		AdminUIDs:             []uint32{0},
-		MonitorUIDs:           nil,
-		AgentUID:              1000,
-		AgentGID:              1000,
-		AllowRootContainer:    false,
-		SocketGroup:           "dockweave",
-		KnowledgeDir:          "/var/lib/dockweave/knowledge",
-		TicketRolesFile:       "/etc/dockweave/ticket-roles.json",
-		ChatContinuity:        "daemon",
-		LocalRoot:             "/var/lib/dockweave/local",
-		LocalBaseRootfs:       "/var/lib/dockweave/local/rootfs",
-		LocalUIDStart:         200000,
-		LocalUIDEnd:           299999,
-		LocalHelperPath:       "/usr/local/bin/dockweave-local-init",
-		LocalCgroupRoot:       "/sys/fs/cgroup/dockweave",
-		LocalBrokerSocket:     "/var/lib/dockweave/broker/broker.sock",
-		LocalRequireCgroup:    true,
-		RAGBackend:            "embedded",
-		RAGRoot:               "/var/lib/dockweave/rag",
-		RAGChunkChars:         1200,
-		RAGOverlap:            200,
-		RAGMaxFileBytes:       2 << 20,
-		RAGMaxFiles:           5000,
-		RAGMaxChunks:          200000,
-		RAGQdrantCollection:   "dockweave_rag",
-		RAGDefaultSearchLimit: 5,
+		AdminUIDs:               []uint32{0},
+		MonitorUIDs:             nil,
+		AgentUID:                1000,
+		AgentGID:                1000,
+		AllowRootContainer:      false,
+		SocketGroup:             "dockweave",
+		KnowledgeDir:            "/var/lib/dockweave/knowledge",
+		TicketRolesFile:         "/etc/dockweave/ticket-roles.json",
+		ChatContinuity:          "daemon",
+		LocalRoot:               "/var/lib/dockweave/local",
+		LocalBaseRootfs:         "/var/lib/dockweave/local/rootfs",
+		LocalUIDStart:           200000,
+		LocalUIDEnd:             299999,
+		LocalHelperPath:         "/usr/local/bin/dockweave-local-init",
+		LocalCgroupRoot:         "/sys/fs/cgroup/dockweave",
+		LocalBrokerSocket:       "/var/lib/dockweave/broker/broker.sock",
+		LocalRequireCgroup:      true,
+		RAGBackend:              "embedded",
+		RAGRoot:                 "/var/lib/dockweave/rag",
+		RAGChunkChars:           1200,
+		RAGOverlap:              200,
+		RAGMaxTokens:            2048,
+		RAGMaxFileBytes:         2 << 20,
+		RAGMaxFiles:             5000,
+		RAGMaxChunks:            200000,
+		RAGEmbeddingsBatchSize:  32,
+		RAGEmbeddingsRetries:    2,
+		RAGEmbeddingsTimeoutSec: 90,
+		RAGQdrantCollection:     "dockweave_rag",
+		RAGQdrantRetries:        2,
+		RAGQdrantTimeoutSec:     60,
+		RAGDefaultSearchLimit:   5,
+		RAGPIIMode:              "off",
+		RAGMaxQueryChars:        2000,
+		RAGMaxContextChars:      200000,
+		RAGMaxConcurrentJobs:    2,
+		RAGMaxJobDurationSec:    600,
+		RAGRatelimitPerMin:      240,
+		RAGHybridAlpha:          0.55,
+		RAGRerankerTimeoutSec:   15,
 	}
 }
 
@@ -162,8 +236,12 @@ func Load(path string) (Config, error) {
 		if err != nil {
 			return cfg, fmt.Errorf("read config %q: %w", path, err)
 		}
-		applyPairs(&cfg, strings.Split(string(b), "\n"))
-		if err := validateLocalKeys(strings.Split(string(b), "\n")); err != nil {
+		lines := strings.Split(string(b), "\n")
+		applyPairs(&cfg, lines)
+		if err := validateLocalKeys(lines); err != nil {
+			return cfg, err
+		}
+		if err := validateRAGKeys(lines); err != nil {
 			return cfg, err
 		}
 	}
@@ -177,9 +255,15 @@ func Load(path string) (Config, error) {
 	if err := validateLocalKeys(env); err != nil {
 		return cfg, err
 	}
+	if err := validateRAGKeys(env); err != nil {
+		return cfg, err
+	}
 	applyPairs(&cfg, env)
 	if cfg.DBPath == "" {
 		cfg.DBPath = filepath.Join(cfg.Root, "dockweave.db")
+	}
+	if err := validateRAG(&cfg); err != nil {
+		return cfg, err
 	}
 	return cfg, nil
 }
@@ -333,8 +417,174 @@ func applyPairs(cfg *Config, lines []string) {
 			cfg.RAGQdrantKeyFile = v
 		case "RAG_DEFAULT_SEARCH_LIMIT":
 			fmt.Sscanf(v, "%d", &cfg.RAGDefaultSearchLimit)
+		case "RAG_MAX_TOKENS":
+			fmt.Sscanf(v, "%d", &cfg.RAGMaxTokens)
+		case "RAG_EMBEDDINGS_TLS_CA_FILE":
+			cfg.RAGEmbeddingsTLSCAFile = v
+		case "RAG_EMBEDDINGS_BATCH_SIZE":
+			fmt.Sscanf(v, "%d", &cfg.RAGEmbeddingsBatchSize)
+		case "RAG_EMBEDDINGS_RETRIES":
+			fmt.Sscanf(v, "%d", &cfg.RAGEmbeddingsRetries)
+		case "RAG_EMBEDDINGS_TIMEOUT_SEC":
+			fmt.Sscanf(v, "%d", &cfg.RAGEmbeddingsTimeoutSec)
+		case "RAG_QDRANT_TLS_CA_FILE":
+			cfg.RAGQdrantTLSCAFile = v
+		case "RAG_QDRANT_RETRIES":
+			fmt.Sscanf(v, "%d", &cfg.RAGQdrantRetries)
+		case "RAG_QDRANT_TIMEOUT_SEC":
+			fmt.Sscanf(v, "%d", &cfg.RAGQdrantTimeoutSec)
+		case "RAG_ALLOW_INSECURE_HTTP":
+			cfg.RAGAllowInsecureHTTP = v == "true" || v == "1"
+		case "RAG_ALLOW_UNENCRYPTED":
+			cfg.RAGAllowUnencrypted = v == "true" || v == "1"
+		case "RAG_ENCRYPTION_KEY_FILE":
+			cfg.RAGEncryptionKeyFile = v
+		case "RAG_RETENTION_DAYS":
+			fmt.Sscanf(v, "%d", &cfg.RAGRetentionDays)
+		case "RAG_AUTO_REINDEX":
+			cfg.RAGAutoReindex = v == "true" || v == "1"
+		case "RAG_OCR_ENABLED":
+			cfg.RAGOCREnabled = v == "true" || v == "1"
+		case "RAG_PII_MODE":
+			cfg.RAGPIIMode = strings.ToLower(v)
+		case "RAG_STOPWORDS":
+			for _, w := range strings.Split(v, ",") {
+				if w = strings.TrimSpace(w); w != "" {
+					cfg.RAGStopwords = append(cfg.RAGStopwords, w)
+				}
+			}
+		case "RAG_MAX_QUERY_CHARS":
+			fmt.Sscanf(v, "%d", &cfg.RAGMaxQueryChars)
+		case "RAG_MAX_CONTEXT_CHARS":
+			fmt.Sscanf(v, "%d", &cfg.RAGMaxContextChars)
+		case "RAG_MAX_CONCURRENT_JOBS":
+			fmt.Sscanf(v, "%d", &cfg.RAGMaxConcurrentJobs)
+		case "RAG_JOB_TIMEOUT_SEC":
+			fmt.Sscanf(v, "%d", &cfg.RAGMaxJobDurationSec)
+		case "RAG_RATE_LIMIT_PER_MIN":
+			fmt.Sscanf(v, "%d", &cfg.RAGRatelimitPerMin)
+		case "RAG_HYBRID_ALPHA":
+			fmt.Sscanf(v, "%f", &cfg.RAGHybridAlpha)
+		case "RAG_MMR_LAMBDA":
+			fmt.Sscanf(v, "%f", &cfg.RAGMMRLambda)
+		case "RAG_MIN_SCORE":
+			fmt.Sscanf(v, "%f", &cfg.RAGMinScore)
+		case "RAG_MAX_PER_SOURCE":
+			fmt.Sscanf(v, "%d", &cfg.RAGMaxPerSource)
+		case "RAG_RERANKER_URL":
+			cfg.RAGRerankerURL = v
+		case "RAG_RERANKER_KEY_FILE":
+			cfg.RAGRerankerKeyFile = v
+		case "RAG_RERANKER_TIMEOUT_SEC":
+			fmt.Sscanf(v, "%d", &cfg.RAGRerankerTimeoutSec)
+		case "RAG_RERANKER_FAIL_OPEN":
+			cfg.RAGRerankerFailOpen = v == "true" || v == "1"
 		}
 	}
+}
+
+var knownRAGKeys = map[string]bool{
+	"RAG_ENABLED": true, "RAG_BACKEND": true, "RAG_ROOT": true,
+	"RAG_CHUNK_CHARS": true, "RAG_OVERLAP": true, "RAG_MAX_TOKENS": true,
+	"RAG_MAX_FILE_BYTES": true, "RAG_MAX_FILES": true, "RAG_MAX_CHUNKS": true,
+	"RAG_EMBEDDINGS_URL": true, "RAG_EMBEDDINGS_MODEL": true, "RAG_EMBEDDINGS_KEY_FILE": true,
+	"RAG_EMBEDDINGS_TLS_CA_FILE": true, "RAG_EMBEDDINGS_BATCH_SIZE": true,
+	"RAG_EMBEDDINGS_RETRIES": true, "RAG_EMBEDDINGS_TIMEOUT_SEC": true,
+	"RAG_QDRANT_URL": true, "RAG_QDRANT_COLLECTION": true, "RAG_QDRANT_KEY_FILE": true,
+	"RAG_QDRANT_TLS_CA_FILE": true, "RAG_QDRANT_RETRIES": true, "RAG_QDRANT_TIMEOUT_SEC": true,
+	"RAG_DEFAULT_SEARCH_LIMIT": true, "RAG_ALLOW_INSECURE_HTTP": true,
+	"RAG_ALLOW_UNENCRYPTED": true, "RAG_ENCRYPTION_KEY_FILE": true,
+	"RAG_RETENTION_DAYS": true, "RAG_AUTO_REINDEX": true, "RAG_OCR_ENABLED": true,
+	"RAG_PII_MODE": true, "RAG_STOPWORDS": true, "RAG_MAX_QUERY_CHARS": true,
+	"RAG_MAX_CONTEXT_CHARS": true, "RAG_MAX_CONCURRENT_JOBS": true,
+	"RAG_JOB_TIMEOUT_SEC": true, "RAG_RATE_LIMIT_PER_MIN": true,
+	"RAG_HYBRID_ALPHA": true, "RAG_MMR_LAMBDA": true, "RAG_MIN_SCORE": true,
+	"RAG_MAX_PER_SOURCE": true, "RAG_RERANKER_URL": true, "RAG_RERANKER_KEY_FILE": true,
+	"RAG_RERANKER_TIMEOUT_SEC": true, "RAG_RERANKER_FAIL_OPEN": true,
+}
+
+func validateRAGKeys(lines []string) error {
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, _, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		k = strings.TrimSpace(k)
+		if strings.HasPrefix(k, "RAG_") && !knownRAGKeys[k] {
+			return fmt.Errorf("unknown RAG config key %q (fail closed)", k)
+		}
+	}
+	return nil
+}
+
+func validateRAG(cfg *Config) error {
+	if cfg.RAGBackend != "embedded" && cfg.RAGBackend != "qdrant" {
+		return fmt.Errorf("invalid RAG_BACKEND %q (want embedded|qdrant)", cfg.RAGBackend)
+	}
+	if cfg.RAGChunkChars < 100 || cfg.RAGOverlap < 0 || cfg.RAGOverlap >= cfg.RAGChunkChars {
+		return fmt.Errorf("invalid RAG chunking: chunk_chars=%d overlap=%d", cfg.RAGChunkChars, cfg.RAGOverlap)
+	}
+	if cfg.RAGMaxTokens < 0 || (cfg.RAGMaxTokens > 0 && cfg.RAGMaxTokens < 32) {
+		return fmt.Errorf("invalid RAG_MAX_TOKENS %d", cfg.RAGMaxTokens)
+	}
+	if cfg.RAGMaxFileBytes <= 0 || cfg.RAGMaxFiles <= 0 || cfg.RAGMaxChunks <= 0 {
+		return errors.New("invalid RAG ingestion limits: values must be > 0")
+	}
+	if cfg.RAGRetentionDays < 0 || cfg.RAGRatelimitPerMin < 0 || cfg.RAGMaxJobDurationSec < 0 {
+		return errors.New("invalid negative RAG limit")
+	}
+	if cfg.RAGHybridAlpha <= 0 || cfg.RAGHybridAlpha >= 1 {
+		return fmt.Errorf("invalid RAG_HYBRID_ALPHA %v (want 0..1)", cfg.RAGHybridAlpha)
+	}
+	if cfg.RAGMMRLambda < 0 || cfg.RAGMMRLambda > 1 {
+		return fmt.Errorf("invalid RAG_MMR_LAMBDA %v (want 0..1)", cfg.RAGMMRLambda)
+	}
+	switch cfg.RAGPIIMode {
+	case "", "off", "redact", "block":
+	default:
+		return fmt.Errorf("invalid RAG_PII_MODE %q (want off|redact|block)", cfg.RAGPIIMode)
+	}
+	if cfg.RAGEnabled && cfg.RAGBackend == "qdrant" && cfg.RAGQdrantURL == "" {
+		return errors.New("RAG backend qdrant requires RAG_QDRANT_URL")
+	}
+	if (cfg.RAGEmbeddingsURL == "") != (cfg.RAGEmbeddingsModel == "") {
+		return errors.New("RAG embeddings require both RAG_EMBEDDINGS_URL and RAG_EMBEDDINGS_MODEL")
+	}
+	if cfg.RAGEnabled && cfg.RAGBackend == "qdrant" && cfg.RAGEmbeddingsURL == "" {
+		return errors.New("RAG backend qdrant requires RAG_EMBEDDINGS_URL and RAG_EMBEDDINGS_MODEL")
+	}
+	for _, pair := range []struct{ key, val string }{
+		{"RAG_EMBEDDINGS_URL", cfg.RAGEmbeddingsURL}, {"RAG_QDRANT_URL", cfg.RAGQdrantURL}, {"RAG_RERANKER_URL", cfg.RAGRerankerURL},
+	} {
+		if pair.val == "" {
+			continue
+		}
+		if err := validateEndpointURL(pair.val, cfg.RAGAllowInsecureHTTP); err != nil {
+			return fmt.Errorf("%s: %w", pair.key, err)
+		}
+	}
+	for _, pair := range []struct{ key, val string }{
+		{"RAG_EMBEDDINGS_KEY_FILE", cfg.RAGEmbeddingsKeyFile},
+		{"RAG_QDRANT_KEY_FILE", cfg.RAGQdrantKeyFile},
+		{"RAG_ENCRYPTION_KEY_FILE", cfg.RAGEncryptionKeyFile},
+		{"RAG_RERANKER_KEY_FILE", cfg.RAGRerankerKeyFile},
+	} {
+		if pair.val == "" {
+			continue
+		}
+		fi, err := os.Stat(pair.val)
+		if err != nil {
+			return fmt.Errorf("%s: %w", pair.key, err)
+		}
+		if !fi.Mode().IsRegular() || fi.Mode().Perm()&0o077 != 0 {
+			return fmt.Errorf("%s: insecure secret file permissions %o (want 0600)", pair.key, fi.Mode().Perm())
+		}
+	}
+	return nil
 }
 
 // parseUIDList parses a colon-separated list of numeric UIDs.

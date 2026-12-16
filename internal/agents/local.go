@@ -106,6 +106,28 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 		spec.Command = []string{"/bin/sh", runScript}
 		opts.Command = spec.Command
 	}
+	if s.RAGEnabled {
+		if s.RAGBridge == nil {
+			return nil, errors.New("rag is enabled but no agent bridge is configured (fail closed)")
+		}
+		sock, _, err := s.RAGBridge(a.ID)
+		if err != nil {
+			return nil, fmt.Errorf("start rag agent bridge: %w", err)
+		}
+		if sock == "" {
+			return nil, errors.New("rag agent bridge returned no socket (fail closed)")
+		}
+		port := 28787 + int(uidOffset(a.ID))%10000
+		if !rootless && a.UID >= 200000 {
+			port = 28787 + (a.UID-200000)%10000
+		}
+		listen := fmt.Sprintf("127.0.0.1:%d", port)
+		spec.RAGBridgeSocket = sock
+		spec.RAGBridgeListen = listen
+		spec.Env = appendDefaultEnv(spec.Env, "DOCKWEAVE_RAG_URL", "http://"+listen)
+		spec.Env = appendDefaultEnv(spec.Env, "DOCKWEAVE_RAG_ENABLED", "true")
+		spec.Env = appendDefaultEnv(spec.Env, "DOCKWEAVE_RAG_AGENT_ID", a.ID)
+	}
 	if rootless {
 		spec.Dirs = localruntime.HostWritePaths(layout, workspace)
 		spec.Dir = workspace
@@ -204,6 +226,15 @@ func (s *Service) startLocal(ctx context.Context, a *model.Agent, actor string, 
 }
 
 // stopLocal terminates a locally running agent and removes its cgroup.
+func uidOffset(s string) uint32 {
+	var h uint32 = 2166136261
+	for i := 0; i < len(s); i++ {
+		h ^= uint32(s[i])
+		h *= 16777619
+	}
+	return h
+}
+
 func (s *Service) stopLocal(ctx context.Context, a *model.Agent, actor string) error {
 	s.localMu.Lock()
 	sup := s.localSups[a.ID]

@@ -6,7 +6,7 @@ GOFLAGS   ?=
 BIN_DIR   := bin
 VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
-.PHONY: all build web install test test-wrapper test-local test-race test-integration vet lint openapi-check clean docker-image install-tools agent-images local-image
+.PHONY: all build web install test test-wrapper test-local test-race test-integration test-rag-eval vet lint openapi-check clean docker-image install-tools agent-images local-image
 
 all: build
 
@@ -77,11 +77,17 @@ test-race:
 test-integration:
 	bash scripts/test-integration.sh
 
+test-rag-eval:
+	$(GO) test ./internal/rag -run 'TestEval' -v
+	$(GO) run ./cmd/dockweave-rag-eval -fixture internal/rag/testdata/eval/questions.json
+
 vet:
 	$(GO) vet ./...
 
 lint: vet
-	@if command -v staticcheck >/dev/null 2>&1; then staticcheck ./...; else echo "staticcheck not installed; run make install-tools" >&2; exit 1; fi
+	@SC="$$(command -v staticcheck 2>/dev/null || true)"; \
+	if [ -z "$$SC" ] && [ -x "$$($(GO) env GOPATH)/bin/staticcheck" ]; then SC="$$($(GO) env GOPATH)/bin/staticcheck"; fi; \
+	if [ -n "$$SC" ]; then "$$SC" ./...; else echo "staticcheck not installed; run make install-tools" >&2; exit 1; fi
 
 # Real handler responses must match docs/api/openapi.yaml (needs jsonschema, pyyaml).
 openapi-check:

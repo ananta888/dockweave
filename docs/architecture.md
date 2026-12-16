@@ -107,3 +107,8 @@ propagate to slave namespaces. See `docs/validation/phase1-mounts.de.md`.
 | `internal/webui` | Angular SPA hosting + `/api`/`/ws/term` gateway |
 | `ui/web` | Angular frontend (agent list, terminal/chat, config, analysis) |
 | `ui/tui` | Bubble Tea terminal UI |
+
+
+## RAG integration
+
+See [RAG integration](rag.md) and ADR 0005 for the optional daemon-managed retrieval service, per-agent read-only bridges, embedded SQLite/BM25 fallback, optional Qdrant/embeddings, ACL/audit/encryption and evaluation harness.
